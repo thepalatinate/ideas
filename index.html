@@ -276,6 +276,7 @@ body.reading .latest{display:none}
     <a href="#aph-literature" data-c="Literature">Literature <span></span></a>
     <a href="#aph-history" data-c="History">History <span></span></a>
     <a href="#aph-sociology" data-c="Sociology">Sociology <span></span></a>
+    <a href="#aph-psychology" data-c="Psychology">Psychology <span></span></a>
   </div>
   <ol class="mlist" id="alist"></ol>
 </div></section>
@@ -371,7 +372,7 @@ const artHead=p=>p.img?`<figure class="hero-img"><img src="${esc(p.img)}" alt="$
 const list=document.getElementById("list");
 const cats={history:"History",philosophy:"Philosophy",literature:"Literature",sociology:"Sociology",psychology:"Psychology"};
 const sayings=[];
-const acats={"aph-philosophy":"Philosophy","aph-literature":"Literature","aph-history":"History","aph-sociology":"Sociology"};
+const acats={"aph-philosophy":"Philosophy","aph-literature":"Literature","aph-history":"History","aph-sociology":"Sociology","aph-psychology":"Psychology"};
 const alist=document.getElementById("alist");
 document.querySelectorAll("#atabs a").forEach(a=>{const c=a.dataset.c;a.querySelector("span").textContent=c?sayings.filter(s=>s.c===c).length:sayings.length});
 const num=s=>sayings.length-sayings.indexOf(s);

@@ -239,7 +239,7 @@ body.reading .reader{display:block}
 .entry .meta{margin-bottom:8px}
 .copybtn{font:500 14px Inter,sans-serif;background:none;border:1px solid var(--line);border-radius:999px;padding:10px 18px;min-height:44px;color:var(--ink);cursor:pointer}
 .copybtn:hover,.copybtn:focus-visible{border-color:var(--gold);outline:none}
-.latest[hidden]{display:none}
+.latest nav a[hidden]{display:none}
 .latest{background:#1a0f0d;color:#fff3dc;border-bottom:3px solid var(--gold)}
 .latest .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
 .latest small{font:500 14px Inter,sans-serif;color:#d9b77a;display:block;margin-bottom:6px}
@@ -255,7 +255,7 @@ body.reading .latest{display:none}
 </style>
 <section class="aph band" id="aphorisms"><div class="wrap">
   <div class="sec-head">
-    <h2>Aphorisms: master list</h2>
+    <h2>Aphorisms</h2>
     
   </div>
   <div class="tabs" id="atabs" role="tablist" aria-label="Filter aphorisms">
@@ -347,7 +347,7 @@ function renderSayings(cat){
  alist.innerHTML=shown.length?shown.map(s=>`<li><a href="#aph-${num(s)}"><span class="n">No. ${num(s)}</span><q>${esc(s.t)}</q><span class="m"><b>${esc(s.c)}</b>${esc(s.d)}</span></a></li>`).join(""):'<li class="empty">Nothing here yet.</li>';
  document.querySelectorAll("#atabs a").forEach(a=>a.setAttribute("aria-selected",String(a.dataset.c===(cat||""))));
 }
-if(!sayings.length)document.getElementById("latest").hidden=true;else{const L=sayings[0];document.getElementById("lnum").textContent=`Latest aphorism · No. ${num(L)} · ${L.c}`;
+if(!sayings.length){document.getElementById("lnum").textContent="Latest aphorism";document.getElementById("ltext").textContent="The first aphorism is on its way.";document.getElementById("lread").hidden=true;document.getElementById("lall").textContent="All aphorisms";}else{const L=sayings[0];document.getElementById("lnum").textContent=`Latest aphorism · No. ${num(L)} · ${L.c}`;
  document.getElementById("ltext").innerHTML=`<a href="#aph-${num(L)}">${esc(L.t)}</a>`;
  document.getElementById("lread").href="#aph-"+num(L);
  document.getElementById("lall").textContent=`All aphorisms (${sayings.length})`;}
@@ -376,7 +376,7 @@ function route(){
   const n=+am[1],s=sayings[sayings.length-n];
   if(!s){location.hash="aphorisms";return}
   const newer=sayings[sayings.length-n-1],older=sayings[sayings.length-n+1];
-  reader.innerHTML=`<article class="entry"><a class="back" href="#aphorisms">← Master list</a><p class="num">Aphorism No. ${n}</p><blockquote>${esc(s.t)}</blockquote><div class="meta"><b>${esc(s.c)}</b><span>${esc(s.d)}</span></div><p><button class="copybtn" type="button" id="cp">Copy</button></p><div class="pn">${older?`<a href="#aph-${n-1}">← Earlier<span>No. ${n-1}</span></a>`:"<span></span>"}${newer?`<a href="#aph-${n+1}">Later →<span>No. ${n+1}</span></a>`:"<span></span>"}</div></article>`;
+  reader.innerHTML=`<article class="entry"><a class="back" href="#aphorisms">← All aphorisms</a><p class="num">Aphorism No. ${n}</p><blockquote>${esc(s.t)}</blockquote><div class="meta"><b>${esc(s.c)}</b><span>${esc(s.d)}</span></div><p><button class="copybtn" type="button" id="cp">Copy</button></p><div class="pn">${older?`<a href="#aph-${n-1}">← Earlier<span>No. ${n-1}</span></a>`:"<span></span>"}${newer?`<a href="#aph-${n+1}">Later →<span>No. ${n+1}</span></a>`:"<span></span>"}</div></article>`;
   document.getElementById("cp").onclick=e=>copySaying(e.currentTarget,s);
   document.body.classList.add("reading");
   window.scrollTo(0,0);

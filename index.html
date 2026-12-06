@@ -635,7 +635,7 @@ const books=[
   "*Anatomy of Despair* examines despair as a fundamental condition of human existence.",
   "Through an analysis of several manifestations of despair, this work explores the tension within the self and the dynamics of becoming who we are."]},
  {id:"wt",bonus:true,t:"The Were-Tigers of Nusantara",sub:"Therianthropy and its Liminal Function in Archetypal Typology",cover:"images/book-were-tigers.jpg",col:"#142019",
-  facts:["English","40 pages","PDF"],parts:["Complimentary with the Tetralogy and Trilogy"],
+  facts:["English","40 pages","PDF"],parts:["Complimentary with every Psyche Set"],
   d:["Between the village and the forest lies the territory of the tiger. Across the Malay Archipelago, the tiger occupies a liminal space between the cultivated world and the wild, and so between the known and the unknown.",
   "In this study, a psychiatrist reads the weretiger lore of Nusantara (the protective *harimau jadian* and the feared *harimau belian*) alongside clinical therianthropy, cultural psychiatry and Jungian thought.",
   "Drawing on philosophy from Heraclitus to Heidegger, colonial and diasporic accounts of the weretiger, and contemporary case literature, the book argues that the transformation of a person into an animal is, at its core, an image of change: a threshold on the journey towards individuation, or a regression away from it."]}
@@ -643,10 +643,10 @@ const books=[
 const P={main:42,mainR:45,aod:15,aodR:18,post:8};
 const PKGS=[
  {k:"tetra",n:"Tetralogy",s:"All 4 books + The Were-Tigers of Nusantara (PDF)",p:125},
- {k:"tri2",n:"Trilogy II",s:"All 3 main books",p:120},
+ {k:"tri2",n:"Trilogy II",s:"All 3 main books + The Were-Tigers of Nusantara (PDF)",p:120},
  {k:"tri",n:"Trilogy",s:"Any 2 main books + Anatomy of Despair + The Were-Tigers of Nusantara (PDF)",p:90},
- {k:"duo2",n:"Duology II",s:"Any 2 main books",p:80},
- {k:"duo",n:"Duology",s:"Any 1 main book + Anatomy of Despair",p:55},
+ {k:"duo2",n:"Duology II",s:"Any 2 main books + The Were-Tigers of Nusantara (PDF)",p:80},
+ {k:"duo",n:"Duology",s:"Any 1 main book + Anatomy of Despair + The Were-Tigers of Nusantara (PDF)",p:55},
  {k:"ind",n:"Individual",s:"Any single book (Anatomy of Despair RM15)",p:42}
 ];
 const fmtB=v=>esc(v).replace(/\*([^*]+)\*/g,"<em>$1</em>");
@@ -661,7 +661,7 @@ br.innerHTML=books.filter(b=>b.d).map((b,i)=>`<article class="bk${i%2?" rev":""}
   <div class="facts">${b.facts.map((f,j)=>j?`<span>${esc(f)}</span>`:`<b>${esc(f)}</b>`).join("")}</div>
   ${b.parts?`<ul class="parts">${b.parts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
   ${b.d.map(x=>`<p>${fmtB(x)}</p>`).join("")}
-  ${b.bonus?`<div class="price"><strong>Free</strong><s style="text-decoration:none">with the Tetralogy (RM125) or Trilogy (RM90)</s></div>`:`<div class="price"><strong>${RM(b.main?P.main:P.aod)}</strong><s>Retail ${RM(b.main?P.mainR:P.aodR)}</s></div>`}
+  ${b.bonus?`<div class="price"><strong>Free</strong><s style="text-decoration:none">with every Psyche Set, from RM55</s></div>`:`<div class="price"><strong>${RM(b.main?P.main:P.aod)}</strong><s>Retail ${RM(b.main?P.mainR:P.aodR)}</s></div>`}
  </div></article>`).join("");
 try{
  if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window){
@@ -688,10 +688,10 @@ function price(){
  const m=books.filter(b=>b.main&&sel.has(b.id)).length,a=sel.has("aod");
  const indiv=m*P.main+(a?P.aod:0),retail=m*P.mainR+(a?P.aodR:0);
  let k=null,p=indiv,up=null;
- if(m===3&&a)k="tetra";else if(m===3){k="tri2";up={t:"Add <em>Anatomy of Despair</em> for just RM5 more and get the <b>Tetralogy</b>, with <em>The Were-Tigers of Nusantara</em> free.",add:"aod"}}
- else if(m===2&&a)k="tri";else if(m===2){k="duo2";up={t:"Add <em>Anatomy of Despair</em> for RM10 more and get the <b>Trilogy</b>, with <em>The Were-Tigers of Nusantara</em> free.",add:"aod"}}
- else if(m===1&&a){k="duo";up={t:"Add one more main book for RM35 more and get the <b>Trilogy</b>, with <em>The Were-Tigers of Nusantara</em> free."}}
- else if(m===1){up={t:"Add <em>Anatomy of Despair</em> for RM13 more and get the <b>Duology</b>.",add:"aod"}}
+ if(m===3&&a)k="tetra";else if(m===3){k="tri2";up={t:"Add <em>Anatomy of Despair</em> for just RM5 more and get the <b>Tetralogy</b>.",add:"aod"}}
+ else if(m===2&&a)k="tri";else if(m===2){k="duo2";up={t:"Add <em>Anatomy of Despair</em> for RM10 more and get the <b>Trilogy</b>.",add:"aod"}}
+ else if(m===1&&a){k="duo";up={t:"Add one more main book for RM35 more and get the <b>Trilogy</b>."}}
+ else if(m===1){up={t:"Add <em>Anatomy of Despair</em> for RM13 more and get the <b>Duology</b>, with <em>The Were-Tigers of Nusantara</em> free.",add:"aod"}}
  if(!k&&m+(a?1:0)===1)k="ind";
  if(k&&k!=="ind")p=PKGS.find(x=>x.k===k).p;
  return {m,a,k,p,indiv,retail,up,names:books.filter(b=>sel.has(b.id)).map(b=>b.t)};
@@ -709,7 +709,7 @@ function render(){
   <p class="big">${RM(cur.p)}</p>
   <p class="line">${cur.names.map(esc).join(" · ")}</p>
   ${save>0?`<p class="line save">You save ${RM(save)} on individual prices (${RM(cur.retail-cur.p)} off retail).</p>`:`<p class="line save">${RM(cur.retail-cur.p)} off retail.</p>`}
-  ${cur.k==="tetra"||cur.k==="tri"?`<p class="line bonus">+ <em>The Were-Tigers of Nusantara</em> (40-page PDF), free</p>`:""}
+  ${cur.k&&cur.k!=="ind"?`<p class="line bonus">+ <em>The Were-Tigers of Nusantara</em> (40-page PDF), free</p>`:""}
   <p class="line">+ ${RM(P.post)} postage to Peninsular Malaysia · Sabah, Sarawak and overseas confirmed later</p>
   ${cur.up?`<div class="up">${cur.up.t}${cur.up.add?`<br><button type="button" data-add="${cur.up.add}">Add it</button>`:""}</div>`:""}`;
 }
@@ -736,7 +736,7 @@ F.addEventListener("submit",async e=>{
  const pk=cur.k&&cur.k!=="ind"?PKGS.find(x=>x.k===cur.k).n:"Individual";
  const data={_subject:`New book order: ${pk} (${RM(cur.p)}) from ${v("o-name")}`,_template:"table",_captcha:"false",
   Name:v("o-name"),Phone:v("o-phone"),Email:v("o-email"),Address:v("o-addr"),Postcode:v("o-post"),State:state,
-  Books:cur.names.join("; "),Package:pk,"Price (books)":RM(cur.p),Bonus:(cur.k==="tetra"||cur.k==="tri")?"The Were-Tigers of Nusantara (PDF)":"None",
+  Books:cur.names.join("; "),Package:pk,"Price (books)":RM(cur.p),Bonus:(cur.k&&cur.k!=="ind")?"The Were-Tigers of Nusantara (PDF)":"None",
   Postage:pen?RM(P.post)+" (Peninsular)":"To be confirmed",Total:pen?RM(cur.p+P.post):RM(cur.p)+" + postage to confirm",Note:v("o-note")||"-"};
  const btn=document.getElementById("o-send");btn.disabled=true;btn.textContent="Sending…";
  try{

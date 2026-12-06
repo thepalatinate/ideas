@@ -708,7 +708,7 @@ function render(){
  T.innerHTML=`<p class="pk">${cur.k==="ind"?"Individual price":pk?esc(pk.n):"Your selection"}</p>
   <p class="big">${RM(cur.p)}</p>
   <p class="line">${cur.names.map(esc).join(" · ")}</p>
-  ${save>0?`<p class="line save">You save ${RM(save)} on individual prices (${RM(cur.retail-cur.p)} off retail).</p>`:`<p class="line save">${RM(cur.retail-cur.p)} off retail.</p>`}
+  <p class="line save">Retail <s>${RM(cur.retail)}</s> · <b>${RM(cur.retail-cur.p)} off in total</b></p>
   ${cur.k&&cur.k!=="ind"?`<p class="line bonus">+ <em>The Were-Tigers of Nusantara</em> (40-page PDF), free</p>`:""}
   <p class="line">+ ${RM(P.post)} postage to Peninsular Malaysia · Sabah, Sarawak and overseas confirmed later</p>
   ${cur.up?`<div class="up">${cur.up.t}${cur.up.add?`<br><button type="button" data-add="${cur.up.add}">Add it</button>`:""}</div>`:""}`;

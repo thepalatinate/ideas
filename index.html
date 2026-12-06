@@ -720,6 +720,7 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-add]");if(
 render();
 
 /* form */
+const SHEET_URL="https://script.google.com/macros/s/AKfycbxf85UKXouToKDDVdJ2FLvcUA8iXyW2qRTB3-eqdXLtvXWQ2DfAJSBZ-BsNbuF8TD3HxQ/exec";
 const F=document.getElementById("oform"),st=document.getElementById("o-status");
 const v=id=>document.getElementById(id).value.trim();
 const setE=(id,m)=>{document.getElementById("e-"+id).textContent=m||""};
@@ -747,6 +748,12 @@ F.addEventListener("submit",async e=>{
  const btn=document.getElementById("o-send");btn.disabled=true;btn.textContent="Sending…";
  try{
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
+  if(SHEET_URL){
+   await fetch(SHEET_URL,{signal:ac.signal,method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});
+   clearTimeout(to);
+   st.className="status ok";st.textContent=`Thank you, ${v("o-name")}. Your order (${pk}, ${data.Total}) has been sent. The author will contact you soon about payment${pen?"":" and postage"}.`;
+   F.reset();sel.clear();render();gate();return;
+  }
   const r=await fetch("https://formsubmit.co/ajax/sidimyusoff@gmail.com",{signal:ac.signal,method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)});
   clearTimeout(to);const j=await r.json().catch(()=>({}));
   if(r.ok&&String(j.success)==="true"){

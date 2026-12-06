@@ -646,7 +646,8 @@ const PKGS=[
  {k:"tri2",n:"Trilogy II",s:"All 3 main books",p:120},
  {k:"tri",n:"Trilogy",s:"Any 2 main books + Anatomy of Despair + The Were-Tigers of Nusantara (PDF)",p:90},
  {k:"duo2",n:"Duology II",s:"Any 2 main books",p:80},
- {k:"duo",n:"Duology",s:"Any 1 main book + Anatomy of Despair",p:55}
+ {k:"duo",n:"Duology",s:"Any 1 main book + Anatomy of Despair",p:55},
+ {k:"ind",n:"Individual",s:"Any single book (Anatomy of Despair RM15)",p:42}
 ];
 const fmtB=v=>esc(v).replace(/\*([^*]+)\*/g,"<em>$1</em>");
 const coverHTML=(b,cls)=>b.cover?`<img src="${esc(b.cover)}" alt="Cover of ${esc(b.t)}">`:`<div class="tc" style="background:${b.col}"><span>${esc(b.t)}</span><small>S.M.Y. KAYSERI</small></div>`;
@@ -660,7 +661,7 @@ br.innerHTML=books.filter(b=>b.d).map((b,i)=>`<article class="bk${i%2?" rev":""}
   <div class="facts">${b.facts.map((f,j)=>j?`<span>${esc(f)}</span>`:`<b>${esc(f)}</b>`).join("")}</div>
   ${b.parts?`<ul class="parts">${b.parts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
   ${b.d.map(x=>`<p>${fmtB(x)}</p>`).join("")}
-  ${b.bonus?`<div class="price"><strong>Free</strong><s style="text-decoration:none">with the Tetralogy (RM125) or Trilogy (RM90)</s><a class="btn pri" href="#order">See packages</a></div>`:`<div class="price"><strong>${RM(b.main?P.main:P.aod)}</strong><s>Retail ${RM(b.main?P.mainR:P.aodR)}</s><a class="btn pri" href="#order" data-add="${b.id}">Order this book</a></div>`}
+  ${b.bonus?`<div class="price"><strong>Free</strong><s style="text-decoration:none">with the Tetralogy (RM125) or Trilogy (RM90)</s></div>`:`<div class="price"><strong>${RM(b.main?P.main:P.aod)}</strong><s>Retail ${RM(b.main?P.mainR:P.aodR)}</s></div>`}
  </div></article>`).join("");
 try{
  if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window){
@@ -691,7 +692,8 @@ function price(){
  else if(m===2&&a)k="tri";else if(m===2){k="duo2";up={t:"Add <em>Anatomy of Despair</em> for RM10 more and get the <b>Trilogy</b>, with <em>The Were-Tigers of Nusantara</em> free.",add:"aod"}}
  else if(m===1&&a){k="duo";up={t:"Add one more main book for RM35 more and get the <b>Trilogy</b>, with <em>The Were-Tigers of Nusantara</em> free."}}
  else if(m===1){up={t:"Add <em>Anatomy of Despair</em> for RM13 more and get the <b>Duology</b>.",add:"aod"}}
- if(k)p=PKGS.find(x=>x.k===k).p;
+ if(!k&&m+(a?1:0)===1)k="ind";
+ if(k&&k!=="ind")p=PKGS.find(x=>x.k===k).p;
  return {m,a,k,p,indiv,retail,up,names:books.filter(b=>sel.has(b.id)).map(b=>b.t)};
 }
 let cur=price();
@@ -703,7 +705,7 @@ function render(){
  if(!sel.size){T.innerHTML=`<p class="pk">Your selection</p><p class="big">RM0</p><p class="line">Tap a book above to begin.</p>`;return}
  const pk=cur.k?PKGS.find(x=>x.k===cur.k):null;
  const save=cur.indiv-cur.p;
- T.innerHTML=`<p class="pk">${pk?esc(pk.n):(cur.names.length===1?"Single book":"Your selection")}</p>
+ T.innerHTML=`<p class="pk">${cur.k==="ind"?"Individual price":pk?esc(pk.n):"Your selection"}</p>
   <p class="big">${RM(cur.p)}</p>
   <p class="line">${cur.names.map(esc).join(" · ")}</p>
   ${save>0?`<p class="line save">You save ${RM(save)} on individual prices (${RM(cur.retail-cur.p)} off retail).</p>`:`<p class="line save">${RM(cur.retail-cur.p)} off retail.</p>`}
@@ -731,7 +733,7 @@ F.addEventListener("submit",async e=>{
  if(!ok)return;
  if(v("o-honey"))return;
  const state=v("o-state"),pen=!/Sabah|Sarawak|Labuan|Outside/.test(state);
- const pk=cur.k?PKGS.find(x=>x.k===cur.k).n:"Individual";
+ const pk=cur.k&&cur.k!=="ind"?PKGS.find(x=>x.k===cur.k).n:"Individual";
  const data={_subject:`New book order: ${pk} (${RM(cur.p)}) from ${v("o-name")}`,_template:"table",_captcha:"false",
   Name:v("o-name"),Phone:v("o-phone"),Email:v("o-email"),Address:v("o-addr"),Postcode:v("o-post"),State:state,
   Books:cur.names.join("; "),Package:pk,"Price (books)":RM(cur.p),Bonus:(cur.k==="tetra"||cur.k==="tri")?"The Were-Tigers of Nusantara (PDF)":"None",

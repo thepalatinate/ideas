@@ -248,6 +248,8 @@ body.reading .reader{display:block}
 .entry{max-width:860px;margin:0 auto}
 .entry .num{font:600 20px Cormorant,serif;color:var(--gold);margin:18px 0 0}
 .entry blockquote{margin:12px 0 24px;font:italic 500 clamp(34px,5vw,56px)/1.15 Cormorant,Georgia,serif;text-wrap:balance}
+.entry blockquote.long{font-size:clamp(26px,3.2vw,36px);line-height:1.3}
+.latest blockquote.long{font-size:clamp(21px,2.3vw,28px);line-height:1.3}
 .entry .meta{margin-bottom:8px}
 .copybtn{font:500 14px Inter,sans-serif;background:none;border:1px solid var(--line);border-radius:999px;padding:10px 18px;min-height:44px;color:var(--ink);cursor:pointer}
 .copybtn:hover,.copybtn:focus-visible{border-color:var(--gold);outline:none}
@@ -371,7 +373,9 @@ const artBox=p=>p.img?`<div class="art photo"><img src="${esc(p.img)}" alt="${es
 const artHead=p=>p.img?`<figure class="hero-img"><img src="${esc(p.img)}" alt="${esc(p.alt||"")}">${p.cap?`<figcaption>${fmt(p.cap)}</figcaption>`:""}</figure>`:`<div class="art" style="background:${arts[p.art]}"></div>`;
 const list=document.getElementById("list");
 const cats={history:"History",philosophy:"Philosophy",literature:"Literature",sociology:"Sociology",psychology:"Psychology"};
-const sayings=[];
+const sayings=[
+ {"c": "Sociology", "d": "6 Dec 2026", "t": "Opposition does not necessarily imply antagonism. What results from opposing parts is not necessarily dissolution; it can also be augmentation, that is, temperance. The left hand stands opposite the right, yet it is not antagonistic towards it; rather, the two are complementary."}
+];
 const acats={"aph-philosophy":"Philosophy","aph-literature":"Literature","aph-history":"History","aph-sociology":"Sociology","aph-psychology":"Psychology"};
 const alist=document.getElementById("alist");
 document.querySelectorAll("#atabs a").forEach(a=>{const c=a.dataset.c;a.querySelector("span").textContent=c?sayings.filter(s=>s.c===c).length:sayings.length});
@@ -382,7 +386,7 @@ function renderSayings(cat){
  document.querySelectorAll("#atabs a").forEach(a=>a.setAttribute("aria-selected",String(a.dataset.c===(cat||""))));
 }
 if(!sayings.length){document.getElementById("lnum").textContent="Latest aphorism";document.getElementById("ltext").textContent="The first aphorism is on its way.";document.getElementById("lread").hidden=true;document.getElementById("lall").textContent="All aphorisms";}else{const L=sayings[0];document.getElementById("lnum").textContent=`Latest aphorism · No. ${num(L)} · ${L.c}`;
- document.getElementById("ltext").innerHTML=`<a href="#aph-${num(L)}">${esc(L.t)}</a>`;
+ document.getElementById("ltext").classList.toggle("long",L.t.length>140);document.getElementById("ltext").innerHTML=`<a href="#aph-${num(L)}">${esc(L.t)}</a>`;
  document.getElementById("lread").href="#aph-"+num(L);
  document.getElementById("lall").textContent=`All aphorisms (${sayings.length})`;}
 function copySaying(b,s){const done=()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1600)};
@@ -410,7 +414,7 @@ function route(){
   const n=+am[1],s=sayings[sayings.length-n];
   if(!s){location.hash="aphorisms";return}
   const newer=sayings[sayings.length-n-1],older=sayings[sayings.length-n+1];
-  reader.innerHTML=`<article class="entry"><a class="back" href="#aphorisms">← All aphorisms</a><p class="num">Aphorism No. ${n}</p><blockquote>${esc(s.t)}</blockquote><div class="meta"><b>${esc(s.c)}</b><span>${esc(s.d)}</span></div><p><button class="copybtn" type="button" id="cp">Copy</button></p><div class="pn">${older?`<a href="#aph-${n-1}">← Earlier<span>No. ${n-1}</span></a>`:"<span></span>"}${newer?`<a href="#aph-${n+1}">Later →<span>No. ${n+1}</span></a>`:"<span></span>"}</div></article>`;
+  reader.innerHTML=`<article class="entry"><a class="back" href="#aphorisms">← All aphorisms</a><p class="num">Aphorism No. ${n}</p><blockquote${s.t.length>140?' class="long"':""}>${esc(s.t)}</blockquote><div class="meta"><b>${esc(s.c)}</b><span>${esc(s.d)}</span></div><p><button class="copybtn" type="button" id="cp">Copy</button></p><div class="pn">${older?`<a href="#aph-${n-1}">← Earlier<span>No. ${n-1}</span></a>`:"<span></span>"}${newer?`<a href="#aph-${n+1}">Later →<span>No. ${n+1}</span></a>`:"<span></span>"}</div></article>`;
   document.getElementById("cp").onclick=e=>copySaying(e.currentTarget,s);
   document.body.classList.add("reading");
   window.scrollTo(0,0);

@@ -188,7 +188,7 @@ a{color:inherit}
 <main id="home" class="band"><div class="wrap">
   <div class="sec-head">
     <h2>Ideas</h2>
-    <p class="note">Starter posts written as samples. Replace them with your own.</p>
+    
   </div>
   <div class="tabs" role="tablist" aria-label="Filter ideas">
     <a href="#home" data-c="">All <span></span></a>
@@ -234,6 +234,7 @@ body.reading .reader{display:block}
 .entry .meta{margin-bottom:8px}
 .copybtn{font:500 14px Inter,sans-serif;background:none;border:1px solid var(--line);border-radius:999px;padding:10px 18px;min-height:44px;color:var(--ink);cursor:pointer}
 .copybtn:hover,.copybtn:focus-visible{border-color:var(--gold);outline:none}
+.latest[hidden]{display:none}
 .latest{background:#1a0f0d;color:#fff3dc;border-bottom:3px solid var(--gold)}
 .latest .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
 .latest small{font:500 14px Inter,sans-serif;color:#d9b77a;display:block;margin-bottom:6px}
@@ -250,7 +251,7 @@ body.reading .latest{display:none}
 <section class="aph band" id="aphorisms"><div class="wrap">
   <div class="sec-head">
     <h2>Aphorisms: master list</h2>
-    <p class="note">Sample aphorisms written as placeholders. Replace them with your own.</p>
+    
   </div>
   <div class="tabs" id="atabs" role="tablist" aria-label="Filter aphorisms">
     <a href="#aphorisms" data-c="">All <span></span></a>
@@ -320,35 +321,7 @@ body.reading .latest{display:none}
 
 <script>
 {
-const posts=[
- {s:"why-palatine",t:"Why I named this blog Palatine",d:"6 Dec 2026",m:3,tag:"Literature",art:"a",ex:"A Latin hill, a Minang palace, and one word that happens to hold both.",
-  b:["I grew up in Lingkungan Astana. Say it slowly and you hear it: astana, the palace. For most of my life that was just an address. Then I learned where the English word “palace” comes from.",
-  "It goes back to the Palatine, one of the seven hills of Rome. The emperors built their houses there, and the hill’s name, Palatium, became the word for any royal residence. A palatine was someone who belonged to the palace: an official, a member of the court.",
-  "So when I wanted a name for a place to write, the match was hard to ignore. Astana and palatium are two words, from two ends of the old world, for the same thing. Palatine is short, easy to say, and it carries home inside it.",
-  "This is where I will write about Tanah Datar, about Minangkabau ways and stories, and about whatever else comes up. Welcome in."]},
- {s:"istano-basa",t:"The palace at the heart of the valley",d:"29 Nov 2026",m:4,tag:"History",art:"b",ex:"Istano Basa Pagaruyung, the great palace near Batusangkar, and why it keeps being rebuilt.",
-  b:["Drive a few kilometres out of Batusangkar and the roofs appear first: tall, dark, curving up into points against the hills. This is Istano Basa Pagaruyung, a reconstruction of the royal palace of the old Pagaruyung kingdom.",
-  "The building you can visit today is not the original. The royal palace was lost long ago, and the replica built in the 1970s burned after a lightning strike in 2007. It was rebuilt again, carvings and all. That stubbornness says something about how much the place matters here.",
-  "Inside, the long hall is divided into rooms along one side, with the carved panels painted in red, black and gold. Those are the colours of the marawa, the Minangkabau flag, and once you notice them you see them everywhere in Tanah Datar.",
-  "Next time I will write about the carvings themselves: the patterns have names, and many of them come from plants."]},
- {s:"gonjong",t:"Reading the horns of a roof",d:"22 Nov 2026",m:3,tag:"History",art:"c",ex:"Why rumah gadang roofs curve upward, and the buffalo legend behind them.",
-  b:["The pointed tips of a rumah gadang roof are called gonjong. Traditionally the roof was thatched with ijuk, the black fibre of the sugar palm, which is why old roofs look almost charcoal against the sky.",
-  "Ask why the roofs curve that way and you will probably hear about buffalo. In a well known legend, the Minangkabau avoided a war by agreeing to a buffalo fight, and won it with a clever trick. The story is often linked to the name itself, menang kabau, the buffalo that won.",
-  "Historians treat that as folk etymology, and there are other explanations for the name. But the horns on the roofs are real, and so is the pride in the story.",
-  "The number of gonjong also means something. A house with more of them is a larger, more important house, and a palace can have many."]},
- {s:"pacu-jawi",t:"Mud, tails and speed: pacu jawi",d:"15 Nov 2026",m:3,tag:"Philosophy",art:"d",ex:"After the harvest, the rice fields of Tanah Datar turn into racetracks.",
-  b:["When the rice is in, the flooded paddies get one more job. Pacu jawi is the cattle race of Tanah Datar: a pair of cows, a jockey standing on a wooden plough behind them, and a muddy run down the field.",
-  "There is no whip. To speed up, the jockey grabs the cows’ tails, and some bite them. The crowd watches less for the fastest pair than for the pair that runs straightest, because a cow that keeps a true line is a good cow, and its price goes up.",
-  "It is loud, it is messy, and photographers come from far away for it. For the villages, it is a way of saying thank you for the harvest and having a good day out together."]},
- {s:"pariangan",t:"Where the first nagari began",d:"8 Nov 2026",m:3,tag:"History",art:"e",ex:"Pariangan, on the slopes of Marapi, is called the oldest village of the Minangkabau.",
-  b:["Tanah Datar is called Luhak nan Tuo, the eldest of the three luhak that make up the Minangkabau heartland. The other two are Agam and Lima Puluh Kota.",
-  "Tradition says the first Minangkabau settlement was at Pariangan, on the slopes of Mount Marapi. Today it is a quiet village of old houses, terraced fields and hot springs, and it is often called one of the most beautiful villages in the world.",
-  "Standing there, with the volcano behind and the valley opening below, it is easy to see why people would choose to start here."]},
- {s:"rantau",t:"Notes for anyone far from home",d:"1 Nov 2026",m:2,tag:"Philosophy",art:"f",ex:"Merantau is a Minang tradition. So is coming back.",
-  b:["Minang people are known for merantau: leaving the home village to work, study or trade somewhere else. Whole cities in Indonesia and Malaysia have Minang neighbourhoods because of it.",
-  "The idea was never to disappear. You go out, you learn, you send something back, and in some way you return. A saying puts it simply: go out to the rantau because you are not yet useful at home.",
-  "This blog is partly for anyone in the rantau who misses the smell of rendang on a Friday, the cold mornings near Marapi, and the sight of a gonjong roof on the way home."]}
-];
+const posts=[];
 const arts={
  a:"repeating-linear-gradient(135deg,#a3161b 0 18px,#7d1214 18px 36px)",
  b:"linear-gradient(#111 0 33%,#c4161c 33% 66%,#f2b61f 66%)",
@@ -359,16 +332,7 @@ const arts={
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const list=document.getElementById("list");
 const cats={history:"History",philosophy:"Philosophy",literature:"Literature",sociology:"Sociology"};
-const sayings=[
- {c:"Philosophy",d:"6 Dec 2026",t:"A palace is only wood until someone remembers why it was built."},
- {c:"Philosophy",d:"5 Dec 2026",t:"The one who leaves to learn has not left. The one who stays without learning has."},
- {c:"Literature",d:"4 Dec 2026",t:"Every proverb is a story that grew tired of explaining itself."},
- {c:"Literature",d:"3 Dec 2026",t:"Write as if your grandmother will read it, and your grandson will need it."},
- {c:"History",d:"2 Dec 2026",t:"Nails rust. Joints that fit hold for a hundred years."},
- {c:"History",d:"1 Dec 2026",t:"A people that forgets its genealogy will be handed one by strangers."},
- {c:"Sociology",d:"30 Nov 2026",t:"The village does not argue with you. It simply stops inviting you."},
- {c:"Sociology",d:"29 Nov 2026",t:"Custom is the agreement nobody remembers signing and everybody remembers breaking."}
-];
+const sayings=[];
 const acats={"aph-philosophy":"Philosophy","aph-literature":"Literature","aph-history":"History","aph-sociology":"Sociology"};
 const alist=document.getElementById("alist");
 document.querySelectorAll("#atabs a").forEach(a=>{const c=a.dataset.c;a.querySelector("span").textContent=c?sayings.filter(s=>s.c===c).length:sayings.length});
@@ -378,7 +342,7 @@ function renderSayings(cat){
  alist.innerHTML=shown.length?shown.map(s=>`<li><a href="#aph-${num(s)}"><span class="n">No. ${num(s)}</span><q>${esc(s.t)}</q><span class="m"><b>${esc(s.c)}</b>${esc(s.d)}</span></a></li>`).join(""):'<li class="empty">Nothing here yet.</li>';
  document.querySelectorAll("#atabs a").forEach(a=>a.setAttribute("aria-selected",String(a.dataset.c===(cat||""))));
 }
-{const L=sayings[0];document.getElementById("lnum").textContent=`Latest aphorism · No. ${num(L)} · ${L.c}`;
+if(!sayings.length)document.getElementById("latest").hidden=true;else{const L=sayings[0];document.getElementById("lnum").textContent=`Latest aphorism · No. ${num(L)} · ${L.c}`;
  document.getElementById("ltext").innerHTML=`<a href="#aph-${num(L)}">${esc(L.t)}</a>`;
  document.getElementById("lread").href="#aph-"+num(L);
  document.getElementById("lall").textContent=`All aphorisms (${sayings.length})`;}

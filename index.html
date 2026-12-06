@@ -67,12 +67,16 @@ a{color:inherit}
 @keyframes sway{from{transform:skewY(-1.5deg) scaleX(.94)}to{transform:skewY(1.5deg) scaleX(1)}}
 .lw{animation:lamp 5s ease-in-out infinite alternate}
 @keyframes lamp{0%{opacity:.35}60%,100%{opacity:1}}
+@media(max-width:520px){.nav nav a{font-size:13px;letter-spacing:.05em;padding:12px 8px}.nav nav{margin-left:-8px}}
+@media(min-width:701px){.hero{display:block;min-height:clamp(540px,56vw,760px)}.hero svg{position:absolute;inset:0;height:100%}.hero .copy{position:relative;z-index:1}}
+.tw{animation:tw 3s ease-in-out infinite alternate}
+@keyframes tw{from{opacity:.2}to{opacity:1}}
 @media(max-width:600px){.hero svg{height:260px}.hero .copy{flex-direction:column;align-items:flex-start;gap:12px}.crest{width:104px}}
 </style>
 <section class="hero" id="top">
-  <svg viewBox="-600 0 2400 600" preserveAspectRatio="xMidYMax slice" aria-label="Animated scene of Istana Lama Seri Menanti at dusk, a black timber palace on pillars with a central gabled tower, flanked by two tall tricolour banners, with a full moon rising behind it" role="img">
+  <svg id="scene" viewBox="-600 -240 2400 790" preserveAspectRatio="xMidYMax slice" aria-label="Animated scene of Istana Lama Seri Menanti at dusk, a black timber palace on pillars with a central gabled tower, flanked by two tall tricolour banners, with a full moon rising behind it" role="img">
     <defs>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0d0c"/><stop offset=".3" stop-color="#3a0d0c"/><stop offset=".62" stop-color="#9e2a17"/><stop offset="1" stop-color="#f0a531"/></linearGradient>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a0d0c"/><stop offset=".52" stop-color="#3a0d0c"/><stop offset=".76" stop-color="#9e2a17"/><stop offset="1" stop-color="#f0a531"/></linearGradient>
       <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2219"/><stop offset="1" stop-color="#170c09"/></linearGradient>
       <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24140f"/><stop offset="1" stop-color="#120907"/></linearGradient>
       <radialGradient id="mglow_unused"><stop offset="0" stop-color="#fff1c9" stop-opacity=".45"/><stop offset="1" stop-color="#fff1c9" stop-opacity="0"/></radialGradient>
@@ -81,7 +85,8 @@ a{color:inherit}
       <g id="win"><rect width="16" height="24" rx="1" fill="#ffcf6a"/><rect x="7" width="2" height="24" fill="#3a1d12"/></g>
       <g id="bird"><path d="M0 0 q6 -6 12 0 q6 -6 12 0" fill="none" stroke="#2b0c0b" stroke-width="2.4" stroke-linecap="round"/></g>
     </defs>
-    <rect x="-600" width="2400" height="600" fill="url(#sky)"/>
+    <rect x="-600" y="-300" width="2400" height="900" fill="url(#sky)"/>
+    <g id="stars" fill="#fff1c9"></g>
     <g class="moon">
       <circle class="halo" cx="930" cy="330" r="160" fill="url(#glow)"/>
       <circle cx="930" cy="330" r="58" fill="#fbeccb"/>
@@ -357,6 +362,8 @@ function renderList(cat){
 }
 
 
+{const sv=document.getElementById("scene"),mq=matchMedia("(max-width:700px)");const fit=()=>sv.setAttribute("viewBox",mq.matches?"-600 40 2400 560":"-600 -240 2400 790");fit();mq.addEventListener("change",fit);
+let st="",sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;for(let i=0;i<46;i++){const x=-600+rnd()*2400,y=-290+rnd()*380,r=(.8+rnd()*1.8).toFixed(1);st+=`<circle class="tw" cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" style="animation-delay:${(-rnd()*3).toFixed(2)}s;animation-duration:${(2+rnd()*3).toFixed(1)}s"/>`}document.getElementById("stars").innerHTML=st;}
 let pl="";for(let x=296;x<=904;x+=19)pl+=`<rect x="${x}" y="466" width="7" height="46"/>`;document.getElementById("pil").innerHTML=pl;
 let w1="";for(let x=312;x<890;x+=38){if(x>540&&x<660)continue;w1+=`<use href="#win" x="${x}" y="426" class="lw" style="animation-delay:${((x*13)%40)/10}s"/>`}document.getElementById("w1").innerHTML=w1;
 let w2="";for(let x=388;x<820;x+=36){if(x>548&&x<652)continue;w2+=`<use href="#win" x="${x}" y="290" transform="translate(0,0)" class="lw" style="animation-delay:${((x*7)%30)/10}s"/>`}document.getElementById("w2").innerHTML=w2;

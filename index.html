@@ -746,14 +746,17 @@ F.addEventListener("submit",async e=>{
   Postage:pen?RM(P.post)+" (Peninsular)":"To be confirmed",Total:pen?RM(cur.p+P.post):RM(cur.p)+" + postage to confirm",Note:v("o-note")||"-"};
  const btn=document.getElementById("o-send");btn.disabled=true;btn.textContent="Sending…";
  try{
-  const r=await fetch("https://formsubmit.co/ajax/sidimyusoff@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)});
-  const j=await r.json().catch(()=>({}));
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
+  const r=await fetch("https://formsubmit.co/ajax/sidimyusoff@gmail.com",{signal:ac.signal,method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(data)});
+  clearTimeout(to);const j=await r.json().catch(()=>({}));
   if(r.ok&&String(j.success)==="true"){
    st.className="status ok";st.textContent=`Thank you, ${v("o-name")}. Your order (${pk}, ${data.Total}) has been sent. The author will contact you soon about payment${pen?"":" and postage"}.`;
    F.reset();sel.clear();render();gate();
   }else{throw new Error(j.message||"Not sent")}
  }catch(err){
-  st.className="status bad";st.textContent="Sorry, the order could not be sent just now. Please try again, or email sidimyusoff@gmail.com with your order.";
+  const body=Object.entries(data).filter(([k])=>!k.startsWith("_")).map(([k,x])=>k+": "+x).join("\n");
+  const mail="mailto:sidimyusoff@gmail.com?subject="+encodeURIComponent(data._subject)+"&body="+encodeURIComponent(body);
+  st.className="status bad";st.innerHTML='Sorry, the order could not be sent just now. You can <a href="'+mail.replace(/"/g,"&quot;")+'">send it by email instead</a> (your order details are filled in), or email it to <b>sidimyusoff@gmail.com</b>.';
  }finally{btn.textContent="Send order";gate()}
 });
 }

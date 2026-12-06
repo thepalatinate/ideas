@@ -424,6 +424,8 @@ html.anim .bk.in .desc{opacity:1;transform:none}
 .form .err{color:#c4161c;font:13px Inter,sans-serif;margin-top:4px;min-height:1em}
 .form .chk{display:flex;gap:10px;align-items:flex-start;font:15px/1.45 Inter,sans-serif}
 .form .chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.form .req{color:#c4161c}
+.form button[disabled]{opacity:.45;cursor:not-allowed}
 .form .hint{font:13px Inter,sans-serif;color:var(--soft);margin-top:4px}
 .form .status{grid-column:1/-1;font:15px/1.5 Inter,sans-serif;padding:14px 16px;border-radius:10px;display:none}
 .form .status.ok{display:block;background:#e8f6ea;color:#14532d}
@@ -447,20 +449,20 @@ html.anim .bk.in .desc{opacity:1;transform:none}
 
   <form class="form" id="oform" novalidate>
     <h3>Your details</h3>
-    <div><label for="o-name">Full name</label><input id="o-name" name="name" autocomplete="name" required><div class="err" id="e-name"></div></div>
-    <div><label for="o-phone">Phone / WhatsApp</label><input id="o-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required><div class="err" id="e-phone"></div></div>
-    <div class="full"><label for="o-email">Email</label><input id="o-email" name="email" type="email" autocomplete="email" required><div class="err" id="e-email"></div></div>
-    <div class="full"><label for="o-addr">Delivery address</label><textarea id="o-addr" name="address" autocomplete="street-address" required></textarea><div class="err" id="e-addr"></div></div>
-    <div><label for="o-post">Postcode</label><input id="o-post" name="postcode" autocomplete="postal-code" inputmode="numeric" required><div class="err" id="e-post"></div></div>
-    <div><label for="o-state">State</label>
+    <div><label for="o-name">Full name <span class="req" aria-hidden="true">*</span></label><input id="o-name" name="name" autocomplete="name" required><div class="err" id="e-name"></div></div>
+    <div><label for="o-phone">Phone / WhatsApp <span class="req" aria-hidden="true">*</span></label><input id="o-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required><div class="err" id="e-phone"></div></div>
+    <div class="full"><label for="o-email">Email <span class="req" aria-hidden="true">*</span></label><input id="o-email" name="email" type="email" autocomplete="email" required><div class="err" id="e-email"></div></div>
+    <div class="full"><label for="o-addr">Delivery address <span class="req" aria-hidden="true">*</span></label><textarea id="o-addr" name="address" autocomplete="street-address" required></textarea><div class="err" id="e-addr"></div></div>
+    <div><label for="o-post">Postcode <span class="req" aria-hidden="true">*</span></label><input id="o-post" name="postcode" autocomplete="postal-code" inputmode="numeric" required><div class="err" id="e-post"></div></div>
+    <div><label for="o-state">State <span class="req" aria-hidden="true">*</span></label>
       <select id="o-state" name="state" required>
         <option value="">Choose…</option>
         <option>Johor</option><option>Kedah</option><option>Kelantan</option><option>Melaka</option><option>Negeri Sembilan</option><option>Pahang</option><option>Perak</option><option>Perlis</option><option>Pulau Pinang</option><option>Selangor</option><option>Terengganu</option><option>W.P. Kuala Lumpur</option><option>W.P. Putrajaya</option><option>Sabah</option><option>Sarawak</option><option>W.P. Labuan</option><option>Outside Malaysia</option>
       </select><div class="err" id="e-state"></div></div>
-    <div class="full"><label for="o-note">Note <span style="font-weight:400">(optional: signed copy, dedication name, etc.)</span></label><textarea id="o-note" name="note"></textarea></div>
+    <div class="full"><label for="o-note">Note <span class="req" aria-hidden="true">*</span> <span style="font-weight:400">(e.g. signed copy, dedication name, or "none")</span></label><textarea id="o-note" name="note" required></textarea><div class="err" id="e-note"></div></div>
     <input type="text" name="_honey" id="o-honey" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
     <div class="full"><label class="chk"><input type="checkbox" id="o-ok"> I agree that my details are used only to process and deliver this order.</label><div class="err" id="e-ok"></div></div>
-    <div class="full"><button class="btn pri" type="submit" id="o-send">Send order</button><p class="hint">No payment now. The author will contact you about payment and postage.</p></div>
+    <div class="full"><button class="btn pri" type="submit" id="o-send">Send order</button><p class="hint" id="o-hint">Choose your books and fill in every field to send.</p><p class="hint">No payment now. The author will contact you about payment and postage.</p></div>
     <div class="status" id="o-status" role="status"></div>
   </form>
 </div></section>
@@ -722,10 +724,14 @@ const F=document.getElementById("oform"),st=document.getElementById("o-status");
 const v=id=>document.getElementById(id).value.trim();
 const setE=(id,m)=>{document.getElementById("e-"+id).textContent=m||""};
 F.addEventListener("input",e=>{const id=(e.target.id||"").replace("o-","");const el=document.getElementById("e-"+id);if(el)el.textContent=""});
+const btnS=document.getElementById("o-send"),hint=document.getElementById("o-hint");
+const ready=()=>["o-name","o-phone","o-addr","o-post","o-state","o-note"].every(id=>v(id))&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("o-email"))&&document.getElementById("o-ok").checked&&sel.size>0;
+const gate=()=>{const ok=ready();btnS.disabled=!ok;hint.textContent=ok?"Ready to send.":"Choose your books and fill in every field to send."};
+F.addEventListener("input",gate);F.addEventListener("change",gate);document.addEventListener("click",()=>setTimeout(gate,0));gate();
 F.addEventListener("submit",async e=>{
  e.preventDefault();st.className="status";st.textContent="";
  let ok=true;
- const need=[["name","o-name","Please enter your name."],["phone","o-phone","Please enter a phone or WhatsApp number."],["addr","o-addr","Please enter your delivery address."],["post","o-post","Please enter your postcode."],["state","o-state","Please choose your state."]];
+ const need=[["name","o-name","Please enter your name."],["phone","o-phone","Please enter a phone or WhatsApp number."],["addr","o-addr","Please enter your delivery address."],["post","o-post","Please enter your postcode."],["state","o-state","Please choose your state."],["note","o-note","Please write a note, or \"none\"."]];
  need.forEach(([k,id,m])=>{if(!v(id)){setE(k,m);ok=false}else setE(k,"")});
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("o-email"))){setE("email","Please enter a valid email.");ok=false}else setE("email","");
  if(!document.getElementById("o-ok").checked){setE("ok","Please tick to agree before sending.");ok=false}else setE("ok","");
@@ -744,11 +750,11 @@ F.addEventListener("submit",async e=>{
   const j=await r.json().catch(()=>({}));
   if(r.ok&&String(j.success)==="true"){
    st.className="status ok";st.textContent=`Thank you, ${v("o-name")}. Your order (${pk}, ${data.Total}) has been sent. The author will contact you soon about payment${pen?"":" and postage"}.`;
-   F.reset();sel.clear();render();
+   F.reset();sel.clear();render();gate();
   }else{throw new Error(j.message||"Not sent")}
  }catch(err){
   st.className="status bad";st.textContent="Sorry, the order could not be sent just now. Please try again, or email sidimyusoff@gmail.com with your order.";
- }finally{btn.disabled=false;btn.textContent="Send order"}
+ }finally{btn.textContent="Send order";gate()}
 });
 }
 </script>

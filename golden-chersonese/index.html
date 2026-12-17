@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>War of the Golden Chersonese</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!-- Setup screen -->
+<section id="setup" class="screen">
+  <div class="setup-card">
+    <h1>War of the Golden Chersonese</h1>
+    <p class="sub">A strategy game of power, trade and conquest in Nusantara, 1511–1874 · rules v2.4</p>
+    <div class="setup-actions">
+      <button id="btn-tutorial-game" class="primary">Learn to play (guided game)</button>
+      <button id="btn-rules">How to play</button>
+    </div>
+    <h2>New game</h2>
+    <label class="row">Players
+      <select id="num-players"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option></select>
+    </label>
+    <div id="seats"></div>
+    <p id="setup-error" class="error" role="alert"></p>
+    <label class="row check"><input type="checkbox" id="opt-tutorial" checked> Show tips and reminders</label>
+    <button id="btn-start" class="primary">Start game</button>
+    <p class="fine">Four players: Acheh and Siak play together, or neither does. Two players use the Peninsula only.</p>
+  </div>
+</section>
+
+<!-- Game screen -->
+<section id="game" class="screen hidden">
+  <header class="topbar">
+    <div class="brand">Golden Chersonese</div>
+    <ol id="tracker" class="tracker" aria-label="Turn sequence"></ol>
+    <div class="top-actions">
+      <button id="btn-help" title="Restart the tutorial tips">Tips</button>
+      <button id="btn-rules2">Rules</button>
+      <button id="btn-new">New game</button>
+    </div>
+  </header>
+  <main class="layout">
+    <div class="map-wrap">
+      <div id="map" class="map" aria-label="Map of the Golden Chersonese"></div>
+      <div id="map-info" class="map-info hidden"></div>
+    </div>
+    <aside class="side">
+      <div id="turn-banner" class="turn-banner"></div>
+      <div id="hint" class="hint"></div>
+      <div id="player-panel" class="panel"></div>
+      <div class="panel">
+        <h3>Mandats <span class="muted small">choose 3 different ones per round</span></h3>
+        <div id="mandats" class="mandats"></div>
+      </div>
+      <div class="panel">
+        <h3>Bonuses &amp; reminders</h3>
+        <ul id="bonuses" class="bonuses"></ul>
+      </div>
+    </aside>
+  </main>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="players" class="active">Players</button>
+    <button role="tab" data-tab="hand">Hand &amp; army</button>
+    <button role="tab" data-tab="trade">Trade nodes</button>
+    <button role="tab" data-tab="alam">Alam</button>
+    <button role="tab" data-tab="event">Event</button>
+    <button role="tab" data-tab="log">Log</button>
+  </nav>
+  <section id="tabpanel" class="tabpanel"></section>
+</section>
+
+<!-- Modal -->
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-card">
+    <h2 id="modal-title"></h2>
+    <div id="modal-body"></div>
+    <div id="modal-actions" class="modal-actions"></div>
+  </div>
+</div>
+<!-- Tutorial coach mark -->
+<div id="coach" class="coach hidden" role="dialog" aria-live="polite">
+  <div class="coach-step" id="coach-step"></div>
+  <h3 id="coach-title"></h3>
+  <p id="coach-text"></p>
+  <div class="coach-actions"><button id="coach-skip">Hide tips</button><button id="coach-next" class="primary">Next</button></div>
+</div>
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,594 @@
+// War of the Golden Chersonese — browser interface
+import { Game } from './engine.js';
+import { botTurn, botRencanaPlace } from './bot.js';
+import {
+  GOODS, GOOD_NAME, GOOD_COLOR, GOOD_EN, FACTIONS, FACTION_ORDER, PENINSULA_FACTIONS, HOMES, JAJAHAN, LAND, SEA, SEA_CURVE,
+  NODES, EVENTS, MANDATS, MANDAT_ORDER, TARAF,
+} from './data.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ROMAN = ['I', 'II', 'III'];
+const TYPE = { L: ['Laskar', '#8A2C22'], E: ['Equipment', '#2D4A6B'], B: ['Building', '#6B4A2B'], U: ['Unique Building', '#6B4A2B'] };
+const BOT_DELAY = 650;
+
+let g = null, tips = true, sel = null, tab = 'players', lastHuman = null, revealed = null, tadbirReport = null, busy = false, tutorialMode = false;
+
+// ======================= SETUP =======================
+function seatRow(i, n) {
+  const opts = (n === 2 ? PENINSULA_FACTIONS : FACTION_ORDER).map(f => `<option value="${f}">${f}</option>`).join('');
+  return `<div class="seat" data-i="${i}">
+    <strong>Seat ${i + 1}</strong>
+    <select class="s-fac" aria-label="Seat ${i + 1} faction">${opts}</select>
+    <input type="text" class="s-name" aria-label="Seat ${i + 1} name" placeholder="Name">
+    <select class="s-bot" aria-label="Seat ${i + 1} controller"><option value="0">Human</option><option value="1">Computer</option></select>
+  </div>`;
+}
+function renderSeats() {
+  const n = +$('#num-players').value;
+  $('#seats').innerHTML = Array.from({ length: n }, (_, i) => seatRow(i, n)).join('');
+  const defaults = { 2: ['Kedah', 'VOC'], 3: ['Kedah', 'VOC', 'Johore'], 4: ['Kedah', 'VOC', 'Johore', 'Ligor'] }[n];
+  document.querySelectorAll('.seat').forEach((el, i) => {
+    el.querySelector('.s-fac').value = defaults[i];
+    el.querySelector('.s-bot').value = i === 0 ? '0' : '1';
+    el.querySelector('.s-name').value = i === 0 ? 'You' : '';
+  });
+}
+function readSeats() {
+  const seats = [...document.querySelectorAll('.seat')].map(el => ({
+    faction: el.querySelector('.s-fac').value, bot: el.querySelector('.s-bot').value === '1',
+    name: el.querySelector('.s-name').value.trim(),
+  }));
+  const fs = seats.map(s => s.faction);
+  if (new Set(fs).size !== fs.length) return 'Each seat needs a different faction.';
+  if (fs.includes('Acheh') !== fs.includes('Siak')) return 'Acheh and Siak play together: pick both or neither.';
+  seats.forEach(s => { if (!s.name) s.name = s.bot ? `${s.faction} (AI)` : s.faction; });
+  return seats;
+}
+function startGame(seats, seed) {
+  g = new Game({ seats, seed });
+  const orig = g.tadbirPhase.bind(g);
+  g.tadbirPhase = () => { tadbirReport = g.players.map(p => ({ inc: g.income(p), up: g.upkeep(p) })); orig(); };
+  lastHuman = null; revealed = null; sel = null; tab = 'players';
+  $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden');
+  buildMap(); render();
+  if (tips) startCoach(INTRO_STEPS);
+  tick();
+}
+
+// ======================= MAP =======================
+const pos = n => n in JAJAHAN ? JAJAHAN[n] : HOMES[n];
+function buildMap() {
+  const out = [];
+  out.push('<svg viewBox="0 0 1450 1515" role="img" aria-label="Map of the Golden Chersonese"><rect width="1450" height="1515" fill="#CFDCE0"/>');
+  const land = LAND.filter(([a, b]) => pos(a) && pos(b));
+  const nodes = [...new Set(land.flat())];
+  const adj = {}; land.forEach(([a, b]) => { (adj[a] ||= new Set()).add(b); (adj[b] ||= new Set()).add(a); });
+  const tris = [];
+  for (const a of nodes) {
+    const ns = [...adj[a]];
+    for (let i = 0; i < ns.length; i++) for (let k = i + 1; k < ns.length; k++) {
+      const A = pos(a), B = pos(ns[i]), C = pos(ns[k]);
+      const ang = Math.acos(((B.x - A.x) * (C.x - A.x) + (B.y - A.y) * (C.y - A.y)) / (Math.hypot(B.x - A.x, B.y - A.y) * Math.hypot(C.x - A.x, C.y - A.y)));
+      if (ang < 2.1) tris.push([a, ns[i], ns[k]]);
+    }
+  }
+  for (const [col, w, r] of [['#8C7A5E', 150, 82], ['#EFE3C8', 140, 77]]) {
+    for (const t of tris) out.push(`<polygon points="${t.map(n => `${pos(n).x},${pos(n).y}`).join(' ')}" fill="${col}" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`);
+    for (const [a, b] of land) out.push(`<line x1="${pos(a).x}" y1="${pos(a).y}" x2="${pos(b).x}" y2="${pos(b).y}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`);
+    const all = [...new Set([...nodes, ...Object.keys(JAJAHAN), ...Object.keys(HOMES)])];
+    for (const n of all) out.push(`<circle cx="${pos(n).x}" cy="${pos(n).y}" r="${r}" fill="${col}"/>`);
+  }
+  out.push('<text x="590" y="570" transform="rotate(36 590 570)" font-family="Cormorant Garamond" font-size="44" font-style="italic" fill="#7F99A3" text-anchor="middle">Selat Melaka</text>');
+  out.push('<text x="1250" y="420" font-family="Cormorant Garamond" font-size="40" font-style="italic" fill="#7F99A3" text-anchor="middle">Laut China Selatan</text>');
+  for (const [a, b] of land) out.push(`<line x1="${pos(a).x}" y1="${pos(a).y}" x2="${pos(b).x}" y2="${pos(b).y}" stroke="#6B4A2B" stroke-width="3" opacity=".55"/>`);
+  for (const [a, b] of SEA) {
+    if (!pos(a) || !pos(b)) continue;
+    const A = pos(a), B = pos(b); const off = SEA_CURVE[`${a}|${b}`] ?? SEA_CURVE[`${b}|${a}`] ?? 0;
+    const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
+    const cx = (A.x + B.x) / 2 + off * (-dy / L), cy = (A.y + B.y) / 2 + off * (dx / L);
+    out.push(`<path d="M${A.x} ${A.y} Q${cx} ${cy} ${B.x} ${B.y}" fill="none" stroke="#2D5E8A" stroke-width="3" stroke-dasharray="9 7" opacity=".8"/>`);
+  }
+  out.push('<g id="provs"></g></svg>');
+  $('#map').innerHTML = out.join('');
+}
+function renderMap() {
+  const P = []; const cur = viewer();
+  const targets = new Set();
+  if (cur && g.current() === cur && !cur.bot) g.naungOptions(cur).filter(o => o.afford).forEach(o => targets.add(o.j));
+  for (const [h, d] of Object.entries(HOMES)) {
+    const F = FACTIONS[d.faction]; const inGame = g.has(d.faction);
+    P.push(`<g class="prov${sel === h ? ' sel' : ''}" data-n="${h}" tabindex="0" role="button" aria-label="${esc(F.homeName)} (home of ${d.faction})">
+      <rect class="pc" x="${d.x - 44}" y="${d.y - 32}" width="88" height="64" rx="10" fill="${inGame ? F.color : '#B9AD95'}" stroke="#2B1D12" stroke-width="3"/>
+      <text x="${d.x}" y="${d.y + 2}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="19" fill="${inGame ? F.fg : '#2B1D12'}">${esc(d.faction)}</text>
+      <text x="${d.x}" y="${d.y + 20}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10.5" fill="${inGame ? F.fg : '#2B1D12'}" opacity=".85">${esc(h)}</text></g>`);
+  }
+  for (const [j, J] of Object.entries(JAJAHAN)) {
+    const o = g.ownerOf(j); const inPlay = g.inPlay.has(j);
+    const fill = o ? FACTIONS[o.faction].color : inPlay ? '#FFF8EA' : '#D9CFBB';
+    const fg = o ? FACTIONS[o.faction].fg : '#2B1D12';
+    const dh = g.dahagi[j] || 0; const nn = g.naung[j] > 0;
+    const marks = [];
+    if (g.build[j]) marks.push(`<rect x="${J.x + 18}" y="${J.y - 40}" width="22" height="22" rx="4" fill="#6B4A2B" stroke="#fff" stroke-width="2"><title>${esc(g.build[j])}</title></rect>`);
+    if (g.taraf[j]) marks.push(`<circle cx="${J.x - 30}" cy="${J.y - 30}" r="10" fill="#3F6B35" stroke="#fff" stroke-width="2"><title>${esc(g.taraf[j])}</title></circle>`);
+    for (let k = 0; k < dh; k++) marks.push(`<circle cx="${J.x - 18 + k * 18}" cy="${J.y + 34}" r="8" fill="#C0392B" stroke="#fff" stroke-width="2"/>`);
+    if (nn) marks.push(`<text x="${J.x + 34}" y="${J.y + 40}" font-size="20" font-weight="700" fill="#2B1D12">N</text>`);
+    if (J.entry) marks.push(`<text x="${J.x - 44}" y="${J.y + 8}" font-size="20" fill="#2D4A6B" font-weight="700">⚓</text>`);
+    P.push(`<g class="prov${sel === j ? ' sel' : ''}${targets.has(j) ? ' target' : ''}" data-n="${esc(j)}" tabindex="0" role="button" aria-label="${esc(j)}${o ? ', held by ' + esc(o.faction) : ''}${dh ? ', Dahagi ' + dh : ''}">
+      <circle class="pc" cx="${J.x}" cy="${J.y}" r="28" fill="${fill}" stroke="#2B1D12" stroke-width="2.5" ${inPlay ? '' : 'stroke-dasharray="5 4"'}/>
+      <circle cx="${J.x}" cy="${J.y}" r="9" fill="${GOOD_COLOR[J.g]}" stroke="${fg}" stroke-width="2"/>
+      <text x="${J.x}" y="${J.y + 50}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="15" fill="#2B1D12" paint-order="stroke" stroke="#EFE3C8" stroke-width="4">${esc(j)}</text>
+      ${marks.join('')}</g>`);
+  }
+  $('#provs').innerHTML = P.join('');
+}
+function showInfo(n) {
+  sel = n; const box = $('#map-info'); box.classList.remove('hidden');
+  const p = viewer(); const myTurn = p && g.current() === p && !p.bot && !busy;
+  let h = `<button class="close" aria-label="Close">×</button>`;
+  if (n in HOMES) {
+    const F = FACTIONS[HOMES[n].faction];
+    h += `<h3>${esc(n)}</h3><p class="muted">Tanah Air (home) of ${F.name}${g.has(F.name) ? '' : ' — not in this game'}.</p><p>${esc(F.passive)}</p><p>${esc(F.once1)}</p><p>${esc(F.once2)}</p>`;
+  } else {
+    const J = JAJAHAN[n]; const o = g.ownerOf(n);
+    h += `<h3>${esc(n)} ${J.entry ? '<span class="chip">⚓ Entry Port</span>' : ''}</h3>
+      <div class="stats"><span class="chip">${J.r === 'P' ? 'Peninsula' : 'Sumatra'}</span><span class="chip"><i style="background:${GOOD_COLOR[J.g]}"></i>${GOOD_NAME[J.g]}</span>
+      <span class="chip">Tadbir +${J.t} R</span><span class="chip">Naung ${J.n} R</span><span class="chip">Def ${J.d}+2</span><span class="chip">Walls ${J.m}</span><span class="chip">Max ${J.max} Laskar</span>${J.end ? `<span class="chip">Endgame +${J.end}</span>` : ''}</div>
+      ${J.ab ? `<p>${esc(J.ab)}</p>` : ''}
+      <p class="muted">${!g.inPlay.has(n) ? 'Not in play in a 2-player game.' : o ? `Held by <strong>${esc(o.name)}</strong> (${o.faction})` : 'Unowned — can only be taken by Naung.'}
+      ${g.build[n] ? ` · Building: ${esc(g.build[n])}` : ''}${g.taraf[n] ? ` · ${esc(g.taraf[n])}` : ''}${g.dahagi[n] ? ` · <strong style="color:#8A2C22">Dahagi ${g.dahagi[n]}/3</strong>` : ''}${g.naung[n] > 0 ? ` · Naung upkeep for ${g.naung[n]} more Tadbir` : ''}</p>`;
+    if (myTurn) {
+      const nopt = g.naungOptions(p).find(x => x.j === n);
+      if (nopt) h += `<p class="breakdown">${breakdown(nopt.parts, 'Ringgit')}</p><button class="primary" data-act="naung" ${nopt.afford ? '' : 'disabled'}>Naung for ${nopt.cost} Ringgit</button> `;
+      else if (!o && g.inPlay.has(n) && !p.used.Naung) h += `<p class="muted small">You can't Naung here: ${esc(g.reach(p, n).why || 'out of reach')}.</p>`;
+      const w = g.warOptions(p).tw.find(x => x.j === n);
+      if (w) h += `<button data-act="war">Declare war…</button>`;
+    }
+  }
+  box.innerHTML = h;
+  box.querySelector('.close').onclick = () => { sel = null; box.classList.add('hidden'); renderMap(); };
+  box.querySelector('[data-act=naung]')?.addEventListener('click', () => doAct({ type: 'naung', j: n }));
+  box.querySelector('[data-act=war]')?.addEventListener('click', () => openGempur(n));
+  renderMap();
+}
+
+// ======================= HELPERS =======================
+function viewer() {
+  if (!g) return null;
+  const c = g.current();
+  if (c && !c.bot && (revealed === c.idx || humans().length === 1)) return c;
+  if (lastHuman !== null) return g.players[lastHuman];
+  return humans()[0] || null;
+}
+const humans = () => g.players.filter(p => !p.bot);
+function breakdown(parts, unit) {
+  if (!parts?.length) return '';
+  const bits = parts.map(([w, n], i) => {
+    if (typeof n !== 'number') return `${esc(w)}: ${esc(n)}`;
+    if (i === 0) return `${esc(w)} ${n}`;
+    return `<span class="${n < 0 ? 'minus' : 'plus'}">${esc(w)} ${n > 0 ? '+' : '−'}${Math.abs(n)}</span>`;
+  });
+  const nums = parts.filter(x => typeof x[1] === 'number');
+  const tot = Math.max(0, nums.reduce((a, b) => a + b[1], 0));
+  return bits.join(' · ') + (nums.length > 1 ? ` = <strong>${tot} ${unit}</strong>` : '');
+}
+function goodsChips(goods) { return GOODS.map(k => `<span class="chip" title="${GOOD_EN[k]}"><i style="background:${GOOD_COLOR[k]}"></i>${GOOD_NAME[k]} ${goods[k]}</span>`).join(''); }
+function cardHTML(c, extra = '') {
+  const [tn, col] = TYPE[c.kind]; let body = '', stats = '';
+  if (c.kind === 'L') { const s = g.laskarStats(c.name); stats = `<span>A ${s.A}</span><span>D ${s.D}</span><span>M ${s.mor}</span>`; body = `${s.type}${s.naval ? ' · Naval' : ''}. ${esc(s.text || '')}`; }
+  else if (c.kind === 'E') { const s = g.equipStats(c.name); body = esc(s.text || ''); }
+  else body = esc(g.cardText(c));
+  const fac = c.faction ? `<div class="ct" style="color:${FACTIONS[c.faction].color === '#1F1F1F' ? '#555' : FACTIONS[c.faction].color}">${c.faction} unique</div>` : '';
+  return `<div class="card ${extra}" data-uid="${c.uid}"><div class="ch" style="background:${col}"><span>${esc(c.name)}</span><span>${c.cost ?? ''}${c.kind === 'U' ? '+2K' : ''}</span></div>
+    <div class="cb"><div class="ct">${tn}</div>${fac}${body}</div>${stats ? `<div class="cs">${stats}</div>` : ''}</div>`;
+}
+function laskarHTML(l) {
+  return `<div class="card"><div class="ch" style="background:#8A2C22"><span>${esc(l.name)}</span><span>${l.ready ? '' : 'spent'}</span></div>
+    <div class="cb"><div class="ct">${l.type}${l.naval ? ' · Naval' : ''}</div>${l.equip ? `Equipped: <strong>${esc(l.equip.name)}</strong>` : '<span class="muted">No Equipment</span>'}</div>
+    <div class="cs"><span>A ${l.A + (l.equip?.dA || 0)}</span><span>D ${l.D + (l.equip?.dD || 0)}</span><span>M ${l.cur}/${l.mor + (l.equip?.dM || 0)}</span></div></div>`;
+}
+function later(fn, ms = BOT_DELAY) { setTimeout(fn, ms); }
+
+// ======================= MAIN LOOP =======================
+function tick() {
+  render();
+  if (!g) return;
+  if (g.phase === 'over') return showGameOver();
+  if (g.phase === 'setup') { g.startRound(); return afterRoundStart(); }
+  if (g.phase === 'end') return showRoundEnd();
+  if (g.decisions.length) {
+    const d = g.decisions[0]; const p = g.players[d.player];
+    if (p.bot) { g.resolveDecision(g.botDecision(d)); if (g.phase === 'mandat') return afterRoundStart(); return later(tick, 200); }
+    return showDecision(d);
+  }
+  if (g.phase !== 'mandat') return;
+  const p = g.current();
+  if (p.bot) {
+    busy = true; render();
+    later(() => {
+      const before = g.log.length; const r = botTurn(g); busy = false;
+      const involved = r?.battle && !g.players[r.battle.defender].bot;
+      if (involved) return showBattle(r.battle, tick);
+      flash(g.log.slice(before).map(l => l.text).join(' '));
+      tick();
+    });
+    return;
+  }
+  if (humans().length > 1 && revealed !== p.idx) return showHandoff(p);
+  lastHuman = p.idx; revealed = p.idx; render();
+}
+function afterRoundStart() {
+  if (g.decisions.length) return tick();
+  showRoundStart();
+}
+function doAct(a) {
+  if (busy) return;
+  const r = g.act(a);
+  if (!r.ok) { alertModal('Not possible', esc(r.msg)); return; }
+  closeModal(); sel = null; $('#map-info').classList.add('hidden');
+  if (g.pending?.type === 'rencanaPlace') return openRencanaPlace();
+  if (r.battle) return showBattle(r.battle, tick);
+  tick();
+}
+function flash(text) { const h = $('#hint'); if (text && tips) h.innerHTML = `<strong>Last move:</strong> ${esc(text)}`; }
+
+// ======================= RENDER =======================
+function render() {
+  if (!g) return;
+  renderTracker(); renderMap(); renderSide(); renderTab();
+}
+function renderTracker() {
+  const steps = ['Event', 'Tadbir', 'Pass 1', 'Pass 2', 'Pass 3', 'End of round'];
+  let now = 0;
+  if (g.phase === 'event') now = 0; else if (g.phase === 'tadbir') now = 1; else if (g.phase === 'mandat') now = 2 + g.pass; else if (g.phase === 'end' || g.phase === 'over') now = 5;
+  const z = g.zaman();
+  $('#tracker').innerHTML = `<li class="round">Round ${g.round || 1}/12 · Zaman ${ROMAN[z - 1]}${g.round === 12 ? ' · final' : ''}</li>` +
+    steps.map((s, i) => `<li class="${i < now ? 'done' : i === now ? 'now' : ''}" ${i === now ? 'aria-current="step"' : ''}>${s}</li>`).join('');
+}
+function renderSide() {
+  const c = g.current(); const v = viewer();
+  const ban = $('#turn-banner');
+  if (g.phase === 'over') { ban.style.background = '#2B1D12'; ban.style.color = '#F4ECDB'; ban.textContent = 'Game over'; }
+  else if (c) {
+    const F = FACTIONS[c.faction]; ban.style.background = F.color; ban.style.color = F.fg;
+    const order = g.passOrder().map(i => g.players[i].faction).join(' → ');
+    ban.innerHTML = `${c.bot ? esc(c.name) + ' is thinking…' : c.name === 'You' ? 'Your turn' : esc(c.name) + '’s turn'}<div class="small" style="font-family:var(--sans);opacity:.85">Pass ${g.pass + 1} of 3 · order: ${esc(order)}</div>`;
+  }
+  // player panel
+  if (v) {
+    const F = FACTIONS[v.faction]; const inc = g.income(v); const up = g.upkeep(v);
+    const myTurn = c === v && !busy;
+    const orangLaut = v.faction === 'Johore' && myTurn && !v.used.OrangLaut && Object.entries(v.trade).some(([, t]) => t === 1);
+    $('#player-panel').innerHTML = `<h3 style="color:${F.color === '#1F1F1F' ? '#2B1D12' : F.color}">${esc(v.name)} · ${v.faction}</h3>
+      <div class="stats"><span class="chip">Daulat ${v.daulat}</span><span class="chip">Ringgit ${v.ring}</span><span class="chip">Laskar ${v.laskar.length}</span><span class="chip">Jajahan ${v.jaj.length}</span><span class="chip">Hand ${v.hand.length}</span></div>
+      <div class="stats">${goodsChips(v.goods)}</div>
+      <div class="small muted">Next Tadbir: +${inc.ring} Ringgit${GOODS.filter(k => inc.goods[k]).map(k => `, +${inc.goods[k]} ${GOOD_NAME[k]}`).join('')}${up.ring ? `, then pay ${up.ring} upkeep` : ''}. Storage limit ${g.storageCap(v)} per good.
+      <button class="small" id="btn-income" style="padding:2px 8px;margin-left:4px">Breakdown</button></div>
+      ${orangLaut ? '<div style="margin-top:8px"><button id="btn-orang">Orang Laut: move a Tier I Trade Presence (free, 1 good)</button></div>' : ''}`;
+    $('#btn-income').onclick = () => showIncome(v);
+    $('#btn-orang')?.addEventListener('click', openOrangLaut);
+  } else $('#player-panel').innerHTML = '<p class="muted">Computer players only — watching.</p>';
+  // mandats
+  const canAct = c && !c.bot && c === v && !busy && g.phase === 'mandat';
+  $('#mandats').innerHTML = MANDAT_ORDER.map(m => {
+    const used = canAct && c.used[m];
+    return `<button data-m="${m}" title="${esc(MANDATS[m])}" class="${used ? 'used' : ''}" ${!canAct || used ? 'disabled' : ''}>${m}</button>`;
+  }).join('') + `<button class="skip" data-m="skip" ${canAct ? '' : 'disabled'}>Skip this pass</button>`;
+  document.querySelectorAll('#mandats button').forEach(b => b.onclick = () => openMandat(b.dataset.m));
+  // bonuses
+  $('#bonuses').innerHTML = v ? g.bonuses(v).map(b => `<li class="${b.k.split(' ')[0]}"><b>${esc(b.k)}</b>${esc(b.t)}</li>`).join('') : '';
+  // hint
+  if (tips && canAct) $('#hint').innerHTML = turnHint(c);
+  else if (!tips) $('#hint').innerHTML = '';
+}
+function turnHint(p) {
+  const used = MANDAT_ORDER.filter(m => p.used[m]);
+  const tipsList = [];
+  const n = g.naungOptions(p).filter(o => o.afford);
+  if (n.length) tipsList.push(`Naung: you can afford ${n.length} Jajahan (cheapest ${esc(n[0].j)} for ${n[0].cost}). They are outlined in green on the map.`);
+  const d = g.dagangOptions(p).filter(o => o.afford);
+  if (d.length) tipsList.push(`Dagang: ${d.length} trade move${d.length > 1 ? 's' : ''} available, e.g. ${esc(d[0].node)} Tier ${ROMAN[d[0].tier - 1]}.`);
+  const k = g.kerahOptions(p).filter(o => o.afford);
+  if (k.length) tipsList.push(`Kerah: you can play ${k.map(o => esc(o.card.name)).slice(0, 3).join(', ')} from your hand.`);
+  if (!p.laskar.length) tipsList.push('You have no Laskar: your Jajahan are only protected by garrison dice and walls.');
+  if (p.hand.length < 2 && !p.used.Rencana) tipsList.push('Your hand is thin — Rencana draws 3 cards.');
+  return `<strong>Pass ${g.pass + 1} of 3.</strong> Pick one Mandat${used.length ? ` (used: ${used.join(', ')})` : ''}.` + (tipsList.length ? `<ul style="margin:6px 0 0;padding-left:18px">${tipsList.slice(0, 3).map(t => `<li>${t}</li>`).join('')}</ul>` : '');
+}
+function renderTab() {
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  const v = viewer(); let h = '';
+  if (tab === 'players') {
+    h = `<table><thead><tr><th>Player</th><th>Daulat</th><th>Ringgit</th><th>Goods</th><th>Jajahan</th><th>Laskar</th><th>Trade</th><th>Hand</th></tr></thead><tbody>` +
+      g.players.map(p => `<tr><td><span class="chip"><i style="background:${FACTIONS[p.faction].color}"></i>${esc(p.name)}</span>${p.bot ? ' <span class="muted small">AI</span>' : ''}</td>
+        <td><strong>${p.daulat}</strong></td><td>${p.ring}</td><td class="small">${GOODS.filter(k => p.goods[k]).map(k => `${GOOD_NAME[k]} ${p.goods[k]}`).join(', ') || '—'}</td>
+        <td class="small">${p.jaj.map(j => esc(j) + (g.dahagi[j] ? ` (D${g.dahagi[j]})` : '')).join(', ') || '—'}</td>
+        <td class="small">${p.laskar.map(l => esc(l.name)).join(', ') || '—'}</td>
+        <td class="small">${Object.entries(p.trade).map(([n, t]) => `${n} ${ROMAN[t - 1]}`).join(', ') || '—'}</td><td>${p.hand.length}</td></tr>`).join('') + '</tbody></table>';
+  } else if (tab === 'hand') {
+    if (!v) h = '<p class="muted">No human player.</p>';
+    else h = `<h3>${esc(v.name)}’s army</h3><div class="cards">${v.laskar.map(laskarHTML).join('') || '<p class="muted">No Laskar yet. The first 3 have no upkeep; each extra costs 1 Ringgit per Tadbir.</p>'}</div>
+      <h3 style="margin-top:14px">Hand</h3><div class="cards">${v.hand.map(c => cardHTML(c)).join('') || '<p class="muted">Empty. Use Rencana to draw.</p>'}</div>
+      ${v.uniques.length ? `<h3 style="margin-top:14px">Unique Buildings</h3><p>${v.uniques.map(esc).join(', ')}</p>` : ''}`;
+  } else if (tab === 'trade') {
+    h = `<table><thead><tr><th>Node</th><th>Opens</th><th>Buys</th><th>Gives</th><th>Tier I</th><th>Tier II</th><th>Tier III</th><th>Emporium bonus</th></tr></thead><tbody>` +
+      Object.entries(NODES).map(([n, d]) => `<tr><td><strong>${n}</strong></td><td>${d.open > 1 ? 'Round ' + d.open : 'Start'}</td><td class="small">${d.buys.map(x => GOOD_NAME[x]).join(', ')}</td><td class="small">${d.give ? GOOD_NAME[d.give] : '—'}</td>` +
+        [1, 2, 3].map(t => `<td>${g.nodes[n][t].map(i => `<span class="chip"><i style="background:${FACTIONS[g.players[i].faction].color}"></i>${g.players[i].faction}</span>`).join(' ') || '<span class="muted">—</span>'}</td>`).join('') +
+        `<td class="small">+${d.d3} Daulat. ${esc(d.ab)}</td></tr>`).join('') + '</tbody></table>' +
+      `<p class="small muted">Tier I costs 1 good and gives nothing yet; Tier II: +1 Daulat, +1 Ringgit per Tadbir and the node's good; Tier III (Emporium): more Daulat, +2 Ringgit and the bonus. Two players per tier; up to 2 Emporium each. End of each Zaman: the player highest in a node gets +1 Daulat.</p>`;
+  } else if (tab === 'alam') {
+    h = `<p class="muted">The Alam is the shared market of cards. Jelajah takes up to 2 (3 during the Pirate Era).</p><div class="cards">${g.alam.map(c => cardHTML(c)).join('') || '<p class="muted">Empty.</p>'}</div>`;
+  } else if (tab === 'event') {
+    const E = EVENTS[g.event];
+    h = E ? `<h3>${esc(E.ms)} <span class="muted small">${esc(E.en)} · ${esc(E.yr)} · lasts: ${esc(E.lasts)}</span></h3><p>${esc(E.text)}</p><p class="small muted">${esc(E.bg || '')}</p>` : '';
+    if (g.lasting.length) h += `<h3>Still in effect</h3><ul>${g.lasting.filter(l => l.n !== g.event).map(l => `<li><strong>${esc(EVENTS[l.n].ms)}</strong> (${l.lasts}): ${esc(EVENTS[l.n].text)}</li>`).join('')}</ul>`;
+    const z = g.zaman(); if (g.demand[z]) h += `<p><strong>Market demand this Zaman:</strong> ${g.demand[z].map(k => GOOD_NAME[k]).join(' and ')}. At the end of Round ${z * 4}, every 3 of these goods you hold are delivered for 1 Daulat; whoever delivers the most gains +2.</p>`;
+  } else if (tab === 'log') h = `<div class="log">${g.log.map(l => `<div class="${l.cls}"><span class="muted small">R${l.round}</span> ${esc(l.text)}</div>`).join('')}</div>`;
+  $('#tabpanel').innerHTML = h;
+}
+
+// ======================= MODALS =======================
+function openModal(title, body, actions = [{ label: 'Close' }]) {
+  $('#modal-title').textContent = title; $('#modal-body').innerHTML = body;
+  const box = $('#modal-actions'); box.innerHTML = '';
+  for (const a of actions) {
+    const b = document.createElement('button'); b.textContent = a.label; if (a.primary) b.className = 'primary'; if (a.disabled) b.disabled = true; if (a.id) b.id = a.id;
+    b.onclick = () => { if (a.onClick) a.onClick(); else closeModal(); }; box.appendChild(b);
+  }
+  $('#modal').classList.remove('hidden');
+  setTimeout(() => ($('#modal-body').querySelector('button,input,select') || box.querySelector('button.primary') || box.querySelector('button'))?.focus(), 30);
+}
+function closeModal() { $('#modal').classList.add('hidden'); }
+function alertModal(t, b) { openModal(t, `<p>${b}</p>`); }
+function optRow({ title, sub, cost, ok, why, btn = 'Choose', data = '', control = '' }) {
+  return `<div class="opt ${ok ? '' : 'off'}"><div><div class="t">${title}</div>${sub ? `<div class="breakdown">${sub}</div>` : ''}${!ok && why ? `<div class="why">${esc(why)}</div>` : ''}${control}</div>
+    <div>${cost !== undefined ? `<span class="chip">${cost}</span> ` : ''}<button class="primary go" ${data} ${ok ? '' : 'disabled'}>${btn}</button></div></div>`;
+}
+function bindGo(fn) { document.querySelectorAll('#modal-body .go').forEach(b => b.onclick = () => fn(b)); }
+
+function openMandat(m) {
+  const p = g.current(); if (!p || p.bot) return;
+  if (m === 'skip') return openModal('Skip this pass?', '<p>You can still use your unused Mandats in later passes.</p>', [{ label: 'Cancel' }, { label: 'Skip', primary: true, onClick: () => doAct({ type: 'skip' }) }]);
+  ({ Naung: openNaung, Kerah: openKerah, Taraf: openTaraf, Dagang: openDagang, Gempur: () => openGempur(), Jelajah: openJelajah, Rencana: openRencana, Barter: openBarter })[m]();
+}
+function openNaung() {
+  const p = g.current(); const o = g.naungOptions(p);
+  const body = `<p>${esc(MANDATS.Naung)} You gain +1 Daulat. The Jajahan carries Naung upkeep for its next 2 Tadbir. You have <strong>${p.ring} Ringgit</strong>.</p>
+    <div class="opts">${o.map(x => optRow({ title: `${esc(x.j)} <span class="muted small">${GOOD_NAME[JAJAHAN[x.j].g]} · Tadbir +${JAJAHAN[x.j].t}${x.nonadj ? ' · by sea (naval unit)' : ''}</span>`, sub: breakdown(x.parts, 'Ringgit'), cost: `${x.cost} R`, ok: x.afford, why: 'Not enough Ringgit', data: `data-j="${esc(x.j)}"`, btn: 'Naung' })).join('') || '<p class="muted">No unowned Jajahan in reach. You reach Jajahan next to your home or your Jajahan, or anywhere with a ready Orang Laut / Kapal Perang.</p>'}</div>`;
+  openModal('Naung — vassalize a Jajahan', body, [{ label: 'Cancel' }]);
+  bindGo(b => doAct({ type: 'naung', j: b.dataset.j }));
+}
+function openKerah() {
+  const p = g.current(); const o = g.kerahOptions(p);
+  const body = `<p>${esc(MANDATS.Kerah)} Fielding your own Unique Laskar: +1 Daulat. Buildings: +2 Daulat; your first Unique Building (Wonder) +4, others +3 (they also need 2 Kain).</p><div class="opts">` +
+    (o.map(x => {
+      const ctrl = x.kind === 'build' && x.card.kind === 'B' && x.targets.length ? `<label class="small">Build in <select class="tgt">${x.targets.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>` : '';
+      return optRow({ title: `${esc(x.card.name)} <span class="muted small">${TYPE[x.card.kind][0]}${x.card.faction ? ' · ' + x.card.faction : ''}</span>`, sub: breakdown(x.parts, 'Ringgit') + (x.kain ? ' · + 2 Kain' : '') + `<br>${esc(g.cardText(x.card))}`, cost: `${x.cost} R`, ok: x.afford, why: x.why || 'Not enough Ringgit' + (x.kain ? ' or Kain' : ''), data: `data-uid="${x.uid}"`, btn: x.kind === 'laskar' ? 'Field' : 'Build', control: ctrl });
+    }).join('') || '<p class="muted">No Laskar or Building cards in hand.</p>') + '</div>';
+  openModal('Kerah — field a Laskar or build', body, [{ label: 'Cancel' }]);
+  bindGo(b => { const t = b.closest('.opt').querySelector('.tgt'); doAct({ type: 'kerah', uid: +b.dataset.uid, target: t?.value }); });
+}
+function openTaraf() {
+  const p = g.current(); const t = g.tarafOptions(p);
+  const lopts = p.laskar.filter(l => !l.equip).map(l => `<option value="${l.uid}">${esc(l.name)}</option>`).join('');
+  let body = `<p>${esc(MANDATS.Taraf)}</p><div class="sect">Attach Equipment</div><div class="opts">` +
+    (t.equip.map(x => optRow({ title: esc(x.card.name), sub: breakdown(x.parts, 'Ringgit') + `<br>${esc(g.equipStats(x.card.name).text || '')}`, cost: `${x.cost} R`, ok: x.afford, why: x.why || 'Not enough Ringgit', data: `data-e="${x.uid}"`, btn: 'Attach', control: x.afford ? `<label class="small">On <select class="lk">${lopts}</select></label>` : '' })).join('') || '<p class="muted">No Equipment cards in hand.</p>') +
+    `</div><div class="sect">Build an improvement (+1 Daulat)</div><div class="opts">` +
+    (t.improve.map(x => optRow({ title: `${esc(x.name)} in ${esc(x.j)}`, sub: breakdown(x.parts, 'Ringgit') + (x.goods ? ` · + ${x.goods} good` : '') + `<br>${esc(TARAF[x.name].text || '')}`, cost: `${x.cost} R`, ok: x.afford, why: 'Not enough Ringgit or goods', data: `data-n="${esc(x.name)}" data-j="${esc(x.j)}"`, btn: 'Build' })).join('') || '<p class="muted">None of your Jajahan can take an improvement (one per Jajahan; Istana Hinggap only on a Dahagi Jajahan).</p>') + '</div>';
+  openModal('Taraf — equip or improve', body, [{ label: 'Cancel' }]);
+  bindGo(b => { if (b.dataset.e) { const l = b.closest('.opt').querySelector('.lk'); doAct({ type: 'taraf', equip: +b.dataset.e, laskar: l ? +l.value : undefined }); } else doAct({ type: 'taraf', name: b.dataset.n, j: b.dataset.j }); });
+}
+function openDagang() {
+  const p = g.current(); const o = g.dagangOptions(p);
+  const body = `<p>${esc(MANDATS.Dagang)} You hold ${goodsChips(p.goods)}</p><div class="opts">` + o.map(x => optRow({
+    title: `${esc(x.node)} → Tier ${ROMAN[x.tier - 1]} <span class="muted small">${x.tier === 2 ? '+1 Daulat, then +1 Ringgit' + (NODES[x.node].give ? ' & 1 ' + GOOD_NAME[NODES[x.node].give] : '') + ' per Tadbir' : x.tier === 3 ? `Emporium: +${NODES[x.node].d3} Daulat` : 'presence only'}</span>`,
+    sub: `Pay: ${x.req.length ? x.req.map(k => GOOD_NAME[k]).join(', ') : 'nothing'}${x.extra ? ` + ${x.extra} Ringgit` : ''}<br>${breakdown(x.parts.map(q => [q[0], String(q[1])]), '')}`,
+    ok: x.afford, why: x.why, data: `data-n="${esc(x.node)}"`, btn: 'Trade',
+  })).join('') + '</div>';
+  openModal('Dagang — trade', body, [{ label: 'Cancel' }]);
+  bindGo(b => doAct({ type: 'dagang', node: b.dataset.n }));
+}
+function openGempur(preJ) {
+  const p = g.current(); const w = g.warOptions(p);
+  if (w.noWar) return alertModal('No war this round', 'You accepted a British Resident at Pangkor, so you cannot declare war this round.');
+  const ready = p.laskar.filter(l => l.ready && l.cur > 0);
+  let body = `<p>${esc(MANDATS.Gempur)} Winning: +2 Daulat (defender −1). Losing: −1 Daulat. Every Laskar that fights is spent until next Tadbir.</p>`;
+  if (!ready.length) body += '<p class="error">You have no ready Laskar.</p>';
+  body += `<div class="sect">Territorial War</div><div class="opts">` + (w.tw.map(x => optRow({ title: `${esc(x.j)} <span class="muted small">held by ${esc(g.players[x.owner].name)}${x.nonadj ? ' · by sea' : ''}</span>`, sub: `${breakdown(x.parts, 'Ringgit')} · up to ${x.max} Laskar`, cost: `${x.cost} R`, ok: x.afford, why: 'Not enough Ringgit', data: `data-k="tw" data-j="${esc(x.j)}"`, btn: 'Plan attack' })).join('') || '<p class="muted">No enemy Jajahan in reach (Territorial War only targets other players’ Jajahan).</p>') + '</div>';
+  body += `<div class="sect">Commercial War</div><div class="opts">` + (w.cw.map(x => optRow({ title: `${esc(x.node)} Tier I <span class="muted small">held by ${esc(g.players[x.owner].name)}</span>`, sub: breakdown(x.parts, 'Ringgit'), cost: `${x.cost} R`, ok: x.afford, why: 'Not enough Ringgit', data: `data-k="cw" data-n="${esc(x.node)}" data-o="${x.owner}"`, btn: 'Plan attack' })).join('') || '<p class="muted">No rival Tier I presence to attack in a node you are not in.</p>') + '</div>';
+  body += `<div class="sect">Pacify a Dahagi Jajahan</div><div class="opts">` + (w.pacify.map(x => optRow({ title: esc(x.j), sub: '2 Ringgit + 1 good, and spend 1 ready Laskar: remove all Dahagi tokens.', cost: '2 R', ok: true, data: `data-k="pacify" data-j="${esc(x.j)}"`, btn: 'Pacify' })).join('') || '<p class="muted">Nothing to pacify.</p>') + '</div>';
+  openModal('Gempur — war', body, [{ label: 'Cancel' }]);
+  bindGo(b => b.dataset.k === 'pacify' ? doAct({ type: 'gempur', kind: 'pacify', j: b.dataset.j }) : planBattle({ kind: b.dataset.k, j: b.dataset.j, node: b.dataset.n, owner: b.dataset.o !== undefined ? +b.dataset.o : undefined }));
+  if (preJ) { const b = [...document.querySelectorAll('#modal-body .go')].find(x => x.dataset.j === preJ && x.dataset.k === 'tw'); if (b && !b.disabled) planBattle({ kind: 'tw', j: preJ }); }
+}
+function planBattle(t) {
+  const p = g.current(); const ready = p.laskar.filter(l => l.ready && l.cur > 0);
+  const max = t.kind === 'cw' ? 3 : JAJAHAN[t.j].max;
+  const name = t.kind === 'cw' ? `${t.node} (Tier I of ${g.players[t.owner].name})` : t.j;
+  const draw = () => {
+    const party = [...document.querySelectorAll('#modal-body .pty:checked')].map(x => +x.value);
+    const st = g.battleSetup(p, t, party);
+    const pr = st.party.length ? Math.round(g.winProb(st, 200) * 100) : 0;
+    $('#bprev').innerHTML = `<p><strong>Attack:</strong> ${st.party.map(l => esc(l.name)).join(', ') || '—'} ${st.modsA.length ? '· modifiers ' + st.modsA.map(m => `${esc(m[0])} +${m[1]}`).join(', ') : ''}</p>
+      <p><strong>Defence:</strong> ${st.defenders.map(l => esc(l.name)).join(', ') || 'no Laskar'} · garrison ${st.ddef} Defence Dice · walls ${st.walls}${st.pre ? ` · terrain deals ${st.pre} damage first` : ''}${st.modsD.length ? ' · ' + st.modsD.map(m => `${esc(m[0])} +${m[1]}`).join(', ') : ''}</p>
+      <p class="result ${pr >= 50 ? 'win' : 'lose'}">Estimated chance to win: ${pr}%</p>`;
+    $('#go-attack').disabled = !st.party.length;
+  };
+  const body = `<p>Choose up to <strong>${max}</strong> ready Laskar to attack ${esc(name)}. The defender commits all their ready Laskar. Four rounds of dice: the higher total deals 1 damage (2 if it wins by 5+); ties do nothing. Walls absorb damage first. The side with more Morale (plus walls) left wins.</p>
+    <div class="opts">${ready.map((l, i) => `<div class="opt"><label><input type="checkbox" class="pty" value="${l.uid}" ${i < max ? 'checked' : ''}> ${esc(l.name)} <span class="muted small">A ${l.A + (l.equip?.dA || 0)} · D ${l.D + (l.equip?.dD || 0)} · M ${l.cur}${l.naval ? ' · naval' : ''}</span></label></div>`).join('')}</div>
+    <div id="bprev" style="margin-top:10px"></div>`;
+  openModal(`Attack ${name}`, body, [{ label: 'Back', onClick: () => openGempur() }, { label: 'Attack!', primary: true, id: 'go-attack', onClick: () => { const party = [...document.querySelectorAll('#modal-body .pty:checked')].map(x => +x.value); doAct({ type: 'gempur', kind: t.kind, j: t.j, node: t.node, owner: t.owner, party }); } }]);
+  document.querySelectorAll('#modal-body .pty').forEach(x => x.onchange = () => {
+    if (document.querySelectorAll('#modal-body .pty:checked').length > max) x.checked = false; draw();
+  });
+  draw();
+}
+function openJelajah() {
+  const p = g.current(); const o = g.jelajahOptions(p); const lim = g.event === 9 ? 3 : 2;
+  const body = `<p>${esc(MANDATS.Jelajah)} ${lim === 3 ? '(Pirate Era: up to 3.)' : ''} Pick cards, then confirm. You have ${p.ring} Ringgit.</p><div class="opts">` +
+    o.map(x => `<div class="opt ${x.afford ? '' : 'off'}"><label><input type="checkbox" class="jp" value="${x.uid}" ${x.afford ? '' : 'disabled'}> <span><span class="t">${esc(x.card.name)}</span> <span class="muted small">${TYPE[x.card.kind][0]}</span><br><span class="breakdown">${x.parts ? breakdown(x.parts, 'Ringgit') : ''}${x.kain ? ' · + 2 Kain' : ''}</span>${!x.afford && x.why ? `<br><span class="why">${esc(x.why)}</span>` : ''}</span></label>
+      ${x.targets?.length > 1 && x.card.kind === 'B' ? `<label class="small">in <select class="jt" data-uid="${x.uid}">${x.targets.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>` : `<span class="chip">${x.cost ?? '—'} R</span>`}</div>`).join('') + '</div>';
+  openModal('Jelajah — take from the Alam', body, [{ label: 'Cancel' }, { label: 'Take selected', primary: true, onClick: () => {
+    const picks = [...document.querySelectorAll('#modal-body .jp:checked')].slice(0, lim).map(x => ({ uid: +x.value, target: document.querySelector(`#modal-body .jt[data-uid="${x.value}"]`)?.value }));
+    if (!picks.length) return; doAct({ type: 'jelajah', picks });
+  } }]);
+  document.querySelectorAll('#modal-body .jp').forEach(x => x.onchange = () => { if (document.querySelectorAll('#modal-body .jp:checked').length > lim) x.checked = false; });
+}
+function openRencana() {
+  openModal('Rencana — draw and plan', `<p>${esc(MANDATS.Rencana)} You will see your new cards, then choose which to put into the Alam (the shared market).</p>`, [{ label: 'Cancel' }, { label: 'Draw', primary: true, onClick: () => doAct({ type: 'rencana' }) }]);
+}
+function openRencanaPlace() {
+  const p = g.current(); const n = g.pending.n; const drawn = new Set(g.pending.drawn);
+  const body = `<p>Choose <strong>${n}</strong> card${n > 1 ? 's' : ''} to put into the Alam. New cards are marked ★.</p><div class="cards">${p.hand.map(c => cardHTML(c, 'pick').replace('<span>' + esc(c.name), (drawn.has(c.uid) ? '<span>★ ' : '<span>') + esc(c.name))).join('')}</div>`;
+  openModal('Rencana — place cards in the Alam', body, [{ label: 'Place', primary: true, id: 'rp', disabled: true, onClick: () => {
+    const uids = [...document.querySelectorAll('#modal-body .card.on')].map(x => +x.dataset.uid); doAct({ type: 'rencanaPlace', uids });
+  } }]);
+  document.querySelectorAll('#modal-body .card.pick').forEach(c => {
+    c.tabIndex = 0; c.setAttribute('role', 'checkbox');
+    const toggle = () => { const on = document.querySelectorAll('#modal-body .card.on').length; if (!c.classList.contains('on') && on >= n) return; c.classList.toggle('on'); c.setAttribute('aria-checked', c.classList.contains('on')); $('#rp').disabled = document.querySelectorAll('#modal-body .card.on').length !== n; };
+    c.onclick = toggle; c.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } };
+  });
+}
+function openBarter() {
+  const p = g.current(); const b = g.barterInfo(p);
+  if (!b?.ok) return alertModal('Barter unavailable', esc(b?.why || 'Already used this round.'));
+  const sel3 = i => `<select class="bb" aria-label="Buy ${i}"><option value="">—</option>${GOODS.map(k => `<option value="${k}">${GOOD_NAME[k]}</option>`).join('')}</select>`;
+  const sw = i => `<div class="opt"><span>Swap ${i}: give <select class="sg1"><option value="">—</option>${GOODS.map(k => `<option value="${k}">${GOOD_NAME[k]}</option>`).join('')}</select> + <select class="sg2"><option value="">—</option>${GOODS.map(k => `<option value="${k}">${GOOD_NAME[k]}</option>`).join('')}</select> → get <select class="sg3"><option value="">—</option>${GOODS.map(k => `<option value="${k}">${GOOD_NAME[k]}</option>`).join('')}</select></span></div>`;
+  const body = `<p>At your Entrepot: buy up to 3 goods for <strong>${b.cost} Ringgit</strong> each${b.firstFree ? ' (the first is free — Portuguese Cartaz)' : ''}, and/or swap 2 goods for 1 (up to twice). You have ${p.ring} Ringgit and ${goodsChips(p.goods)}</p>
+    <p class="breakdown">${breakdown(b.parts, 'Ringgit')}</p><div class="opts"><div class="opt"><span>Buy: ${sel3(1)} ${sel3(2)} ${sel3(3)}</span></div>${sw(1)}${sw(2)}</div>`;
+  openModal('Barter', body, [{ label: 'Cancel' }, { label: 'Barter', primary: true, onClick: () => {
+    const buy = [...document.querySelectorAll('#modal-body .bb')].map(x => x.value).filter(Boolean);
+    const swap = [...document.querySelectorAll('#modal-body .opt')].slice(1).map(o => ({ give: [o.querySelector('.sg1').value, o.querySelector('.sg2').value].filter(Boolean), get: o.querySelector('.sg3').value })).filter(s => s.give.length === 2 && s.get);
+    doAct({ type: 'barter', buy, swap });
+  } }]);
+}
+function openOrangLaut() {
+  const p = g.current(); const from = Object.entries(p.trade).filter(([, t]) => t === 1).map(([n]) => n);
+  const to = Object.keys(NODES).filter(n => !p.trade[n] && g.nodes[n][1].length < 2 && g.round >= NODES[n].open);
+  openModal('Orang Laut', `<p>Pay 1 good to move one of your Tier I Trade Presences to another node. This doesn't use a Mandat.</p>
+    <p>From <select id="ol-f">${from.map(n => `<option>${n}</option>`).join('')}</select> to <select id="ol-t">${to.map(n => `<option>${n}</option>`).join('')}</select></p>`,
+  [{ label: 'Cancel' }, { label: 'Move', primary: true, onClick: () => doAct({ type: 'orangLaut', from: $('#ol-f').value, to: $('#ol-t').value }) }]);
+}
+function showDecision(d) {
+  const p = g.players[d.player];
+  if (humans().length > 1) lastHuman = p.idx;
+  openModal(`${p.name}: a choice`, `<p>${esc(d.text)}</p>`, d.options.map(([v, l]) => ({ label: l, primary: true, onClick: () => { closeModal(); g.resolveDecision(v); if (g.phase === 'mandat') afterRoundStart(); else tick(); } })));
+}
+function showHandoff(p) {
+  render();
+  openModal(`Pass to ${p.name}`, `<p>It is <strong>${esc(p.name)}</strong>’s turn (${p.faction}). Hand the device over; the hand stays hidden until they continue.</p>`,
+    [{ label: `I’m ${p.name} — continue`, primary: true, onClick: () => { revealed = p.idx; lastHuman = p.idx; closeModal(); tick(); } }]);
+}
+function showBattle(b, then) {
+  const a = g.players[b.attacker], d = g.players[b.defender]; const r = b.res;
+  const dice = (arr, cls) => `<div class="dice">${arr.map(x => `<span class="die ${cls}">${x}</span>`).join('')}</div>`;
+  const body = `<p><strong>${esc(a.name)}</strong> (${b.st.party.map(esc).join(', ')}) attacks <strong>${esc(b.target)}</strong>, defended by ${b.st.defenders.map(esc).join(', ') || 'the garrison only'} · ${b.st.ddef} garrison dice · walls ${b.st.walls}.</p>
+    ${b.st.modsA.length ? `<p class="small">Attack modifiers: ${b.st.modsA.map(m => `${esc(m[0])} +${m[1]}`).join(', ')}</p>` : ''}${b.st.modsD.length ? `<p class="small">Defence modifiers: ${b.st.modsD.map(m => `${esc(m[0])} +${m[1]}`).join(', ')}</p>` : ''}
+    ${b.st.pre ? `<p class="small">Terrain deals ${b.st.pre} damage to the attacker before the battle.</p>` : ''}
+    <div class="brow"><strong>Round</strong><strong>Attacker</strong><strong>Defender</strong></div>
+    ${r.rounds.map(x => `<div class="brow"><div>${x.r}<div class="small muted">${esc(x.out)}</div></div><div>${dice(x.ra, 'a')}<div class="small">Total ${x.ta} · left ${x.aLeft}</div></div><div>${dice(x.rd, 'd')}<div class="small">Total ${x.td} · left ${x.dLeft}</div></div></div>`).join('')}
+    <p class="result ${r.win ? 'win' : 'lose'}">${r.win ? `${esc(a.name)} wins! +2 Daulat` : `${esc(d.name)} holds! ${esc(a.name)} −1 Daulat`}</p>
+    <p class="small muted">Morale (and walls) left: attacker ${r.am}, defender ${r.dm}. Laskar with no Morale left are discarded.</p>`;
+  openModal('Battle report', body, [{ label: 'Continue', primary: true, onClick: () => { closeModal(); then(); } }]);
+}
+function showIncome(p) {
+  const inc = g.income(p), up = g.upkeep(p);
+  const rows = inc.parts.map(([w, n, u]) => `<tr><td>${esc(w)}</td><td>+${n} ${u === 'R' ? 'Ringgit' : GOOD_NAME[u]}</td></tr>`).join('');
+  const urows = up.parts.map(([w, n, u]) => `<tr><td>${esc(w)}</td><td>−${n} ${u === 'R' ? 'Ringgit' : 'good'}</td></tr>`).join('');
+  openModal(`${p.name}: next Tadbir`, `<p>Tadbir happens at the start of every round: collect income from your mat’s tracks, refresh Laskar, then pay upkeep.</p>
+    <table><tbody>${rows}</tbody></table>${urows ? `<div class="sect">Upkeep</div><table><tbody>${urows}</tbody></table>` : '<p class="muted">No upkeep due.</p>'}
+    <p class="small muted">Goods above ${g.storageCap(p)} of a kind are lost after Tadbir.</p>`);
+}
+function showRoundStart() {
+  render();
+  const E = EVENTS[g.event]; const hs = humans();
+  let t = '';
+  if (tadbirReport && hs.length) {
+    t = '<div class="sect">Tadbir</div>' + hs.map(p => {
+      const r = tadbirReport[p.idx];
+      return `<p><strong>${esc(p.name)}</strong>: +${r.inc.ring} Ringgit${GOODS.filter(k => r.inc.goods[k]).map(k => `, +${r.inc.goods[k]} ${GOOD_NAME[k]}`).join('')}${r.up.ring || r.up.goods ? `; upkeep −${r.up.ring} Ringgit${r.up.goods ? `, −${r.up.goods} good` : ''}` : ''}. <span class="muted small">Now ${p.ring} Ringgit.</span></p>`;
+    }).join('');
+  }
+  const z = g.zaman(); const newZ = (g.round - 1) % 4 === 0;
+  const body = `${newZ ? `<p><strong>Zaman ${ROMAN[z - 1]} begins.</strong> Market demand: ${g.demand[z].map(k => GOOD_NAME[k]).join(' and ')} — deliver sets of 3 at the end of Round ${z * 4}.</p>` : ''}
+    <div class="sect">Event: ${esc(E.ms)}</div><p class="muted small">${esc(E.en)} · ${esc(E.yr)} · lasts: ${esc(E.lasts)}${E.star ? ' · ★ faction-specific' : ''}</p><p>${esc(E.text)}</p>${t}
+    <p class="small muted">Then 3 Mandat passes, starting with ${esc(g.players[g.passOrder(0)[0]].name)}; the start shifts left each pass.</p>`;
+  if (!hs.length) { later(tick, 300); return; }
+  openModal(`Round ${g.round} of 12`, body, [{ label: 'Begin', primary: true, onClick: () => { closeModal(); tick(); } }]);
+}
+function showRoundEnd() {
+  const r = g.round; const zEnd = r % 4 === 0;
+  const lines = g.log.filter(l => l.round === r && (l.cls === 'zaman' || l.cls === 'good')).slice(-8);
+  const body = `<p>Round ${r} is over. One card is added to the Alam and the first player moves left.</p>${zEnd ? `<div class="sect">End of Zaman ${ROMAN[g.zaman() - 1]}</div><p>Market demand is scored, node majorities award Daulat and Zaman events expire.</p>` : ''}
+    <table><tbody>${[...g.players].sort((a, b) => b.daulat - a.daulat).map(p => `<tr><td>${esc(p.name)}</td><td><strong>${p.daulat}</strong> Daulat</td></tr>`).join('')}</tbody></table>
+    ${lines.length ? `<div class="sect">Highlights</div><ul>${lines.map(l => `<li>${esc(l.text)}</li>`).join('')}</ul>` : ''}`;
+  const go = () => { closeModal(); g.startRound(); afterRoundStart(); };
+  if (!humans().length) { later(go, 300); return; }
+  render();
+  openModal(`End of round ${r}`, body, [{ label: `Start round ${r + 1}`, primary: true, onClick: go }]);
+}
+function showGameOver() {
+  render();
+  const cats = ['Naung', 'War', 'Building', 'Unique Building', 'Unique Laskar', 'Taraf', 'Trade', 'Market demand', 'Node majority', 'Emporium', 'Endgame', 'Event', 'Starting seat', 'Lost battle', 'Dahagi loss'];
+  const ps = [...g.players].sort((a, b) => b.daulat - a.daulat);
+  const body = `<p class="result win">${g.winner.map(i => esc(g.players[i].name)).join(' & ')} win${g.winner.length > 1 ? '' : 's'}!</p>
+    <table><thead><tr><th>Source</th>${ps.map(p => `<th>${esc(p.faction)}</th>`).join('')}</tr></thead><tbody>
+    ${cats.filter(c => ps.some(p => p.src[c])).map(c => `<tr><td>${c}</td>${ps.map(p => `<td>${p.src[c] || ''}</td>`).join('')}</tr>`).join('')}
+    <tr><td><strong>Total</strong></td>${ps.map(p => `<td><strong>${p.daulat}</strong></td>`).join('')}</tr></tbody></table>`;
+  openModal('Game over', body, [{ label: 'Close' }, { label: 'New game', primary: true, onClick: () => location.reload() }]);
+}
+
+// ======================= RULES & TUTORIAL =======================
+const RULES = `<div class="rules">
+<p><strong>Goal.</strong> Have the most <strong>Daulat</strong> (prestige) after Round 12. The game has 3 Zaman (eras) of 4 rounds each.</p>
+<h3>Each round</h3><ol>
+<li><strong>Event</strong> — a historical event from the current Zaman takes effect. Round 1 is always the Fall of Melaka; Round 12 is always Pangkor.</li>
+<li><strong>Tadbir</strong> (automatic) — collect Ringgit and goods from your income tracks (home, Jajahan, buildings, trade), refresh your Laskar, then pay upkeep: 1 Ringgit per Laskar beyond 3, Naung upkeep, and Dahagi costs. Goods over your storage limit (4 each; 6 with a Gudang Senjata) are lost.</li>
+<li><strong>Three Mandat passes</strong> — in each pass every player chooses one Mandat (or skips). Each Mandat can be used once per round. The starting player shifts one seat left each pass.</li>
+<li><strong>End</strong> — add a card to the Alam; the first player moves left. After Rounds 4, 8 and 12 the Zaman ends: deliver demanded goods (every 3 = 1 Daulat, most delivered +2), node majorities score +1.</li></ol>
+<h3>The Mandats</h3><ul>${MANDAT_ORDER.map(m => `<li><strong>${m}</strong>: ${esc(MANDATS[m])}</li>`).join('')}</ul>
+<h3>Jajahan</h3><p>Unowned Jajahan can only be taken by <strong>Naung</strong> (pay Ringgit, +1 Daulat). You reach a Jajahan next to your home or your Jajahan (solid lines are land borders, dashed lines are sea links), or anywhere if you have a ready Orang Laut or Kapal Perang. Another player’s Jajahan can only be taken by <strong>Territorial War</strong>; the defender always gets +2 garrison dice plus the walls.</p>
+<h3>Dahagi (unrest)</h3><p>A Jajahan with Dahagi tokens produces nothing. At Tadbir pay 2 Ringgit (and 1 good at 2 tokens) to remove one; if you can’t pay it gains one. At 3 tokens you lose it, 2 Daulat and 2 goods. Gempur can pacify it outright.</p>
+<h3>Trade</h3><p>Dagang places or upgrades a Trade Presence in a node. Tier I costs nothing extra but gives nothing; Tier II gives +1 Daulat plus income; Tier III (Emporium) gives more Daulat and a special bonus. An <strong>Entrepot</strong> (your Entry Port plus 1 other Jajahan; VOC needs 1 Jajahan) lets you Barter goods for Ringgit.</p>
+<h3>Battle</h3><p>Roll Attack Dice against Defence Dice for up to 4 rounds. Higher total deals 1 damage (2 if it wins by 5 or more); ties do nothing. Walls absorb damage first. The side with more Morale left wins. Modifiers are capped at ±2 dice, and no side rolls more than 8.</p>
+<h3>Scoring Daulat</h3><p>Naung +1 · building +2 · Wonder +4 (later Unique Buildings +3) · own Unique Laskar +1 · Taraf +1 · Trade Tier II +1, Emporium +2/+3 · win a war +2 (lose −1) · market demand · node majority · some Jajahan give endgame points.</p>
+<p class="muted small">This digital edition simplifies a few rules: unique card abilities are mostly converted to stat bonuses, upkeep is paid automatically, and battles have no extension or retreat.</p></div>`;
+const INTRO_STEPS = [
+  ['#map', 'The map', 'This is the Golden Chersonese: the Malay Peninsula and Sumatra. Squares are the factions’ homes, circles are Jajahan (territories). Click any of them for details. The coloured dot shows its trade good.'],
+  ['#tracker', 'Turn sequence', 'Every round runs Event → Tadbir (automatic income and upkeep) → three Mandat passes → end of round. The tracker shows where you are. 12 rounds in 3 Zaman.'],
+  ['#player-panel', 'Your treasury', 'Ringgit is money, goods pay for trade, and Daulat is prestige — the most Daulat after Round 12 wins. “Breakdown” shows exactly where your next income comes from.'],
+  ['#mandats', 'Mandats', 'On your turn pick one Mandat. Each can be used once per round, and you get three passes. Every option shows its cost and why it is discounted.'],
+  ['#bonuses', 'Bonuses & reminders', 'Active events, your faction powers (and whether you’ve used them this round), discounts you haven’t used yet, Emporium bonuses, storage warnings and upkeep due.'],
+  ['.tabs', 'More information', 'Your hand and army, the trade nodes, the Alam card market, the current event and the full log.'],
+  ['#hint', 'Your first move', 'A good opening: use Naung on a cheap Jajahan next to your home (outlined in green on the map), and Dagang to start trading. Tips appear here every turn. Turn tips off with “Tips” at the top.'],
+];
+let coachSteps = [], coachI = 0;
+function startCoach(steps) { coachSteps = steps; coachI = 0; showCoach(); }
+function showCoach() {
+  document.querySelectorAll('.coach-target').forEach(e => e.classList.remove('coach-target'));
+  if (coachI >= coachSteps.length) { $('#coach').classList.add('hidden'); return; }
+  const [sel_, title, text] = coachSteps[coachI];
+  document.querySelector(sel_)?.classList.add('coach-target');
+  document.querySelector(sel_)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  $('#coach-step').textContent = `Tip ${coachI + 1} of ${coachSteps.length}`;
+  $('#coach-title').textContent = title; $('#coach-text').textContent = text;
+  $('#coach-next').textContent = coachI === coachSteps.length - 1 ? 'Got it' : 'Next';
+  $('#coach').classList.remove('hidden');
+}
+$('#coach-next').onclick = () => { coachI++; showCoach(); };
+$('#coach-skip').onclick = () => { coachI = coachSteps.length; showCoach(); tips = false; render(); };
+
+// ======================= WIRING =======================
+$('#num-players').onchange = renderSeats;
+$('#btn-start').onclick = () => {
+  const s = readSeats(); if (typeof s === 'string') { $('#setup-error').textContent = s; return; }
+  tips = $('#opt-tutorial').checked; tutorialMode = false; startGame(s);
+};
+$('#btn-tutorial-game').onclick = () => { tips = true; tutorialMode = true; startGame([{ faction: 'Kedah', name: 'You', bot: false }, { faction: 'VOC', name: 'VOC (AI)', bot: true }], 1511); };
+$('#btn-rules').onclick = $('#btn-rules2').onclick = () => openModal('How to play', RULES);
+$('#btn-new').onclick = () => openModal('Start a new game?', '<p>The current game will be lost.</p>', [{ label: 'Cancel' }, { label: 'New game', primary: true, onClick: () => location.reload() }]);
+$('#btn-help').onclick = () => { tips = true; render(); startCoach(INTRO_STEPS); };
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderTab(); });
+$('#map').addEventListener('click', e => { const n = e.target.closest('.prov')?.dataset.n; if (n) showInfo(n); });
+$('#map').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.prov')) { e.preventDefault(); showInfo(e.target.closest('.prov').dataset.n); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').classList.contains('hidden') && $('#modal-actions').textContent.match(/Cancel|Close/)) closeModal(); });
+renderSeats();

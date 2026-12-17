@@ -28,7 +28,7 @@ header p{margin:10px 0 0;max-width:68ch;font-size:16px}
 </style>
 <header><div class="wrap">
 <h1>Which antipsychotic fits what matters to you?</h1>
-<p>Tap the symptoms you want treated and the side effects you worry about, then set how much each matters. The 24 drugs are ranked from the 2026 Lancet network meta-analysis of acute schizophrenia trials (388 RCTs, about 78,000 people).</p>
+<p>Tap the symptoms you want treated and the side effects you worry about, then set how much each matters. The 24 drugs are ranked from the 2026 Lancet network meta-analysis of acute schizophrenia trials (388 RCTs, about 78,000 people), with cognition from a 2024 JAMA Psychiatry review.</p>
 </div></header>
 
 <style>
@@ -119,14 +119,25 @@ td.nm div{display:flex;align-items:baseline}td.nm .rk{flex:none}
 <li>Circle shade shows the size of the effect against placebo, not the ranking. A drug with no worse odds of a side effect than placebo shows an empty circle.</li>
 <li>Outcomes without data for a drug are left out of that drug's score and shown as dashed circles. Missing data are common for clozapine (QTc), sulpiride, olanzapine–samidorphan and iloperidone.</li>
 <li>Overall efficacy already includes positive and negative symptoms. Picking all three counts the same benefit more than once.</li>
-<li>Depressive symptoms, cognition, quality of life and functioning are not included: the paper reports only their ranges, not per-drug estimates. In the text, sulpiride did best and haloperidol worst for depressive symptoms (based on very few trials), and no drug clearly differed for cognition.</li>
+<li>*The cognition column comes from a second paper (Feber 2024, JAMA Psychiatry; see below). Its full per-drug results are only in figure images, so the column has the four values given in the article text. Drugs without a value are left out of the cognition part of their score, so a drug is not penalised or rewarded for missing data.</li>
+<li>Depressive symptoms, quality of life and functioning are not included: the Lancet paper reports only their ranges, not per-drug estimates. In its text, sulpiride did best and haloperidol worst for depressive symptoms (based on very few trials).</li>
 <li>Perospirone's top result for negative symptoms rests on 87 people. Sulpiride has no data for positive or negative symptoms.</li>
 <li>Akathisia, sexual side effects, heart rate and blood counts are not included: the paper gives no per-drug estimates for these in its figures, or the data were too sparse.</li>
 <li>Most estimates have low or moderate certainty (CINeMA). Clozapine's figures come mainly from small, older trials, and xanomeline–trospium has only been compared with placebo.</li>
 <li>These are averages from short (about 6-week) trials of acute illness. People respond differently, and long-term effects can differ.</li>
 <li>This is a learning and discussion aid, not medical advice. Don't start, stop or switch a medication without your psychiatrist.</li>
 </ul>
-<p>Source: Schneider-Thoma J, Zhu Y, et al. Comparative efficacy and tolerability of antidopaminergic and muscarinic antipsychotics for acute schizophrenia: a network meta-analysis. <i>Lancet</i> 2026; 407: 876–91 (Figures 3 and 5). The method follows the idea of EBI-BD's preference tool but is a simpler, independent version.</p>
+<h2 style="margin-top:22px">What the cognition review found</h2>
+<p>Feber L, Peter NL, et al. Antipsychotic drugs and cognitive function: a systematic review and network meta-analysis. <i>JAMA Psychiatry</i> 2025; 82: 47–56. 68 randomised trials, 9,525 people with schizophrenia-spectrum disorders, 17 antipsychotics; cognition measured mainly with the MATRICS battery (MCCB).</p>
+<ul>
+<li><b>No antipsychotic is a cognitive enhancer.</b> As a group they did slightly better than placebo, but no single drug clearly beat placebo, and the small advantage may reflect less thought disorder rather than better cognition.</li>
+<li><b>Ranked lowest:</b> haloperidol (SMD 0.04), fluphenazine (0.15) and clozapine (0.12). The authors link haloperidol and fluphenazine to strong dopamine blockade and clozapine to its anticholinergic and sedating effects, and advise avoiding first-generation dopamine blockers and clozapine when cognitive problems are a concern.</li>
+<li><b>Ranked higher:</b> paliperidone (−0.57) and sertindole (−0.41), with medium effects against placebo. Sertindole's evidence is very limited and paliperidone's is partly indirect.</li>
+<li><b>Specific domains:</b> brexpiprazole showed a small benefit for visual learning (−0.29). Paliperidone may help verbal learning and working memory, but those intervals cross zero.</li>
+<li><b>Ignore the other high ranks:</b> molindone and thioridazine each rested on one small study; chlorpromazine on small trials from the 1960s and 1970s. Fluphenazine, molindone and thioridazine are not in the Lancet network, so they are not in the grid.</li>
+<li>Cariprazine was not in this network; the authors note that other studies single it out.</li>
+</ul>
+<p>Source: Schneider-Thoma J, Zhu Y, et al. Comparative efficacy and tolerability of antidopaminergic and muscarinic antipsychotics for acute schizophrenia: a network meta-analysis. <i>Lancet</i> 2026; 407: 876–91 (Figures 3 and 5); cognition from Feber 2024 as above. The method follows the idea of EBI-BD's preference tool but is a simpler, independent version.</p>
 </div></section>
 
 <script>
@@ -136,6 +147,7 @@ const O=[
  {k:'eff',t:'Overall symptoms',s:'Overall',g:'ben',u:'SMD',log:0},
  {k:'pos',t:'Positive symptoms',s:'Positive',g:'ben',u:'SMD',log:0},
  {k:'neg',t:'Negative symptoms',s:'Negative',g:'ben',u:'SMD',log:0},
+ {k:'cog',t:'Cognition',s:'Cognition*',g:'ben',u:'SMD',log:0,src:'Feber 2024, JAMA Psychiatry'},
  {k:'disc',t:'Staying on treatment',s:'Staying on',g:'ben',u:'OR',log:1,d:'odds of stopping for any reason'},
  {k:'wt',t:'Weight gain',s:'Weight',g:'harm',u:'kg',log:0},
  {k:'sed',t:'Sedation',s:'Sedation',g:'harm',u:'OR',log:1},
@@ -174,12 +186,14 @@ const R={
 };
 const POS={'Clozapine':-0.90,'Amisulpride':-0.65,'Risperidone':-0.57,'Xanomeline–trospium':-0.59,'Olanzapine':-0.53,'Paliperidone':-0.52,'Haloperidol':-0.45,'Olanzapine–samidorphan':-0.46,'Blonanserin':-0.45,'Aripiprazole':-0.44,'Asenapine':-0.43,'Lumateperone':-0.43,'Perphenazine':-0.42,'Chlorpromazine':-0.39,'Ziprasidone':-0.38,'Sertindole':-0.36,'Quetiapine':-0.35,'Lurasidone':-0.34,'Cariprazine':-0.33,'Zotepine':-0.16,'Iloperidone':-0.28,'Perospirone':-0.17,'Brexpiprazole':-0.21};
 const NEG={'Perospirone':-0.65,'Clozapine':-0.55,'Zotepine':-0.51,'Amisulpride':-0.47,'Blonanserin':-0.44,'Olanzapine':-0.41,'Perphenazine':-0.40,'Aripiprazole':-0.37,'Paliperidone':-0.36,'Sertindole':-0.35,'Risperidone':-0.35,'Asenapine':-0.34,'Olanzapine–samidorphan':-0.34,'Xanomeline–trospium':-0.33,'Cariprazine':-0.32,'Ziprasidone':-0.31,'Lumateperone':-0.27,'Haloperidol':-0.29,'Quetiapine':-0.28,'Brexpiprazole':-0.26,'Lurasidone':-0.25,'Iloperidone':-0.21,'Chlorpromazine':-0.16};
-const D=Object.entries(R).map(([n,a])=>{const o={name:n,n:a[9]};K.forEach((k,i)=>o[k]=a[i]);o.pos=POS[n]??null;o.neg=NEG[n]??null;return o});
+const COG={'Paliperidone':-0.57,'Sertindole':-0.41,'Haloperidol':0.04,'Clozapine':0.12};
+const D=Object.entries(R).map(([n,a])=>{const o={name:n,n:a[9]};K.forEach((k,i)=>o[k]=a[i]);o.pos=POS[n]??null;o.neg=NEG[n]??null;o.cog=COG[n]??null;return o});
 
 const P={
  'Balanced':{eff:3,disc:2,wt:2,sed:2,eps:2,prl:2,qtc:2},
  'Hallucinations & delusions':{pos:3,disc:1,wt:1,sed:1,eps:1},
  'Negative symptoms':{neg:3,disc:1,sed:2,eps:1},
+ 'Cognition':{eff:2,cog:3,sed:1,achol:1},
  'Weight & metabolic':{eff:2,wt:3,qtc:1},
  'Movement effects':{eff:2,eps:3},
  'Sexual / prolactin':{eff:2,prl:3},
@@ -203,6 +217,7 @@ O.forEach(o=>{
 const sub=(o,v)=>{if(v==null)return null;const[a,b]=range[o.k];return b===a?1:(b-tr(o,v))/(b-a)};
 const shade=(o,v)=>{if(v==null)return null;const x=tr(o,v);return Math.max(0,Math.min(1,(o.g==='ben'?-x:x)/mag[o.k]))};
 const fmt=(o,v)=>{if(v==null)return 'no data';if(o.u==='OR')return 'OR '+v.toFixed(2)+' vs placebo';if(o.u==='SMD')return 'SMD '+v.toFixed(2)+' vs placebo';return (v>0?'+':'')+v.toFixed(o.u==='kg'?2:1)+' '+o.u+' vs placebo'};
+const src=o=>o.src?` · source: ${o.src}`:'';
 const col=g=>g==='ben'?'var(--green)':'var(--red)';
 const fill=(g,x)=>`color-mix(in srgb, ${col(g)} ${Math.round(x*100)}%, transparent)`;
 
@@ -243,7 +258,7 @@ $('pre').addEventListener('click',e=>{const p=e.target.closest('button')?.datase
 });
 $('small').addEventListener('change',e=>{state.small=e.target.checked;table();save()});
 $('tb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=D.find(x=>x.name===b.dataset.d),o=O.find(x=>x.k===b.dataset.k);
- $('info').innerHTML=`<b>${esc(d.name)}</b> · ${o.t}${o.d?` (${o.d})`:''}: <b>${esc(fmt(o,d[o.k]))}</b>`});
+ $('info').innerHTML=`<b>${esc(d.name)}</b> · ${o.t}${o.d?` (${o.d})`:''}: <b>${esc(fmt(o,d[o.k]))}</b>${src(o)}${o.k==='cog'&&d.cog==null?' (per-drug figure not available in the article text)':''}`});
 
 const start=data=>{if(data&&data.sel)state={sel:data.sel,small:!!data.small};draw()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

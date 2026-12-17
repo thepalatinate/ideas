@@ -102,7 +102,7 @@ td.nm div{display:flex;align-items:baseline}td.nm .rk{flex:none}
 </style>
 <section class="res">
 <h2 id="top"></h2>
-<p class="sub">Each circle shows a drug's effect compared with placebo. The darker the circle, the bigger the effect, relative to the largest effect in that column. Green columns are benefits; red columns are side effects. The bigger the circle, the more trials behind the estimate. Columns you picked are marked; the others are faded. Hover over or tap a circle for its numbers.</p>
+<p class="sub">Each circle shows a drug's effect compared with placebo. The darker the circle, the bigger the effect, relative to the largest effect in that column. Green columns are benefits; red columns are side effects. The bigger the circle, the more trials behind the estimate. Only the outcomes you pick are shown. Hover over or tap a circle for its numbers.</p>
 <div class="key"><span><span class="ramp" id="kg"></span>bigger benefit</span><span><span class="ramp" id="kr"></span>bigger side effect</span><span><span class="ramp sz"><i style="width:8px;height:8px;border:1.5px solid var(--mute)"></i><i style="width:13px;height:13px;border:1.5px solid var(--mute)"></i><i style="width:18px;height:18px;border:1.5px solid var(--mute)"></i></span>more trials</span><span><i style="width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--mute);display:inline-block"></i>no data</span></div>
 <div id="tip" role="status"></div>
 <div class="scroll"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
@@ -251,9 +251,10 @@ function table(){
  const any=Object.keys(w).length>0;
  if(any)rows.sort((a,b)=>(b.sc??-1)-(a.sc??-1));
  $('top').textContent=any?`Best fit for your choices: ${rows[0].d.name}`:'Tap what matters to rank the drugs';
- $('th').innerHTML=`<tr><th class="nm"></th>${O.map(o=>`<th class="${o.g}${o.k in w?' on':''}" scope="col"><span>${o.s}</span></th>`).join('')}<th><span style="writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block">Score</span></th></tr>`;
+ const C=any?O.filter(o=>o.k in w):O;
+ $('th').innerHTML=`<tr><th class="nm"></th>${C.map(o=>`<th class="${o.g}${o.k in w?' on':''}" scope="col"><span>${o.s}</span></th>`).join('')}<th><span style="writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block">Score</span></th></tr>`;
  $('tb').innerHTML=rows.map((r,i)=>{const d=r.d;
-  return `<tr><td class="nm"><div><span class="rk">${any?i+1:''}</span><span>${esc(d.name)}${d.n<300?`<small>${d.n} people in trials</small>`:''}</span></div></td>${O.map(o=>{const x=shade(o,d[o.k]);
+  return `<tr><td class="nm"><div><span class="rk">${any?i+1:''}</span><span>${esc(d.name)}${d.n<300?`<small>${d.n} people in trials</small>`:''}</span></div></td>${C.map(o=>{const x=shade(o,d[o.k]);
    if(x==null)return `<td class="c na"><button type="button" data-d="${esc(d.name)}" data-k="${o.k}" aria-label="${esc(d.name)}, ${o.t}: no data"><i></i></button></td>`;
    return `<td class="c${o.k in w?'':' off'}" style="--col:${col(o.g)};--d:${dia(trials(o.k,d.name))}px"><button type="button" data-d="${esc(d.name)}" data-k="${o.k}" aria-label="${esc(d.name)}, ${o.t}: ${esc(fmt(o,d[o.k]))}"><i style="background:${fill(o.g,x)}"></i></button></td>`}).join('')}<td class="sc">${r.sc??''}</td></tr>`}).join('');
 }

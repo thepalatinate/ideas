@@ -56,7 +56,6 @@ main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;p
 </style>
 <div class="wrap"><main>
 <aside class="panel">
-<div class="pre" id="pre"></div>
 <h3>Symptoms to treat</h3>
 <div class="chips ben" id="c-ben"></div>
 <div class="sliders" id="s-ben"></div>
@@ -72,9 +71,7 @@ main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;p
 .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-bottom:10px;align-items:center}
 .key span{display:flex;align-items:center;gap:6px}
 .ramp{display:inline-flex;gap:3px}
-.ramp i{width:14px;height:14px;border-radius:50%}
-#info{min-height:48px;background:var(--mist);border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:8px}
-#info b{font-weight:600}
+.ramp{align-items:center}.ramp i{width:14px;height:14px;border-radius:50%}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
 th,td{padding:0;text-align:center}
 thead th{vertical-align:bottom;padding:0 2px 8px;font-weight:600;font-size:12px;color:var(--mute)}
@@ -88,10 +85,16 @@ td.nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 tbody tr{border-top:1px solid var(--line)}
 tbody td{border-top:1px solid var(--line)}
 tbody tr:first-child td.nm{color:var(--green)}
-td.c button{width:36px;height:36px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;margin:auto}
-td.c i{display:block;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--col)}
-td.c.off i{width:20px;height:20px}
-td.c.na i{border:1.5px dashed var(--line)}
+td.c{position:relative}
+td.c button{width:38px;height:38px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;margin:auto}
+td.c i{display:block;width:var(--d);height:var(--d);border-radius:50%;border:1.5px solid var(--col);transition:transform .15s,box-shadow .15s}
+td.c.off i{opacity:.55}
+td.c.na i{border:1.5px dashed var(--line);--d:18px}
+td.c:hover,td.c:focus-within{z-index:2}
+td.c button:hover i,td.c button:focus-visible i,td.c button.act i{transform:scale(1.7);box-shadow:0 2px 10px #0004;opacity:1}
+#tip{position:fixed;z-index:9;pointer-events:none;max-width:260px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+#tip b{font-weight:600}
 td.sc{font:700 16px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;padding-inline:8px;text-align:end}
 td.nm .rk{color:var(--mute);font-size:13px;font-weight:400;display:inline-block;width:1.7em}
 td.nm div{display:flex;align-items:baseline}td.nm .rk{flex:none}
@@ -99,9 +102,9 @@ td.nm div{display:flex;align-items:baseline}td.nm .rk{flex:none}
 </style>
 <section class="res">
 <h2 id="top"></h2>
-<p class="sub">Each circle shows a drug's effect compared with placebo. The darker the circle, the bigger the effect, relative to the largest effect in that column. Green columns are benefits; red columns are side effects. Columns you picked are marked. Tap a circle for its number.</p>
-<div class="key"><span><span class="ramp" id="kg"></span>bigger benefit</span><span><span class="ramp" id="kr"></span>bigger side effect</span><span><i style="width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--mute);display:inline-block"></i>no data</span></div>
-<div id="info">Tap any circle to see the number behind it.</div>
+<p class="sub">Each circle shows a drug's effect compared with placebo. The darker the circle, the bigger the effect, relative to the largest effect in that column. Green columns are benefits; red columns are side effects. The bigger the circle, the more trials behind the estimate. Columns you picked are marked; the others are faded. Hover over or tap a circle for its numbers.</p>
+<div class="key"><span><span class="ramp" id="kg"></span>bigger benefit</span><span><span class="ramp" id="kr"></span>bigger side effect</span><span><span class="ramp sz"><i style="width:8px;height:8px;border:1.5px solid var(--mute)"></i><i style="width:13px;height:13px;border:1.5px solid var(--mute)"></i><i style="width:18px;height:18px;border:1.5px solid var(--mute)"></i></span>more trials</span><span><i style="width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--mute);display:inline-block"></i>no data</span></div>
+<div id="tip" role="status"></div>
 <div class="scroll"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
 </section>
 </main></div>
@@ -119,6 +122,7 @@ td.nm div{display:flex;align-items:baseline}td.nm .rk{flex:none}
 <li>Circle shade shows the size of the effect against placebo, not the ranking. A drug with no worse odds of a side effect than placebo shows an empty circle.</li>
 <li>Outcomes without data for a drug are left out of that drug's score and shown as dashed circles. Missing data are common for clozapine (QTc), sulpiride, olanzapine–samidorphan and iloperidone.</li>
 <li>Overall efficacy already includes positive and negative symptoms. Picking all three counts the same benefit more than once.</li>
+<li>Circle size shows how many trials informed each estimate (taken from the Lancet figures; sizes stop growing at 60 trials). A small circle means the estimate rests on few trials and may change.</li>
 <li>*The cognition column comes from a second paper (Feber 2024, JAMA Psychiatry; see below). Its full per-drug results are only in figure images, so the column has the four values given in the article text. Drugs without a value are left out of the cognition part of their score, so a drug is not penalised or rewarded for missing data.</li>
 <li>Depressive symptoms, quality of life and functioning are not included: the Lancet paper reports only their ranges, not per-drug estimates. In its text, sulpiride did best and haloperidol worst for depressive symptoms (based on very few trials).</li>
 <li>Perospirone's top result for negative symptoms rests on 87 people. Sulpiride has no data for positive or negative symptoms.</li>
@@ -189,21 +193,27 @@ const NEG={'Perospirone':-0.65,'Clozapine':-0.55,'Zotepine':-0.51,'Amisulpride':
 const COG={'Paliperidone':-0.57,'Sertindole':-0.41,'Haloperidol':0.04,'Clozapine':0.12};
 const D=Object.entries(R).map(([n,a])=>{const o={name:n,n:a[9]};K.forEach((k,i)=>o[k]=a[i]);o.pos=POS[n]??null;o.neg=NEG[n]??null;o.cog=COG[n]??null;return o});
 
-const P={
- 'Balanced':{eff:3,disc:2,wt:2,sed:2,eps:2,prl:2,qtc:2},
- 'Hallucinations & delusions':{pos:3,disc:1,wt:1,sed:1,eps:1},
- 'Negative symptoms':{neg:3,disc:1,sed:2,eps:1},
- 'Cognition':{eff:2,cog:3,sed:1,achol:1},
- 'Weight & metabolic':{eff:2,wt:3,qtc:1},
- 'Movement effects':{eff:2,eps:3},
- 'Sexual / prolactin':{eff:2,prl:3},
- 'Daytime alertness':{eff:2,sed:3,achol:1},
- 'Clear all':{}
-};
+const P={'Balanced':{eff:3,disc:2,wt:2,sed:2,eps:2,prl:2,qtc:2}};
 const W=['','A little','Important','Very important'];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state={sel:{...P.Balanced},small:false};
+const NM=Object.keys(R);
+const TS={
+ eff:[22,12,2,63,6,3,72,5,19,8,1,26,72,2,26,8,8,15,24,12,5,7,7,3],
+ pos:[12,9,0,49,1,3,59,3,16,8,1,22,46,2,20,8,6,13,8,11,4,4,7,2],
+ neg:[19,11,0,50,4,3,61,3,16,8,1,21,53,2,21,8,6,11,14,11,4,4,7,2],
+ disc:[19,10,4,56,5,3,68,7,17,8,2,24,66,1,21,6,8,15,23,12,5,7,7,3],
+ wt:[8,6,0,54,4,3,46,3,19,8,2,25,31,2,18,5,7,16,6,11,4,4,6,3],
+ sed:[14,4,3,37,4,1,45,3,15,7,2,18,40,1,19,5,6,15,21,11,3,1,5,3],
+ eps:[7,6,3,23,3,1,36,1,15,3,0,12,42,1,15,5,3,9,8,11,2,2,2,2],
+ prl:[2,3,0,27,1,1,36,2,10,4,0,18,24,1,18,1,5,10,2,11,3,3,5,3],
+ qtc:[0,2,0,18,0,1,19,1,1,1,0,7,19,1,8,4,1,17,1,8,1,4,2,0],
+ achol:[9,6,4,32,3,3,53,4,15,6,1,20,32,1,19,4,4,14,18,11,5,1,4,3],
+ chol:[13,5,4,33,4,3,47,6,14,8,0,20,38,1,17,4,6,14,18,11,5,0,5,3]
+};
+const trials=(k,n)=>TS[k]?TS[k][NM.indexOf(n)]||null:null;
+const dia=t=>t?Math.round(10+22*Math.sqrt(Math.min(t,60)/60)):20;
 
 // score helpers
 const tr=(o,v)=>o.log?Math.log(v):v;
@@ -222,7 +232,6 @@ const col=g=>g==='ben'?'var(--green)':'var(--red)';
 const fill=(g,x)=>`color-mix(in srgb, ${col(g)} ${Math.round(x*100)}%, transparent)`;
 
 // controls
-$('pre').innerHTML=Object.keys(P).map(p=>`<button type="button" data-p="${esc(p)}">${esc(p)}</button>`).join('');
 ['ben','harm'].forEach(g=>$('c-'+g).innerHTML=O.filter(o=>o.g===g).map(o=>`<button type="button" id="chip-${o.k}" data-k="${o.k}" aria-pressed="false">${o.t}</button>`).join(''));
 $('kg').innerHTML=[.15,.4,.7,1].map(x=>`<i style="background:${fill('ben',x)};border:1.5px solid var(--green)"></i>`).join('');
 $('kr').innerHTML=[.15,.4,.7,1].map(x=>`<i style="background:${fill('harm',x)};border:1.5px solid var(--red)"></i>`).join('');
@@ -246,19 +255,30 @@ function table(){
  $('tb').innerHTML=rows.map((r,i)=>{const d=r.d;
   return `<tr><td class="nm"><div><span class="rk">${any?i+1:''}</span><span>${esc(d.name)}${d.n<300?`<small>${d.n} people in trials</small>`:''}</span></div></td>${O.map(o=>{const x=shade(o,d[o.k]);
    if(x==null)return `<td class="c na"><button type="button" data-d="${esc(d.name)}" data-k="${o.k}" aria-label="${esc(d.name)}, ${o.t}: no data"><i></i></button></td>`;
-   return `<td class="c${o.k in w?'':' off'}" style="--col:${col(o.g)}"><button type="button" data-d="${esc(d.name)}" data-k="${o.k}" aria-label="${esc(d.name)}, ${o.t}: ${esc(fmt(o,d[o.k]))}"><i style="background:${fill(o.g,x)}"></i></button></td>`}).join('')}<td class="sc">${r.sc??''}</td></tr>`}).join('');
+   return `<td class="c${o.k in w?'':' off'}" style="--col:${col(o.g)};--d:${dia(trials(o.k,d.name))}px"><button type="button" data-d="${esc(d.name)}" data-k="${o.k}" aria-label="${esc(d.name)}, ${o.t}: ${esc(fmt(o,d[o.k]))}"><i style="background:${fill(o.g,x)}"></i></button></td>`}).join('')}<td class="sc">${r.sc??''}</td></tr>`}).join('');
 }
 function draw(){controls();table();save()}
 function save(){try{window.claude?.hot?.snapshot(()=>state)}catch(e){}}
 
-$('pre').addEventListener('click',e=>{const p=e.target.closest('button')?.dataset.p;if(!p)return;state.sel={...P[p]};draw()});
 ['ben','harm'].forEach(g=>{
  $('c-'+g).addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k in state.sel)delete state.sel[k];else state.sel[k]=2;draw()});
  $('s-'+g).addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;state.sel[k]=+e.target.value;$('o-'+k).textContent=W[state.sel[k]];e.target.setAttribute('aria-valuetext',W[state.sel[k]]);table();save()});
 });
 $('small').addEventListener('change',e=>{state.small=e.target.checked;table();save()});
-$('tb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=D.find(x=>x.name===b.dataset.d),o=O.find(x=>x.k===b.dataset.k);
- $('info').innerHTML=`<b>${esc(d.name)}</b> · ${o.t}${o.d?` (${o.d})`:''}: <b>${esc(fmt(o,d[o.k]))}</b>${src(o)}${o.k==='cog'&&d.cog==null?' (per-drug figure not available in the article text)':''}`});
+const tip=$('tip');let cur=null;
+function show(b){if(cur&&cur!==b)cur.classList.remove('act');cur=b;b.classList.add('act');
+ const d=D.find(x=>x.name===b.dataset.d),o=O.find(x=>x.k===b.dataset.k),t=trials(o.k,d.name);
+ tip.innerHTML=`<b>${esc(d.name)}</b><br>${o.t}${o.d?` (${o.d})`:''}<br><b>${esc(fmt(o,d[o.k]))}</b>`+(d[o.k]==null?'':o.k==='cog'?'<br>Trial count not given in the article text':`<br>${t} trial${t===1?'':'s'}`)+(o.src?`<br>Source: ${o.src}`:'');
+ const r=b.getBoundingClientRect();tip.classList.add('on');
+ const tw=tip.offsetWidth,th=tip.offsetHeight;let x=r.left+r.width/2-tw/2;x=Math.max(8,Math.min(x,innerWidth-tw-8));
+ let y=r.top-th-10;if(y<8)y=r.bottom+10;tip.style.left=x+'px';tip.style.top=y+'px'}
+function hide(){tip.classList.remove('on');cur?.classList.remove('act');cur=null}
+$('tb').addEventListener('mouseover',e=>{const b=e.target.closest('button');if(b)show(b)});
+$('tb').addEventListener('mouseleave',hide);
+$('tb').addEventListener('focusin',e=>{const b=e.target.closest('button');if(b)show(b)});
+$('tb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b)});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tb'))hide()});
+addEventListener('scroll',hide,{passive:true});document.querySelector('.scroll').addEventListener('scroll',hide,{passive:true});
 
 const start=data=>{if(data&&data.sel)state={sel:data.sel,small:!!data.small};draw()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

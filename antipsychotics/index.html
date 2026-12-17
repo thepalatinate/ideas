@@ -94,6 +94,9 @@ li:first-child summary .nm{color:var(--green)}
 <li>For each outcome, a drug's effect against placebo is placed on a 0–1 scale between the best and worst drug with data (odds ratios on a log scale). The score is the weighted average over the outcomes you gave weight to, ×100.</li>
 <li>Outcomes without data for a drug are left out of that drug's average and listed as "no data". Missing data are common for clozapine (QTc), sulpiride, olanzapine–samidorphan and iloperidone.</li>
 <li>Most estimates have low or moderate certainty (CINeMA). Clozapine's figures come mainly from small, older trials, and xanomeline–trospium has only been compared with placebo.</li>
+<li>Overall efficacy already includes positive and negative symptoms, so the presets give the two domains weight only when they are the focus. Giving all three high weight counts the same benefit more than once.</li>
+<li>Depressive symptoms, cognition, quality of life and functioning are not included as sliders: the paper reports only their ranges, not per-drug estimates. In the text, sulpiride did best and haloperidol worst for depressive symptoms (based on very few trials), and no drug clearly differed for cognition.</li>
+<li>Perospirone's top rank for negative symptoms rests on 87 people, so treat it with caution. Sulpiride has no data for either domain.</li>
 <li>Akathisia, sexual side effects, heart rate and blood counts are not included: the paper gives no per-drug estimates for these in its figures, or the data were too sparse.</li>
 <li>These are averages from short (about 6-week) trials of acute illness. People respond differently, and long-term effects can differ.</li>
 <li>This is a learning and discussion aid, not medical advice. Don't start, stop or switch a medication without your psychiatrist.</li>
@@ -105,6 +108,8 @@ li:first-child summary .nm{color:var(--green)}
 {
 const O=[
  {k:'eff',t:'Overall efficacy',u:'SMD',log:0,d:'symptom reduction'},
+ {k:'pos',t:'Positive symptoms',u:'SMD',log:0,d:'hallucinations, delusions'},
+ {k:'neg',t:'Negative symptoms',u:'SMD',log:0,d:'low drive, flat affect, withdrawal'},
  {k:'disc',t:'Stopping treatment',u:'OR',log:1,d:'discontinuation, any reason'},
  {k:'wt',t:'Weight gain',u:'kg',log:0},
  {k:'sed',t:'Sedation',u:'OR',log:1},
@@ -114,7 +119,9 @@ const O=[
  {k:'achol',t:'Anticholinergic effects',u:'OR',log:1,d:'constipation, dry mouth, fast heart'},
  {k:'chol',t:'Cholinergic effects',u:'OR',log:1,d:'nausea, vomiting, drooling'}
 ];
-const K=O.map(o=>o.k);
+const K=['eff','disc','wt','sed','eps','prl','qtc','achol','chol'];
+const POS={'Clozapine':-0.90,'Amisulpride':-0.65,'Risperidone':-0.57,'Xanomeline–trospium':-0.59,'Olanzapine':-0.53,'Paliperidone':-0.52,'Haloperidol':-0.45,'Olanzapine–samidorphan':-0.46,'Blonanserin':-0.45,'Aripiprazole':-0.44,'Asenapine':-0.43,'Lumateperone':-0.43,'Perphenazine':-0.42,'Chlorpromazine':-0.39,'Ziprasidone':-0.38,'Sertindole':-0.36,'Quetiapine':-0.35,'Lurasidone':-0.34,'Cariprazine':-0.33,'Zotepine':-0.16,'Iloperidone':-0.28,'Perospirone':-0.17,'Brexpiprazole':-0.21};
+const NEG={'Perospirone':-0.65,'Clozapine':-0.55,'Zotepine':-0.51,'Amisulpride':-0.47,'Blonanserin':-0.44,'Olanzapine':-0.41,'Perphenazine':-0.40,'Aripiprazole':-0.37,'Paliperidone':-0.36,'Sertindole':-0.35,'Risperidone':-0.35,'Asenapine':-0.34,'Olanzapine–samidorphan':-0.34,'Xanomeline–trospium':-0.33,'Cariprazine':-0.32,'Ziprasidone':-0.31,'Lumateperone':-0.27,'Haloperidol':-0.29,'Quetiapine':-0.28,'Brexpiprazole':-0.26,'Lurasidone':-0.25,'Iloperidone':-0.21,'Chlorpromazine':-0.16};
 // eff, disc, wt, sed, eps, prl, qtc, achol, chol, n
 const R={
 'Clozapine':[-0.90,0.50,2.22,6.37,0.68,-1.41,null,3.51,3.46,703],
@@ -143,10 +150,12 @@ const R={
 'Lumateperone':[-0.23,0.59,0.45,2.33,0.69,-0.18,null,1.41,1.46,386]
 };
 // fix column order: data above is eff,disc,wt,sed,eps,prl,qtc,achol,chol
-const D=Object.entries(R).map(([n,a])=>{const o={name:n,n:a[9]};K.forEach((k,i)=>o[k]=a[i]);return o});
+const D=Object.entries(R).map(([n,a])=>{const o={name:n,n:a[9]};K.forEach((k,i)=>o[k]=a[i]);o.pos=POS[n]??null;o.neg=NEG[n]??null;return o});
 const P={
  'Balanced':{eff:3,disc:2,wt:2,sed:2,eps:2,prl:2,qtc:2,achol:1,chol:1},
  'Efficacy first':{eff:3,disc:1,wt:1,sed:1,eps:1,prl:1,qtc:1,achol:0,chol:0},
+ 'Hallucinations & delusions':{eff:1,pos:3,neg:0,disc:1,wt:1,sed:1,eps:1,prl:1,qtc:1,achol:0,chol:0},
+ 'Negative symptoms':{eff:1,pos:0,neg:3,disc:1,wt:1,sed:2,eps:1,prl:0,qtc:0,achol:0,chol:0},
  'Weight & metabolic':{eff:2,disc:1,wt:3,sed:1,eps:0,prl:0,qtc:1,achol:0,chol:0},
  'Movement effects':{eff:2,disc:1,wt:1,sed:0,eps:3,prl:0,qtc:0,achol:0,chol:0},
  'Sexual / prolactin':{eff:2,disc:1,wt:1,sed:0,eps:0,prl:3,qtc:0,achol:0,chol:0},
@@ -156,7 +165,7 @@ const W=['Not important','A little','Important','Very important'];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 $('pre').innerHTML=Object.keys(P).map(p=>`<button type="button" data-p="${esc(p)}">${esc(p)}</button>`).join('');
-$('sl').innerHTML=O.map(o=>`<div class="row"><label for="w-${o.k}">${o.t}</label><output id="o-${o.k}"></output><input type="range" id="w-${o.k}" min="0" max="3" step="1" value="${P.Balanced[o.k]}"></div>`).join('');
+$('sl').innerHTML=O.map(o=>`<div class="row"><label for="w-${o.k}">${o.t}</label><output id="o-${o.k}"></output><input type="range" id="w-${o.k}" min="0" max="3" step="1" value="${P.Balanced[o.k]??0}"></div>`).join('');
 const tr=(o,v)=>o.log?Math.log(v):v;
 const range={};
 O.forEach(o=>{const v=D.map(d=>d[o.k]).filter(v=>v!=null).map(v=>tr(o,v));range[o.k]=[Math.min(...v),Math.max(...v)]});
@@ -173,7 +182,7 @@ function draw(){
 }
 $('sl').addEventListener('input',draw);
 $('small').addEventListener('change',draw);
-$('pre').addEventListener('click',e=>{const p=e.target.closest('button')?.dataset.p;if(!p)return;O.forEach(o=>$('w-'+o.k).value=P[p][o.k]);draw()});
+$('pre').addEventListener('click',e=>{const p=e.target.closest('button')?.dataset.p;if(!p)return;O.forEach(o=>$('w-'+o.k).value=P[p][o.k]??0);draw()});
 draw();
 }
 </script>

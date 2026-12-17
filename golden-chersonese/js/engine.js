@@ -733,9 +733,9 @@ export class Game {
     if (p.used.Jelajah) return [];
     const out = [];
     for (const c of this.alam) {
-      if (c.kind === 'L') { if (c.unique) { out.push({ uid: c.uid, card: c, afford: false, why: 'Unique Laskar can\u2019t be taken' }); continue; } const k = this.laskarCost(p, c); out.push({ uid: c.uid, card: c, cost: k.total, parts: k.parts, afford: p.ring >= k.total }); }
-      else if (c.kind === 'E') { const k = this.equipCost(p, c); const ok = (!c.faction || c.faction === p.faction) && p.laskar.some(l => !l.equip); out.push({ uid: c.uid, card: c, cost: k.total, parts: k.parts, afford: ok && p.ring >= k.total, why: ok ? '' : 'needs a Laskar without Equipment' }); }
-      else { const k = this.buildCost(p, c); const t = this.buildTargets(p, c); out.push({ uid: c.uid, card: c, cost: k.total, kain: k.kain, parts: k.parts, targets: t, afford: t.length > 0 && p.ring >= k.total && p.goods.Kain >= k.kain, why: t.length ? '' : 'nowhere to build it' }); }
+      if (c.kind === 'L') { if (c.unique && c.faction !== p.faction) { out.push({ uid: c.uid, card: c, afford: false, why: `only ${c.faction} can take this Unique Laskar` }); continue; } const k = this.laskarCost(p, c); out.push({ uid: c.uid, card: c, cost: k.total, parts: k.parts, afford: p.ring >= k.total }); }
+      else if (c.kind === 'E') { const k = this.equipCost(p, c); const own = !c.faction || c.faction === p.faction; const ok = own && p.laskar.some(l => !l.equip); out.push({ uid: c.uid, card: c, cost: k.total, parts: k.parts, afford: ok && p.ring >= k.total, why: !own ? `only ${c.faction} can take this Unique Equipment` : ok ? '' : 'needs a Laskar without Equipment' }); }
+      else { const k = this.buildCost(p, c); const t = this.buildTargets(p, c); out.push({ uid: c.uid, card: c, cost: k.total, kain: k.kain, parts: k.parts, targets: t, afford: t.length > 0 && p.ring >= k.total && p.goods.Kain >= k.kain, why: t.length ? '' : c.kind === 'U' ? `only ${c.faction} can build this Unique Building` : 'nowhere to build it' }); }
     }
     return out;
   }

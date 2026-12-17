@@ -468,11 +468,13 @@ export class Game {
   dagangReq(p, node, tier) {
     let req = nodeCost(node, tier); const parts = [[`${node} Tier ${['I', 'II', 'III'][tier - 1]} cost`, req.join(', ')]];
     let red = 0; const e = this.event;
+    const extra0 = this.ev(8) && !this.entrepot(p) ? 1 : 0;
+    const free = why => ({ req: [], extra: extra0, parts: [parts[0], [why, 'free'], ...(extra0 ? [['Portuguese Cartaz', '+1 Ringgit']] : [])] });
+    if (e === 1 && tier === 1) return free('Fall of Melaka: Tier I');
+    if (e === 21 && tier > 1 && (this.controlled(p).includes('Pulau Pinang') || this.controlled(p).includes('Temasek')) && !p.used.e21) return free('Straits Consolidation: one upgrade');
     if (p.faction === 'Acheh' && req.some(g => g === 'Kain' || g === 'Emas')) { red++; parts.push(['Jaringan Pedagang', '−1 good']); }
-    if (p.faction === 'Kedah' && !p.used.PedagangUtara) { red++; parts.push(['Pedagang Utara (once per round)', '−1 good']); }
-    if (p.faction === 'Johore' && this.controlled(p).includes('Temasek') && this.isFirst(p, 'dagang')) { red++; parts.push(['Bandar Persinggahan', '−1 good']); }
-    if (e === 1 && tier === 1) { red = 99; parts.push(['Fall of Melaka', 'Tier I free']); }
-    if (e === 21 && tier > 1 && (this.controlled(p).includes('Pulau Pinang') || this.controlled(p).includes('Temasek')) && !p.used.e21) { red = 99; parts.push(['Straits Consolidation', 'free upgrade']); }
+    if (p.faction === 'Kedah' && !p.used.PedagangUtara && req.length > red) { red++; parts.push(['Pedagang Utara (once per round)', '−1 good']); }
+    if (p.faction === 'Johore' && this.controlled(p).includes('Temasek') && this.isFirst(p, 'dagang') && req.length > red) { red++; parts.push(['Bandar Persinggahan', '−1 good']); }
     req = req.slice(0, Math.max(0, req.length - red));
     const extra = this.ev(8) && !this.entrepot(p) ? 1 : 0; if (extra) parts.push(['Portuguese Cartaz', '+1 Ringgit']);
     return { req, extra, parts };
@@ -690,7 +692,7 @@ export class Game {
     const o = this.dagangOptions(p).find(x => x.node === a.node); if (!o || !o.afford) return { ok: false, msg: o?.why || 'Can\u2019t trade there.' };
     this.payReq(p, o.req); p.ring -= o.extra;
     if (o.parts.some(x => x[0].startsWith('Pedagang'))) p.used.PedagangUtara = true;
-    if (o.parts.some(x => x[0].startsWith('Straits'))) p.used.e21 = true;
+    if (o.parts.some(x => String(x[0]).startsWith('Straits'))) p.used.e21 = true;
     this.markFirst(p, 'dagang'); p.used.Dagang = true;
     const cur = p.trade[a.node] || 0;
     if (cur) this.nodes[a.node][cur] = this.nodes[a.node][cur].filter(i => i !== p.idx);

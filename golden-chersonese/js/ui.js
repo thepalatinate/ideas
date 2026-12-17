@@ -3,7 +3,7 @@ import { Game } from './engine.js';
 import { botTurn, botRencanaPlace } from './bot.js';
 import {
   GOODS, GOOD_NAME, GOOD_COLOR, GOOD_EN, FACTIONS, FACTION_ORDER, PENINSULA_FACTIONS, HOMES, JAJAHAN, LAND, SEA, SEA_CURVE,
-  NODES, EVENTS, MANDATS, MANDAT_ORDER, TARAF,
+  NODES, nodeCost, EVENTS, MANDATS, MANDAT_ORDER, TARAF,
 } from './data.js';
 
 const $ = s => document.querySelector(s);
@@ -379,11 +379,24 @@ function openTaraf() {
 }
 function openDagang() {
   const p = g.current(); const o = g.dagangOptions(p);
-  const body = `<p>${esc(MANDATS.Dagang)} You hold ${goodsChips(p.goods)}</p><div class="opts">` + o.map(x => optRow({
-    title: `${esc(x.node)} → Tier ${ROMAN[x.tier - 1]} <span class="muted small">${x.tier === 2 ? '+1 Daulat, then +1 Ringgit' + (NODES[x.node].give ? ' & 1 ' + GOOD_NAME[NODES[x.node].give] : '') + ' per Tadbir' : x.tier === 3 ? `Emporium: +${NODES[x.node].d3} Daulat` : 'presence only'}</span>`,
-    sub: `Pay: ${x.req.length ? x.req.map(k => GOOD_NAME[k]).join(', ') : 'nothing'}${x.extra ? ` + ${x.extra} Ringgit` : ''}<br>${breakdown(x.parts.map(q => [q[0], String(q[1])]), '')}`,
-    ok: x.afford, why: x.why, data: `data-n="${esc(x.node)}"`, btn: 'Trade',
-  })).join('') + '</div>';
+  const gl = arr => arr.length ? arr.map(k => GOOD_NAME[k]).join(' + ') : 'nothing';
+  const holders = n => [1, 2, 3].flatMap(t => g.nodes[n][t].map(i => `${g.players[i].faction} ${ROMAN[t - 1]}`)).join(', ') || 'nobody yet';
+  const gets = (n, t) => {
+    const d = NODES[n]; const give = d.give ? ` and 1 ${GOOD_NAME[d.give]}` : '';
+    if (t === 1) return 'A foothold: no income yet, but it counts towards the node majority (+1 Daulat at the end of each Zaman) and lets you upgrade later.';
+    if (t === 2) return `<strong>+1 Daulat</strong> now; every Tadbir <strong>+1 Ringgit${give}</strong>.`;
+    return `<strong>+${d.d3} Daulat</strong> now; every Tadbir <strong>+2 Ringgit${give}${n === 'China' ? ', plus 2 more Ringgit' : ''}</strong>; and the Emporium bonus below.`;
+  };
+  const body = `<p>Dagang places a Trade Presence in a node, or moves it up one tier. To do it you <strong>sell the node the goods it wants</strong>: those goods are the cost, shown after any discounts. You hold ${goodsChips(p.goods)}</p>
+    <p class="small muted">Two players can share each tier. You can hold at most 2 Emporium (Tier III).</p><div class="opts">` + o.map(x => {
+    const d = NODES[x.node]; const base = nodeCost(x.node, x.tier);
+    const disc = x.parts.slice(1).map(q => `${esc(q[0])} (${esc(q[1])})`).join(', ');
+    const sub = `<div><strong>You pay:</strong> ${gl(x.req)}${x.extra ? ` + ${x.extra} Ringgit` : ''}${disc ? ` <span class="minus">— base ${gl(base)}; ${disc}</span>` : ''}</div>
+      <div><strong>You get:</strong> ${gets(x.node, x.tier)}</div>
+      <div><strong>Emporium bonus:</strong> ${esc(d.ab)} <span class="muted">(+${d.d3} Daulat)</span></div>
+      <div class="muted">Buys ${d.buys.map(k => GOOD_NAME[k]).join(', ')}${d.give ? ` · gives ${GOOD_NAME[d.give]} from Tier II` : ''} · held by: ${esc(holders(x.node))}</div>`;
+    return optRow({ title: `${esc(x.node)}: ${x.tier === 1 ? 'enter at Tier I' : `Tier ${ROMAN[x.tier - 2]} → Tier ${ROMAN[x.tier - 1]}`}`, sub, ok: x.afford, why: x.why, data: `data-n="${esc(x.node)}"`, btn: x.tier === 1 ? 'Enter' : 'Upgrade' });
+  }).join('') + '</div>';
   openModal('Dagang — trade', body, [{ label: 'Cancel' }]);
   bindGo(b => doAct({ type: 'dagang', node: b.dataset.n }));
 }

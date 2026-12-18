@@ -1,6 +1,7 @@
 // War of the Golden Chersonese — browser interface
 import { Game } from './engine.js';
 import { botTurn, botRencanaPlace } from './bot.js';
+import { GEO, TRADE_GEO } from './geo.js';
 import {
   GOODS, GOOD_NAME, GOOD_COLOR, GOOD_EN, FACTIONS, FACTION_ORDER, PENINSULA_FACTIONS, HOMES, JAJAHAN, LAND, SEA, SEA_CURVE,
   NODES, nodeCost, nodeGives, EVENTS, MANDATS, MANDAT_ORDER, TARAF,
@@ -57,69 +58,70 @@ function startGame(seats, seed) {
 }
 
 // ======================= MAP =======================
-const pos = n => n in JAJAHAN ? JAJAHAN[n] : HOMES[n];
+const pos = n => { const p = GEO.pos[n]; return { x: p[0], y: p[1] }; };
+// label placement where real places crowd each other: [dx, dy, anchor]
+const LABEL = { 'KOTA TINGGI': [36, 5, 'start'], MELAKA: [-36, 5, 'end'], Temasek: [-20, 24, 'end'], 'Riau Islands': [20, 30, 'start'], 
+  Muar: [20, 22, 'start'], 'Sungai Ujong': [-22, -4, 'end'], Selangor: [-22, 4, 'end'], Dinding: [-22, 4, 'end'], 'Pulau Pinang': [-22, 4, 'end'],
+  Perak: [22, 4, 'start'], KEDAH: [34, 4, 'start'], Pidie: [0, 30, 'middle'], ACHEH: [0, -26, 'middle'], Pasai: [22, -6, 'start'] };
+function seaPath(a, b) {
+  const A = pos(a), B = pos(b); const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
+  const bend = Math.min(60, L * 0.18) * (SEA_CURVE[`${a}|${b}`] < 0 || SEA_CURVE[`${b}|${a}`] > 0 ? -1 : 1);
+  return `M${A.x} ${A.y} Q${(A.x + B.x) / 2 - dy / L * bend} ${(A.y + B.y) / 2 + dx / L * bend} ${B.x} ${B.y}`;
+}
 function buildMap() {
-  const out = [];
-  out.push('<svg viewBox="0 0 1450 1515" role="img" aria-label="Map of the Golden Chersonese"><rect width="1450" height="1515" fill="#CFDCE0"/>');
-  const land = LAND.filter(([a, b]) => pos(a) && pos(b));
-  const nodes = [...new Set(land.flat())];
-  const adj = {}; land.forEach(([a, b]) => { (adj[a] ||= new Set()).add(b); (adj[b] ||= new Set()).add(a); });
-  const tris = [];
-  for (const a of nodes) {
-    const ns = [...adj[a]];
-    for (let i = 0; i < ns.length; i++) for (let k = i + 1; k < ns.length; k++) {
-      const A = pos(a), B = pos(ns[i]), C = pos(ns[k]);
-      const ang = Math.acos(((B.x - A.x) * (C.x - A.x) + (B.y - A.y) * (C.y - A.y)) / (Math.hypot(B.x - A.x, B.y - A.y) * Math.hypot(C.x - A.x, C.y - A.y)));
-      if (ang < 2.1) tris.push([a, ns[i], ns[k]]);
-    }
-  }
-  for (const [col, w, r] of [['#8C7A5E', 150, 82], ['#EFE3C8', 140, 77]]) {
-    for (const t of tris) out.push(`<polygon points="${t.map(n => `${pos(n).x},${pos(n).y}`).join(' ')}" fill="${col}" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`);
-    for (const [a, b] of land) out.push(`<line x1="${pos(a).x}" y1="${pos(a).y}" x2="${pos(b).x}" y2="${pos(b).y}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`);
-    const all = [...new Set([...nodes, ...Object.keys(JAJAHAN), ...Object.keys(HOMES)])];
-    for (const n of all) out.push(`<circle cx="${pos(n).x}" cy="${pos(n).y}" r="${r}" fill="${col}"/>`);
-  }
-  out.push('<text x="590" y="570" transform="rotate(36 590 570)" font-family="Cormorant Garamond" font-size="44" font-style="italic" fill="#7F99A3" text-anchor="middle">Selat Melaka</text>');
-  out.push('<text x="1250" y="420" font-family="Cormorant Garamond" font-size="40" font-style="italic" fill="#7F99A3" text-anchor="middle">Laut China Selatan</text>');
-  for (const [a, b] of land) out.push(`<line x1="${pos(a).x}" y1="${pos(a).y}" x2="${pos(b).x}" y2="${pos(b).y}" stroke="#6B4A2B" stroke-width="3" opacity=".55"/>`);
-  for (const [a, b] of SEA) {
-    if (!pos(a) || !pos(b)) continue;
-    const A = pos(a), B = pos(b); const off = SEA_CURVE[`${a}|${b}`] ?? SEA_CURVE[`${b}|${a}`] ?? 0;
-    const dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
-    const cx = (A.x + B.x) / 2 + off * (-dy / L), cy = (A.y + B.y) / 2 + off * (dx / L);
-    out.push(`<path d="M${A.x} ${A.y} Q${cx} ${cy} ${B.x} ${B.y}" fill="none" stroke="#2D5E8A" stroke-width="3" stroke-dasharray="9 7" opacity=".8"/>`);
-  }
-  out.push('<g id="provs"></g></svg>');
-  $('#map').innerHTML = out.join('');
+  const o = [];
+  o.push(`<svg viewBox="0 0 ${GEO.w} ${GEO.h}" role="img" aria-label="Map of the Golden Chersonese">
+    <defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#DDD3BD"/><line x1="0" y1="0" x2="0" y2="8" stroke="#C7BBA0" stroke-width="3"/></pattern>
+    <filter id="coast" x="-5%" y="-5%" width="110%" height="110%"><feMorphology in="SourceAlpha" operator="dilate" radius="5" result="d"/><feFlood flood-color="#B9CBD1"/><feComposite in2="d" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <rect width="${GEO.w}" height="${GEO.h}" fill="#CFDCE0"/>`);
+  const SEA_LABELS = [['Selat Melaka', 505, 545, 47, 30], ['Laut China Selatan', 1060, 330, 0, 30], ['Lautan Hindi', 260, 1080, 0, 34], ['Laut Jawa', 1150, 1330, 0, 26], ['Selat Sunda', 905, 1400, 0, 17]];
+  for (const [t, x, y, r, s] of SEA_LABELS) o.push(`<text x="${x}" y="${y}" transform="rotate(${r} ${x} ${y})" text-anchor="middle" font-family="Cormorant Garamond" font-style="italic" font-size="${s}" fill="#7F99A3" letter-spacing="2">${t}</text>`);
+  o.push(`<g filter="url(#coast)"><path d="${GEO.neutral}" fill="#E6DCC4" stroke="#8C7A5E" stroke-width="1.2"/><g id="regions"></g></g>`);
+  // compass rose
+  o.push(`<g transform="translate(120 1300)" opacity=".8"><circle r="46" fill="none" stroke="#8C7A5E" stroke-width="1.5"/><path d="M0 -58 L9 0 L0 58 L-9 0Z" fill="#6B4A2B"/><path d="M-58 0 L0 -9 L58 0 L0 9Z" fill="#A9802F"/><text y="-64" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="20" fill="#6B4A2B">U</text></g>`);
+  o.push('<g id="links"></g><g id="provs"></g></svg>');
+  $('#map').innerHTML = o.join('');
+  const L = [];
+  for (const [a, b] of LAND) if (GEO.pos[a] && GEO.pos[b]) { const A = pos(a), B = pos(b); L.push(`<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#6B4A2B" stroke-width="2" opacity=".32"/>`); }
+  for (const [a, b] of SEA) if (GEO.pos[a] && GEO.pos[b]) L.push(`<path d="${seaPath(a, b)}" fill="none" stroke="#2D5E8A" stroke-width="2.5" stroke-dasharray="8 6" opacity=".85"/>`);
+  $('#links').innerHTML = L.join('');
+  // on small screens the map is wider than the screen: start centred on the first human's home
+  setTimeout(() => {
+    const box = $('#map'), svg = box.querySelector('svg'); if (!svg || box.scrollWidth <= box.clientWidth + 4) return;
+    const me = humans()[0] || g.players[0]; const p = pos(FACTIONS[me.faction].home); const k = svg.clientWidth / GEO.w;
+    box.scrollLeft = p.x * k - box.clientWidth / 2; box.scrollTop = p.y * k - box.clientHeight / 2;
+  }, 50);
 }
 function renderMap() {
-  const P = []; const cur = viewer();
+  const P = [], R = []; const cur = viewer();
   const targets = new Set();
   if (cur && g.current() === cur && !cur.bot) g.naungOptions(cur).filter(o => o.afford).forEach(o => targets.add(o.j));
+  const lab = (n, x, y, text, size = 15, weight = 600) => { const [dx, dy, an] = LABEL[n] || [0, 30, 'middle']; return `<text x="${x + dx}" y="${y + dy}" text-anchor="${an}" font-family="Inter" font-weight="${weight}" font-size="${size}" fill="#2B1D12" paint-order="stroke" stroke="#F4ECDB" stroke-width="4" stroke-linejoin="round" pointer-events="none">${esc(text)}</text>`; };
   for (const [h, d] of Object.entries(HOMES)) {
-    const F = FACTIONS[d.faction]; const inGame = g.has(d.faction);
+    const F = FACTIONS[d.faction]; const inGame = g.has(d.faction); const { x, y } = pos(h);
+    R.push(`<path class="rg" data-n="${h}" d="${GEO.regions[h]}" fill="${inGame ? F.color : '#CFC4AC'}" fill-opacity="${inGame ? .78 : .6}" stroke="#4A3524" stroke-width="1.4"/>`);
     P.push(`<g class="prov${sel === h ? ' sel' : ''}" data-n="${h}" tabindex="0" role="button" aria-label="${esc(F.homeName)} (home of ${d.faction})">
-      <rect class="pc" x="${d.x - 44}" y="${d.y - 32}" width="88" height="64" rx="10" fill="${inGame ? F.color : '#B9AD95'}" stroke="#2B1D12" stroke-width="3"/>
-      <text x="${d.x}" y="${d.y + 2}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="19" fill="${inGame ? F.fg : '#2B1D12'}">${esc(d.faction)}</text>
-      <text x="${d.x}" y="${d.y + 20}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10.5" fill="${inGame ? F.fg : '#2B1D12'}" opacity=".85">${esc(h)}</text></g>`);
+      <rect class="pc" x="${x - 34}" y="${y - 17}" width="68" height="34" rx="7" fill="${inGame ? F.color : '#B9AD95'}" stroke="#2B1D12" stroke-width="2.5"/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="17" fill="${inGame ? F.fg : '#2B1D12'}">${esc(d.faction)}</text>
+      ${h.toUpperCase() !== d.faction.toUpperCase() ? lab(h, x, y, F.homeName || h, 14, 700) : ''}</g>`);
   }
   for (const [j, J] of Object.entries(JAJAHAN)) {
-    const o = g.ownerOf(j); const inPlay = g.inPlay.has(j);
+    const o = g.ownerOf(j); const inPlay = g.inPlay.has(j); const { x, y } = pos(j);
     const fill = o ? FACTIONS[o.faction].color : inPlay ? '#FFF8EA' : '#D9CFBB';
-    const fg = o ? FACTIONS[o.faction].fg : '#2B1D12';
     const dh = g.dahagi[j] || 0; const nn = g.naung[j] > 0;
+    R.push(`<path class="rg${targets.has(j) ? ' tgt' : ''}" data-n="${esc(j)}" d="${GEO.regions[j]}" fill="${o ? FACTIONS[o.faction].color : inPlay ? '#F5EDD8' : 'url(#hatch)'}" fill-opacity="${o ? .55 : 1}" stroke="#6B4A2B" stroke-width="1.2"/>`);
     const marks = [];
-    if (g.build[j]) marks.push(`<rect x="${J.x + 18}" y="${J.y - 40}" width="22" height="22" rx="4" fill="#6B4A2B" stroke="#fff" stroke-width="2"><title>${esc(g.build[j])}</title></rect>`);
-    if (g.taraf[j]) marks.push(`<circle cx="${J.x - 30}" cy="${J.y - 30}" r="10" fill="#3F6B35" stroke="#fff" stroke-width="2"><title>${esc(g.taraf[j])}</title></circle>`);
-    for (let k = 0; k < dh; k++) marks.push(`<circle cx="${J.x - 18 + k * 18}" cy="${J.y + 34}" r="8" fill="#C0392B" stroke="#fff" stroke-width="2"/>`);
-    if (nn) marks.push(`<text x="${J.x + 34}" y="${J.y + 40}" font-size="20" font-weight="700" fill="#2B1D12">N</text>`);
-    if (J.entry) marks.push(`<text x="${J.x - 44}" y="${J.y + 8}" font-size="20" fill="#2D4A6B" font-weight="700">⚓</text>`);
+    if (g.build[j]) marks.push(`<rect x="${x + 11}" y="${y - 26}" width="15" height="15" rx="3" fill="#6B4A2B" stroke="#fff" stroke-width="2"><title>${esc(g.build[j])}</title></rect>`);
+    if (g.taraf[j]) marks.push(`<circle cx="${x - 18}" cy="${y - 18}" r="7" fill="#3F6B35" stroke="#fff" stroke-width="2"><title>${esc(g.taraf[j])}</title></circle>`);
+    for (let k = 0; k < dh; k++) marks.push(`<circle cx="${x - 12 + k * 12}" cy="${y + 20}" r="5.5" fill="#C0392B" stroke="#fff" stroke-width="1.5"/>`);
+    if (nn) marks.push(`<text x="${x + 17}" y="${y + 22}" font-size="14" font-weight="700" fill="#2B1D12">N</text>`);
+    if (J.entry) marks.push(`<text x="${x - 30}" y="${y + 6}" font-size="15" fill="#2D4A6B" font-weight="700">⚓</text>`);
     P.push(`<g class="prov${sel === j ? ' sel' : ''}${targets.has(j) ? ' target' : ''}" data-n="${esc(j)}" tabindex="0" role="button" aria-label="${esc(j)}${o ? ', held by ' + esc(o.faction) : ''}${dh ? ', Dahagi ' + dh : ''}">
-      <circle class="pc" cx="${J.x}" cy="${J.y}" r="28" fill="${fill}" stroke="#2B1D12" stroke-width="2.5" ${inPlay ? '' : 'stroke-dasharray="5 4"'}/>
-      <circle cx="${J.x}" cy="${J.y}" r="9" fill="${GOOD_COLOR[J.g]}" stroke="${fg}" stroke-width="2"/>
-      <text x="${J.x}" y="${J.y + 50}" text-anchor="middle" font-family="Inter" font-weight="600" font-size="15" fill="#2B1D12" paint-order="stroke" stroke="#EFE3C8" stroke-width="4">${esc(j)}</text>
-      ${marks.join('')}</g>`);
+      <circle class="pc" cx="${x}" cy="${y}" r="17" fill="${fill}" stroke="#2B1D12" stroke-width="2" ${inPlay ? '' : 'stroke-dasharray="4 3"'}/>
+      <circle cx="${x}" cy="${y}" r="7.5" fill="${GOOD_COLOR[J.g]}" stroke="${o ? FACTIONS[o.faction].fg : '#2B1D12'}" stroke-width="1.5"/>
+      ${lab(j, x, y, j)}${marks.join('')}</g>`);
   }
+  $('#regions').innerHTML = R.join('');
   $('#provs').innerHTML = P.join('');
 }
 function showInfo(n) {
@@ -310,7 +312,7 @@ function renderTab() {
       <h3 style="margin-top:14px">Hand</h3><div class="cards">${v.hand.map(c => cardHTML(c)).join('') || '<p class="muted">Empty. Use Rencana to draw.</p>'}</div>
       ${v.uniques.length ? `<h3 style="margin-top:14px">Unique Buildings</h3><p>${v.uniques.map(esc).join(', ')}</p>` : ''}`;
   } else if (tab === 'trade') {
-    h = `<h3>Trade map</h3>${tradeMapSVG()}<p class="small muted" style="margin:6px 0 14px">Each node shows its three Tiers with 2 places each; a coloured place is held by that faction, and its dot is the good it receives each Tadbir. Gold numbers are the Daulat for reaching Tier II and III. Your nodes have a thick border; faded nodes haven't opened yet. Hover a place for details.</p><h3>Node details</h3>` + `<table><thead><tr><th>Node</th><th>Opens</th><th>Buys</th><th>Gives</th><th>Tier I</th><th>Tier II</th><th>Tier III</th><th>Emporium bonus</th></tr></thead><tbody>` +
+    h = `<h3>Trade map</h3><div class="trade-scroll">${tradeMapSVG()}</div><p class="small muted" style="margin:6px 0 14px">Each node shows its three Tiers with 2 places each; a coloured place is held by that faction, and its dot is the good it receives each Tadbir. Each card is tied to its historical port; dashed lines are the sea lanes from the Straits. Gold numbers are the Daulat for reaching Tier II and III. Your nodes and their lanes are drawn in your colour; faded ones haven't opened yet. Hover a place for details.</p><h3>Node details</h3>` + `<table><thead><tr><th>Node</th><th>Opens</th><th>Buys</th><th>Gives</th><th>Tier I</th><th>Tier II</th><th>Tier III</th><th>Emporium bonus</th></tr></thead><tbody>` +
       Object.entries(NODES).map(([n, d]) => `<tr><td><strong>${n}</strong></td><td>${d.open > 1 ? 'Round ' + d.open : 'Start'}</td><td class="small">${d.buys.map(x => GOOD_NAME[x]).join(', ')}</td><td class="small">${nodeGives(n).map(x => GOOD_NAME[x]).join(', ')} (choose 1)</td>` +
         [1, 2, 3].map(t => `<td>${g.nodes[n][t].map(i => `<span class="chip"><i style="background:${FACTIONS[g.players[i].faction].color}"></i>${g.players[i].faction}</span>`).join(' ') || '<span class="muted">—</span>'}</td>`).join('') +
         `<td class="small">+${d.d3} Daulat. ${esc(d.ab)}</td></tr>`).join('') + '</tbody></table>' +
@@ -328,31 +330,36 @@ function renderTab() {
 
 
 // Schematic map of the trade nodes with every Trade Presence on it.
-const NODE_POS = { Europe: [110, 72], Hadramaut: [112, 300], Gujarat: [335, 190], Goa: [335, 450], Bengal: [540, 85], Pasai: [550, 315], China: [870, 85], Makassar: [870, 330], Maluku: [880, 505] };
+// Trade map on real geography: ports, monsoon sea lanes and a card per node.
+const CARD_POS = { Europe: [110, 300], Hadramaut: [520, 280], Gujarat: [725, 180], Goa: [700, 590], Bengal: [945, 180], China: [1185, 180], Pasai: [930, 690], Makassar: [1190, 760], Maluku: [1300, 400] };
 function tradeMapSVG() {
-  const v = viewer(); const HUB = [640, 470];
-  const W = 196, H = 118; const out = [];
-  out.push(`<svg viewBox="0 0 1000 590" role="img" aria-label="Map of the trade nodes and who holds each Tier" style="width:100%;height:auto;display:block;background:#CFDCE0;border:1px solid #6B4A2B;border-radius:10px">`);
-  for (const [n, [x, y]] of Object.entries(NODE_POS)) out.push(`<path d="M${HUB[0]} ${HUB[1]} Q${(HUB[0] + x) / 2} ${(HUB[1] + y) / 2 - 40} ${x} ${y}" fill="none" stroke="#2D5E8A" stroke-width="2.5" stroke-dasharray="8 6" opacity=".7"/>`);
-  out.push(`<ellipse cx="${HUB[0]}" cy="${HUB[1]}" rx="92" ry="52" fill="#EFE3C8" stroke="#8C7A5E" stroke-width="3"/><text x="${HUB[0]}" y="${HUB[1] - 4}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="19" fill="#2B1D12">Golden</text><text x="${HUB[0]}" y="${HUB[1] + 17}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="19" fill="#2B1D12">Chersonese</text>`);
-  for (const [n, [cx, cy]] of Object.entries(NODE_POS)) {
-    const d = NODES[n]; const open = g.round >= d.open; const x = cx - W / 2, y = cy - H / 2;
-    const mine = v && v.trade[n];
-    out.push(`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="10" fill="#FBF6EA"/><g opacity="${open ? 1 : .5}"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="10" fill="#FBF6EA" stroke="${mine ? FACTIONS[v.faction].color : '#6B4A2B'}" stroke-width="${mine ? 4 : 2}"/>`);
-    out.push(`<text x="${x + 10}" y="${y + 21}" font-family="Cormorant Garamond" font-weight="700" font-size="19" fill="#2B1D12">${n}</text>`);
-    out.push(`<text x="${x + W - 10}" y="${y + 20}" text-anchor="end" font-family="Inter" font-size="10.5" fill="#6E5D4B">${open ? '' : `opens Round ${d.open}`}</text>`);
-    out.push(`<text x="${x + 10}" y="${y + 37}" font-family="Inter" font-size="10.5" fill="#6E5D4B">buys ${d.buys.map(k => GOOD_NAME[k]).join(', ')}</text>`);
+  const v = viewer(); const T = TRADE_GEO; const W = 186, H = 114; const out = [];
+  out.push(`<svg viewBox="0 0 ${T.w} ${T.h}" role="img" aria-label="Trade map: the nine trade nodes at their ports, the sea lanes, and who holds each Tier" style="width:100%;height:auto;display:block;background:#CFDCE0;border:1px solid #6B4A2B;border-radius:10px">`);
+  out.push(`<path d="${T.land}" fill="#EFE3C8"/><path d="${T.coast}" fill="none" stroke="#8C7A5E" stroke-width="1.1"/>`);
+  for (const [n, d] of Object.entries(T.lanes)) { const mine = v?.trade[n]; out.push(`<path d="${d}" fill="none" stroke="${mine ? FACTIONS[v.faction].color : '#2D5E8A'}" stroke-width="${mine ? 4 : 2.5}" stroke-dasharray="${mine ? '' : '8 6'}" opacity="${g.round >= NODES[n].open ? .85 : .35}"/>`); }
+  const [hx, hy] = T.hub;
+  out.push(`<circle cx="${hx}" cy="${hy}" r="9" fill="#A9802F" stroke="#2B1D12" stroke-width="2"/><text x="${hx + 14}" y="${hy + 26}" font-family="Cormorant Garamond" font-style="italic" font-weight="700" font-size="17" fill="#2B1D12" paint-order="stroke" stroke="#EFE3C8" stroke-width="4">Golden Chersonese</text>`);
+  for (const [n, [px, py]] of Object.entries(T.ports)) {
+    const [cx, cy] = CARD_POS[n]; const ex = Math.max(cx - W / 2, Math.min(px, cx + W / 2)), ey = Math.max(cy - H / 2, Math.min(py, cy + H / 2));
+    out.push(`<line x1="${px}" y1="${py}" x2="${ex}" y2="${ey}" stroke="#6B4A2B" stroke-width="1.5" opacity=".7"/><circle cx="${px}" cy="${py}" r="6" fill="#A9802F" stroke="#2B1D12" stroke-width="1.5"/>`);
+  }
+  for (const [n, [cx, cy]] of Object.entries(CARD_POS)) {
+    const d = NODES[n]; const open = g.round >= d.open; const x = cx - W / 2, y = cy - H / 2; const mine = v && v.trade[n];
+    out.push(`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="9" fill="#FBF6EA"/><g opacity="${open ? 1 : .5}"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="9" fill="#FBF6EA" stroke="${mine ? FACTIONS[v.faction].color : '#6B4A2B'}" stroke-width="${mine ? 4 : 1.8}"/>`);
+    out.push(`<text x="${x + 9}" y="${y + 20}" font-family="Cormorant Garamond" font-weight="700" font-size="18" fill="#2B1D12">${n}</text>`);
+    out.push(`<text x="${x + W - 9}" y="${y + 19}" text-anchor="end" font-family="Inter" font-size="10" fill="#6E5D4B">${open ? esc(T.portName[n]) : `opens Round ${d.open}`}</text>`);
+    out.push(`<text x="${x + 9}" y="${y + 35}" font-family="Inter" font-size="10" fill="#6E5D4B">buys ${d.buys.map(k => GOOD_NAME[k]).join(', ')}</text>`);
     [3, 2, 1].forEach((t, r) => {
-      const ry = y + 47 + r * 22;
-      out.push(`<text x="${x + 10}" y="${ry + 14}" font-family="Inter" font-weight="700" font-size="11" fill="#2B1D12">${ROMAN[t - 1]}</text>`);
+      const ry = y + 44 + r * 22;
+      out.push(`<text x="${x + 9}" y="${ry + 14}" font-family="Inter" font-weight="700" font-size="11" fill="#2B1D12">${ROMAN[t - 1]}</text>`);
       const dl = t === 3 ? `+${d.d3}` : t === 2 ? '+1' : '';
       if (dl) out.push(`<text x="${x + W - 8}" y="${ry + 14}" text-anchor="end" font-family="Inter" font-size="10.5" fill="#A9802F" font-weight="700"><title>Daulat on reaching Tier ${ROMAN[t - 1]}</title>${dl}</text>`);
       for (let s = 0; s < 2; s++) {
-        const pi = g.nodes[n][t][s]; const sx = x + 34 + s * 66;
-        if (pi === undefined) { out.push(`<rect x="${sx}" y="${ry}" width="60" height="19" rx="4" fill="none" stroke="#B9AD95" stroke-dasharray="3 3"/>`); continue; }
+        const pi = g.nodes[n][t][s]; const sx = x + 30 + s * 64;
+        if (pi === undefined) { out.push(`<rect x="${sx}" y="${ry}" width="59" height="19" rx="4" fill="none" stroke="#B9AD95" stroke-dasharray="3 3"/>`); continue; }
         const P = g.players[pi], F = FACTIONS[P.faction]; const tg = P.tradeGood?.[n];
-        out.push(`<g><title>${esc(P.name)} (${P.faction}) · Tier ${ROMAN[t - 1]}${tg ? ' · receives ' + GOOD_NAME[tg] : ''}</title><rect x="${sx}" y="${ry}" width="60" height="19" rx="4" fill="${F.color}" stroke="#2B1D12" stroke-width="1"/>
-          <text x="${sx + (tg ? 24 : 30)}" y="${ry + 13.5}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10" fill="${F.fg}">${esc(P.faction)}</text>${tg ? `<circle cx="${sx + 51}" cy="${ry + 9.5}" r="5.5" fill="${GOOD_COLOR[tg]}" stroke="#fff" stroke-width="1.5"/>` : ''}</g>`);
+        out.push(`<g><title>${esc(P.name)} (${P.faction}) · Tier ${ROMAN[t - 1]}${tg ? ' · receives ' + GOOD_NAME[tg] : ''}</title><rect x="${sx}" y="${ry}" width="59" height="19" rx="4" fill="${F.color}" stroke="#2B1D12" stroke-width="1"/>
+          <text x="${sx + (tg ? 24 : 29.5)}" y="${ry + 13.5}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10" fill="${F.fg}">${esc(P.faction)}</text>${tg ? `<circle cx="${sx + 50}" cy="${ry + 9.5}" r="5.5" fill="${GOOD_COLOR[tg]}" stroke="#fff" stroke-width="1.5"/>` : ''}</g>`);
       }
     });
     out.push('</g>');
@@ -360,7 +367,6 @@ function tradeMapSVG() {
   out.push('</svg>');
   return out.join('');
 }
-
 // ======================= MODALS =======================
 function openModal(title, body, actions = [{ label: 'Close' }]) {
   $('#modal-title').textContent = title; $('#modal-body').innerHTML = body;
@@ -638,7 +644,7 @@ $('#btn-rules').onclick = $('#btn-rules2').onclick = () => openModal('How to pla
 $('#btn-new').onclick = () => openModal('Start a new game?', '<p>The current game will be lost.</p>', [{ label: 'Cancel' }, { label: 'New game', primary: true, onClick: () => location.reload() }]);
 $('#btn-help').onclick = () => { tips = true; render(); startCoach(INTRO_STEPS); };
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderTab(); });
-$('#map').addEventListener('click', e => { const n = e.target.closest('.prov')?.dataset.n; if (n) showInfo(n); });
+$('#map').addEventListener('click', e => { const n = e.target.closest('.prov')?.dataset.n || e.target.closest('.rg')?.dataset.n; if (n) showInfo(n); });
 $('#map').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.prov')) { e.preventDefault(); showInfo(e.target.closest('.prov').dataset.n); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').classList.contains('hidden') && $('#modal-actions').textContent.match(/Cancel|Close/)) closeModal(); });
 renderSeats();

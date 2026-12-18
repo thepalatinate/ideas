@@ -310,7 +310,7 @@ function renderTab() {
       <h3 style="margin-top:14px">Hand</h3><div class="cards">${v.hand.map(c => cardHTML(c)).join('') || '<p class="muted">Empty. Use Rencana to draw.</p>'}</div>
       ${v.uniques.length ? `<h3 style="margin-top:14px">Unique Buildings</h3><p>${v.uniques.map(esc).join(', ')}</p>` : ''}`;
   } else if (tab === 'trade') {
-    h = `<table><thead><tr><th>Node</th><th>Opens</th><th>Buys</th><th>Gives</th><th>Tier I</th><th>Tier II</th><th>Tier III</th><th>Emporium bonus</th></tr></thead><tbody>` +
+    h = `<h3>Trade map</h3>${tradeMapSVG()}<p class="small muted" style="margin:6px 0 14px">Each node shows its three Tiers with 2 places each; a coloured place is held by that faction, and its dot is the good it receives each Tadbir. Gold numbers are the Daulat for reaching Tier II and III. Your nodes have a thick border; faded nodes haven't opened yet. Hover a place for details.</p><h3>Node details</h3>` + `<table><thead><tr><th>Node</th><th>Opens</th><th>Buys</th><th>Gives</th><th>Tier I</th><th>Tier II</th><th>Tier III</th><th>Emporium bonus</th></tr></thead><tbody>` +
       Object.entries(NODES).map(([n, d]) => `<tr><td><strong>${n}</strong></td><td>${d.open > 1 ? 'Round ' + d.open : 'Start'}</td><td class="small">${d.buys.map(x => GOOD_NAME[x]).join(', ')}</td><td class="small">${nodeGives(n).map(x => GOOD_NAME[x]).join(', ')} (choose 1)</td>` +
         [1, 2, 3].map(t => `<td>${g.nodes[n][t].map(i => `<span class="chip"><i style="background:${FACTIONS[g.players[i].faction].color}"></i>${g.players[i].faction}</span>`).join(' ') || '<span class="muted">—</span>'}</td>`).join('') +
         `<td class="small">+${d.d3} Daulat. ${esc(d.ab)}</td></tr>`).join('') + '</tbody></table>' +
@@ -324,6 +324,41 @@ function renderTab() {
     const z = g.zaman(); if (g.demand[z]) h += `<p><strong>Market demand this Zaman:</strong> ${g.demand[z].map(k => GOOD_NAME[k]).join(' and ')}. At the end of Round ${z * 4}, every 3 of these goods you hold are delivered for 1 Daulat; whoever delivers the most gains +2.</p>`;
   } else if (tab === 'log') h = `<div class="log">${g.log.map(l => `<div class="${l.cls}"><span class="muted small">R${l.round}</span> ${esc(l.text)}</div>`).join('')}</div>`;
   $('#tabpanel').innerHTML = h;
+}
+
+
+// Schematic map of the trade nodes with every Trade Presence on it.
+const NODE_POS = { Europe: [110, 72], Hadramaut: [112, 300], Gujarat: [335, 190], Goa: [335, 450], Bengal: [540, 85], Pasai: [550, 315], China: [870, 85], Makassar: [870, 330], Maluku: [880, 505] };
+function tradeMapSVG() {
+  const v = viewer(); const HUB = [640, 470];
+  const W = 196, H = 118; const out = [];
+  out.push(`<svg viewBox="0 0 1000 590" role="img" aria-label="Map of the trade nodes and who holds each Tier" style="width:100%;height:auto;display:block;background:#CFDCE0;border:1px solid #6B4A2B;border-radius:10px">`);
+  for (const [n, [x, y]] of Object.entries(NODE_POS)) out.push(`<path d="M${HUB[0]} ${HUB[1]} Q${(HUB[0] + x) / 2} ${(HUB[1] + y) / 2 - 40} ${x} ${y}" fill="none" stroke="#2D5E8A" stroke-width="2.5" stroke-dasharray="8 6" opacity=".7"/>`);
+  out.push(`<ellipse cx="${HUB[0]}" cy="${HUB[1]}" rx="92" ry="52" fill="#EFE3C8" stroke="#8C7A5E" stroke-width="3"/><text x="${HUB[0]}" y="${HUB[1] - 4}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="19" fill="#2B1D12">Golden</text><text x="${HUB[0]}" y="${HUB[1] + 17}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="19" fill="#2B1D12">Chersonese</text>`);
+  for (const [n, [cx, cy]] of Object.entries(NODE_POS)) {
+    const d = NODES[n]; const open = g.round >= d.open; const x = cx - W / 2, y = cy - H / 2;
+    const mine = v && v.trade[n];
+    out.push(`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="10" fill="#FBF6EA"/><g opacity="${open ? 1 : .5}"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="10" fill="#FBF6EA" stroke="${mine ? FACTIONS[v.faction].color : '#6B4A2B'}" stroke-width="${mine ? 4 : 2}"/>`);
+    out.push(`<text x="${x + 10}" y="${y + 21}" font-family="Cormorant Garamond" font-weight="700" font-size="19" fill="#2B1D12">${n}</text>`);
+    out.push(`<text x="${x + W - 10}" y="${y + 20}" text-anchor="end" font-family="Inter" font-size="10.5" fill="#6E5D4B">${open ? '' : `opens Round ${d.open}`}</text>`);
+    out.push(`<text x="${x + 10}" y="${y + 37}" font-family="Inter" font-size="10.5" fill="#6E5D4B">buys ${d.buys.map(k => GOOD_NAME[k]).join(', ')}</text>`);
+    [3, 2, 1].forEach((t, r) => {
+      const ry = y + 47 + r * 22;
+      out.push(`<text x="${x + 10}" y="${ry + 14}" font-family="Inter" font-weight="700" font-size="11" fill="#2B1D12">${ROMAN[t - 1]}</text>`);
+      const dl = t === 3 ? `+${d.d3}` : t === 2 ? '+1' : '';
+      if (dl) out.push(`<text x="${x + W - 8}" y="${ry + 14}" text-anchor="end" font-family="Inter" font-size="10.5" fill="#A9802F" font-weight="700"><title>Daulat on reaching Tier ${ROMAN[t - 1]}</title>${dl}</text>`);
+      for (let s = 0; s < 2; s++) {
+        const pi = g.nodes[n][t][s]; const sx = x + 34 + s * 66;
+        if (pi === undefined) { out.push(`<rect x="${sx}" y="${ry}" width="60" height="19" rx="4" fill="none" stroke="#B9AD95" stroke-dasharray="3 3"/>`); continue; }
+        const P = g.players[pi], F = FACTIONS[P.faction]; const tg = P.tradeGood?.[n];
+        out.push(`<g><title>${esc(P.name)} (${P.faction}) · Tier ${ROMAN[t - 1]}${tg ? ' · receives ' + GOOD_NAME[tg] : ''}</title><rect x="${sx}" y="${ry}" width="60" height="19" rx="4" fill="${F.color}" stroke="#2B1D12" stroke-width="1"/>
+          <text x="${sx + (tg ? 24 : 30)}" y="${ry + 13.5}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="10" fill="${F.fg}">${esc(P.faction)}</text>${tg ? `<circle cx="${sx + 51}" cy="${ry + 9.5}" r="5.5" fill="${GOOD_COLOR[tg]}" stroke="#fff" stroke-width="1.5"/>` : ''}</g>`);
+      }
+    });
+    out.push('</g>');
+  }
+  out.push('</svg>');
+  return out.join('');
 }
 
 // ======================= MODALS =======================

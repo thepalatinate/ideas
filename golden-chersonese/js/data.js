@@ -8,14 +8,14 @@ export const GOOD_EN = { Lada: 'pepper', Hutan: 'forest produce', Timah: 'tin', 
 export const FACTIONS = {
   Acheh: {
     name: 'Acheh', home: 'ACHEH', homeName: 'Acheh', region: 'S', color: '#1F1F1F', fg: '#F4ECDB',
-    goods: ['Lada', 'Emas'], income: 2, entry: 'Pasai',
+    goods: ['Lada', 'Emas'], income: 4, entry: 'Pasai',
     passive: 'Jaringan Pedagang: a Dagang paid partly with Kain or Emas costs 1 fewer good.',
     once1: 'Serangan Sultan: +1 Attack Die in a Territorial War (once per round).',
     once2: 'Pengaruh Barat: Naung costs 1 fewer Ringgit (once per round).',
   },
   Siak: {
     name: 'Siak', home: 'SIAK', homeName: 'Siak', region: 'S', color: '#6B1E4A', fg: '#F4ECDB',
-    goods: ['Hutan', 'Timah'], income: 2, entry: 'Palembang',
+    goods: ['Hutan', 'Timah'], income: 4, entry: 'Palembang',
     passive: 'Jaringan Hulu-Hilir: +1 Ringgit each Tadbir if you control 3+ Sumatra Jajahan.',
     once1: 'Hasil Sumatra: each Tadbir, one Sumatra Jajahan you control produces 1 extra of its good (automatic).',
     once2: 'Pertahanan Bersekutu: +1 Defence Die defending a Jajahan adjacent to another of yours.',
@@ -23,20 +23,20 @@ export const FACTIONS = {
   Kedah: {
     name: 'Kedah', home: 'KEDAH', homeName: 'Kedah', region: 'P', color: '#C9A227', fg: '#2B1D12',
     goods: ['Timah', 'Hutan'], income: 4, entry: 'Pulau Pinang',
-    passive: 'Jelapang Padi: rice sold to the ports — Tadbir income includes +2 Ringgit.',
+    passive: 'Jelapang Padi: rice sold to the ports. (New perk to come; no extra Ringgit.)',
     once1: 'Pedagang Utara: your first Dagang each round costs 1 fewer good.',
     once2: 'Benteng Utara: +1 Defence Die defending a Jajahan adjacent to Kedah.',
   },
   VOC: {
     name: 'VOC', home: 'MELAKA', homeName: 'Melaka', region: 'P', color: '#B4520F', fg: '#FFF8EA',
-    goods: ['Kain', 'Lada'], income: 2, entry: 'MELAKA',
+    goods: ['Kain', 'Lada'], income: 4, entry: 'MELAKA',
     passive: 'Pelabuhan Melaka: Melaka becomes your active Entrepot once you control 1 Jajahan.',
     once1: 'Kuasa Meriam: in a battle you attack, reroll your lowest Attack Die once (once per round).',
     once2: 'Kontrak Syarikat: after winning a Commercial War, gain 1 Ringgit.',
   },
   Johore: {
     name: 'Johore', home: 'KOTA TINGGI', homeName: 'Kota Tinggi', region: 'P', color: '#1F3A6B', fg: '#F4ECDB',
-    goods: ['Lada', 'Hutan'], income: 2, entry: 'Temasek',
+    goods: ['Lada', 'Hutan'], income: 4, entry: 'Temasek',
     passive: 'Bandar Persinggahan: if you control Temasek, your first Dagang each round costs 1 fewer good.',
     once1: 'Orang Laut: once per round, pay 1 good to move one of your Tier I Trade Presence to a free Tier I space in another node.',
     once2: 'Serangan Laut: +1 Attack Die attacking a Jajahan reached through Orang Laut (non-adjacent).',
@@ -44,7 +44,7 @@ export const FACTIONS = {
   Ligor: {
     name: 'Ligor', home: 'LIGOR', homeName: 'Ligor', region: 'P', color: '#6E520C', fg: '#F4ECDB',
     goods: ['Timah', 'Emas'], income: 4, entry: 'Pattani',
-    passive: 'Ufti Utara: tribute from the north — Tadbir income includes +2 Ringgit.',
+    passive: 'Ufti Utara: tribute from the north. (New perk to come; no extra Ringgit.)',
     once1: 'Bunga Mas: pay 1 good instead of 1 Ringgit of a Naung cost (once per round).',
     once2: 'Kempen Selatan: +1 Attack Die in a Territorial War (once per round).',
   },
@@ -248,3 +248,6 @@ export const MANDATS = {
   Gempur: 'War on another player (Territorial or Commercial), or pacify a Dahagi Jajahan.',
 };
 export const MANDAT_ORDER = ['Naung', 'Kerah', 'Taraf', 'Dagang', 'Gempur', 'Jelajah', 'Rencana', 'Barter'];
+
+// Goods a node can give from Tier II: Kain or any good it doesn't buy (player's choice).
+export const nodeGives = node => GOODS.filter(g => !NODES[node].buys.includes(g));

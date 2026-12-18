@@ -3,7 +3,7 @@ import { Game } from './engine.js';
 import { botTurn, botRencanaPlace } from './bot.js';
 import {
   GOODS, GOOD_NAME, GOOD_COLOR, GOOD_EN, FACTIONS, FACTION_ORDER, PENINSULA_FACTIONS, HOMES, JAJAHAN, LAND, SEA, SEA_CURVE,
-  NODES, nodeCost, EVENTS, MANDATS, MANDAT_ORDER, TARAF,
+  NODES, nodeCost, nodeGives, EVENTS, MANDATS, MANDAT_ORDER, TARAF,
 } from './data.js';
 
 const $ = s => document.querySelector(s);
@@ -133,7 +133,7 @@ function showInfo(n) {
     const J = JAJAHAN[n]; const o = g.ownerOf(n);
     h += `<h3>${esc(n)} ${J.entry ? '<span class="chip">⚓ Entry Port</span>' : ''}</h3>
       <div class="stats"><span class="chip">${J.r === 'P' ? 'Peninsula' : 'Sumatra'}</span><span class="chip"><i style="background:${GOOD_COLOR[J.g]}"></i>${GOOD_NAME[J.g]}</span>
-      <span class="chip">Tadbir +${J.t} R</span><span class="chip">Naung ${J.n} R</span><span class="chip">Def ${J.d}+2</span><span class="chip">Walls ${J.m}</span><span class="chip">Max ${J.max} Laskar</span>${J.end ? `<span class="chip">Endgame +${J.end}</span>` : ''}</div>
+      <span class="chip">Tadbir +${J.t} R</span><span class="chip">Naung ${J.n} R</span><span class="chip">Def ${J.d}+1</span><span class="chip">Walls ${J.m}</span><span class="chip">Max ${J.max} Laskar</span>${J.end ? `<span class="chip">Endgame +${J.end}</span>` : ''}</div>
       ${J.ab ? `<p>${esc(J.ab)}</p>` : ''}
       <p class="muted">${!g.inPlay.has(n) ? 'Not in play in a 2-player game.' : o ? `Held by <strong>${esc(o.name)}</strong> (${o.faction})` : 'Unowned — can only be taken by Naung.'}
       ${g.build[n] ? ` · Building: ${esc(g.build[n])}` : ''}${g.taraf[n] ? ` · ${esc(g.taraf[n])}` : ''}${g.dahagi[n] ? ` · <strong style="color:#8A2C22">Dahagi ${g.dahagi[n]}/3</strong>` : ''}${g.naung[n] > 0 ? ` · Naung upkeep for ${g.naung[n]} more Tadbir` : ''}</p>`;
@@ -311,10 +311,10 @@ function renderTab() {
       ${v.uniques.length ? `<h3 style="margin-top:14px">Unique Buildings</h3><p>${v.uniques.map(esc).join(', ')}</p>` : ''}`;
   } else if (tab === 'trade') {
     h = `<table><thead><tr><th>Node</th><th>Opens</th><th>Buys</th><th>Gives</th><th>Tier I</th><th>Tier II</th><th>Tier III</th><th>Emporium bonus</th></tr></thead><tbody>` +
-      Object.entries(NODES).map(([n, d]) => `<tr><td><strong>${n}</strong></td><td>${d.open > 1 ? 'Round ' + d.open : 'Start'}</td><td class="small">${d.buys.map(x => GOOD_NAME[x]).join(', ')}</td><td class="small">${d.give ? GOOD_NAME[d.give] : '—'}</td>` +
+      Object.entries(NODES).map(([n, d]) => `<tr><td><strong>${n}</strong></td><td>${d.open > 1 ? 'Round ' + d.open : 'Start'}</td><td class="small">${d.buys.map(x => GOOD_NAME[x]).join(', ')}</td><td class="small">${nodeGives(n).map(x => GOOD_NAME[x]).join(', ')} (choose 1)</td>` +
         [1, 2, 3].map(t => `<td>${g.nodes[n][t].map(i => `<span class="chip"><i style="background:${FACTIONS[g.players[i].faction].color}"></i>${g.players[i].faction}</span>`).join(' ') || '<span class="muted">—</span>'}</td>`).join('') +
         `<td class="small">+${d.d3} Daulat. ${esc(d.ab)}</td></tr>`).join('') + '</tbody></table>' +
-      `<p class="small muted">Tier I costs 1 good and gives nothing yet; Tier II: +1 Daulat, +1 Ringgit per Tadbir and the node's good; Tier III (Emporium): more Daulat, +2 Ringgit and the bonus. Two players per tier; up to 2 Emporium each. End of each Zaman: the player highest in a node gets +1 Daulat.</p>`;
+      `<p class="small muted">Tier I costs 1 good and gives nothing yet; Tier II: +1 Daulat, +1 Ringgit per Tadbir and 1 good of your choice that the node doesn't buy; Tier III (Emporium): more Daulat, +2 Ringgit and the bonus. Two players per tier; up to 2 Emporium each. End of each Zaman: the player highest in a node gets +1 Daulat.</p>`;
   } else if (tab === 'alam') {
     h = `<p class="muted">The Alam is the shared market of cards. Jelajah takes up to 2 (3 during the Pirate Era).</p><div class="cards">${g.alam.map(c => cardHTML(c)).join('') || '<p class="muted">Empty.</p>'}</div>`;
   } else if (tab === 'event') {
@@ -382,7 +382,7 @@ function openDagang() {
   const gl = arr => arr.length ? arr.map(k => GOOD_NAME[k]).join(' + ') : 'nothing';
   const holders = n => [1, 2, 3].flatMap(t => g.nodes[n][t].map(i => `${g.players[i].faction} ${ROMAN[t - 1]}`)).join(', ') || 'nobody yet';
   const gets = (n, t) => {
-    const d = NODES[n]; const give = d.give ? ` and 1 ${GOOD_NAME[d.give]}` : '';
+    const d = NODES[n]; const give = ' and 1 good of your choice';
     if (t === 1) return 'A foothold: no income yet, but it counts towards the node majority (+1 Daulat at the end of each Zaman) and lets you upgrade later.';
     if (t === 2) return `<strong>+1 Daulat</strong> now; every Tadbir <strong>+1 Ringgit${give}</strong>.`;
     return `<strong>+${d.d3} Daulat</strong> now; every Tadbir <strong>+2 Ringgit${give}${n === 'China' ? ', plus 2 more Ringgit' : ''}</strong>; and the Emporium bonus below.`;
@@ -394,11 +394,13 @@ function openDagang() {
     const sub = `<div><strong>You pay:</strong> ${gl(x.req)}${x.extra ? ` + ${x.extra} Ringgit` : ''}${disc ? ` <span class="minus">— base ${gl(base)}; ${disc}</span>` : ''}</div>
       <div><strong>You get:</strong> ${gets(x.node, x.tier)}</div>
       <div><strong>Emporium bonus:</strong> ${esc(d.ab)} <span class="muted">(+${d.d3} Daulat)</span></div>
-      <div class="muted">Buys ${d.buys.map(k => GOOD_NAME[k]).join(', ')}${d.give ? ` · gives ${GOOD_NAME[d.give]} from Tier II` : ''} · held by: ${esc(holders(x.node))}</div>`;
-    return optRow({ title: `${esc(x.node)}: ${x.tier === 1 ? 'enter at Tier I' : `Tier ${ROMAN[x.tier - 2]} → Tier ${ROMAN[x.tier - 1]}`}`, sub, ok: x.afford, why: x.why, data: `data-n="${esc(x.node)}"`, btn: x.tier === 1 ? 'Enter' : 'Upgrade' });
+      <div class="muted">Buys ${d.buys.map(k => GOOD_NAME[k]).join(', ')} · gives ${nodeGives(x.node).map(k => GOOD_NAME[k]).join(', ')} from Tier II · held by: ${esc(holders(x.node))}</div>`;
+    const cur = p.tradeGood?.[x.node];
+    const pick = x.tier >= 2 && x.afford ? `<label class="small" style="display:block;margin-top:6px"><strong>Receive each Tadbir:</strong> <select class="tg">${nodeGives(x.node).map(k => `<option value="${k}" ${k === (cur || 'Kain') ? 'selected' : ''}>${GOOD_NAME[k]}</option>`).join('')}</select></label>` : '';
+    return optRow({ control: pick, title: `${esc(x.node)}: ${x.tier === 1 ? 'enter at Tier I' : `Tier ${ROMAN[x.tier - 2]} → Tier ${ROMAN[x.tier - 1]}`}`, sub, ok: x.afford, why: x.why, data: `data-n="${esc(x.node)}"`, btn: x.tier === 1 ? 'Enter' : 'Upgrade' });
   }).join('') + '</div>';
   openModal('Dagang — trade', body, [{ label: 'Cancel' }]);
-  bindGo(b => doAct({ type: 'dagang', node: b.dataset.n }));
+  bindGo(b => doAct({ type: 'dagang', node: b.dataset.n, good: b.closest('.opt').querySelector('.tg')?.value }));
 }
 function openGempur(preJ) {
   const p = g.current(); const w = g.warOptions(p);
@@ -555,13 +557,13 @@ const RULES = `<div class="rules">
 <p><strong>Goal.</strong> Have the most <strong>Daulat</strong> (prestige) after Round 12. The game has 3 Zaman (eras) of 4 rounds each.</p>
 <h3>Each round</h3><ol>
 <li><strong>Event</strong> — a historical event from the current Zaman takes effect. Round 1 is always the Fall of Melaka; Round 12 is always Pangkor.</li>
-<li><strong>Tadbir</strong> (automatic) — collect Ringgit and goods from your income tracks (home, Jajahan, buildings, trade), refresh your Laskar, then pay upkeep: 1 Ringgit per Laskar beyond 3, Naung upkeep, and Dahagi costs. Goods over your storage limit (4 each; 6 with a Gudang Senjata) are lost.</li>
+<li><strong>Tadbir</strong> (automatic) — collect Ringgit (every Tanah Air earns 4 at home) and goods from your income tracks (home, Jajahan, buildings, trade), refresh your Laskar, then pay upkeep: 1 Ringgit per Laskar beyond 3, Naung upkeep, and Dahagi costs. Goods over your storage limit (4 each; 6 with a Gudang Senjata) are lost.</li>
 <li><strong>Three Mandat passes</strong> — in each pass every player chooses one Mandat (or skips). Each Mandat can be used once per round. The starting player shifts one seat left each pass.</li>
 <li><strong>End</strong> — add a card to the Alam; the first player moves left. After Rounds 4, 8 and 12 the Zaman ends: deliver demanded goods (every 3 = 1 Daulat, most delivered +2), node majorities score +1.</li></ol>
 <h3>The Mandats</h3><ul>${MANDAT_ORDER.map(m => `<li><strong>${m}</strong>: ${esc(MANDATS[m])}</li>`).join('')}</ul>
-<h3>Jajahan</h3><p>Unowned Jajahan can only be taken by <strong>Naung</strong> (pay Ringgit, +1 Daulat). You reach a Jajahan next to your home or your Jajahan (solid lines are land borders, dashed lines are sea links), or anywhere if you have a ready Orang Laut or Kapal Perang. Another player’s Jajahan can only be taken by <strong>Territorial War</strong>; the defender always gets +2 garrison dice plus the walls.</p>
+<h3>Jajahan</h3><p>Unowned Jajahan can only be taken by <strong>Naung</strong> (pay Ringgit, +1 Daulat). You reach a Jajahan next to your home or your Jajahan (solid lines are land borders, dashed lines are sea links), or anywhere if you have a ready Orang Laut or Kapal Perang. Another player’s Jajahan can only be taken by <strong>Territorial War</strong>; the defender always gets +1 garrison die plus the walls.</p>
 <h3>Dahagi (unrest)</h3><p>A Jajahan with Dahagi tokens produces nothing. At Tadbir pay 2 Ringgit (and 1 good at 2 tokens) to remove one; if you can’t pay it gains one. At 3 tokens you lose it, 2 Daulat and 2 goods. Gempur can pacify it outright.</p>
-<h3>Trade</h3><p>Dagang places or upgrades a Trade Presence in a node. Tier I costs nothing extra but gives nothing; Tier II gives +1 Daulat plus income; Tier III (Emporium) gives more Daulat and a special bonus. An <strong>Entrepot</strong> (your Entry Port plus 1 other Jajahan; VOC needs 1 Jajahan) lets you Barter goods for Ringgit.</p>
+<h3>Trade</h3><p>Dagang places or upgrades a Trade Presence in a node. Tier I costs nothing extra but gives nothing; Tier II gives +1 Daulat plus income and a good of your choice; Tier III (Emporium) gives more Daulat and a special bonus. An <strong>Entrepot</strong> (your Entry Port plus 1 other Jajahan; VOC needs 1 Jajahan) lets you Barter goods for Ringgit.</p>
 <h3>Battle</h3><p>Roll Attack Dice against Defence Dice for up to 4 rounds. Higher total deals 1 damage (2 if it wins by 5 or more); ties do nothing. Walls absorb damage first. The side with more Morale left wins. Modifiers are capped at ±2 dice, and no side rolls more than 8.</p>
 <h3>Scoring Daulat</h3><p>Naung +1 · building +2 · Wonder +4 (later Unique Buildings +3) · own Unique Laskar +1 · Taraf +1 · Trade Tier II +1, Emporium +2/+3 · win a war +2 (lose −1) · market demand · node majority · some Jajahan give endgame points.</p>
 <p class="muted small">This digital edition simplifies a few rules: unique card abilities are mostly converted to stat bonuses, upkeep is paid automatically, and battles have no extension or retreat.</p></div>`;

@@ -1,5 +1,5 @@
 // Heuristic computer opponent (ported from the balance simulator).
-import { JAJAHAN, NODES, GOODS, BASIC_BUILD } from './data.js';
+import { JAJAHAN, NODES, GOODS, BASIC_BUILD, nodeGives } from './data.js';
 
 const rv = g => 0.30 * Math.max(0.15, (13 - g.round) / 12);
 const resv = g => 0.50 * Math.max(0.15, (13 - g.round) / 12);
@@ -63,9 +63,9 @@ export function botAction(g, p) {
   // Dagang
   for (const o of g.dagangOptions(p)) {
     if (!o.afford) continue;
-    const d = NODES[o.node]; const inc = o.tier >= 2 ? (R + (d.give ? G * 0.6 : 0)) * L * 0.9 : 0.5;
+    const d = NODES[o.node]; const inc = o.tier >= 2 ? (R + G * 0.6) * L * 0.9 : 0.5;
     const dl = o.tier === 2 ? 1 : o.tier === 3 ? d.d3 : 0.4;
-    opts.push([inc + dl + (o.node === 'China' && o.tier === 3 ? 2 * R * L : 0) - o.req.length * G * 0.7 - o.extra * R + noise(), { type: 'dagang', node: o.node }]);
+    opts.push([inc + dl + (o.node === 'China' && o.tier === 3 ? 2 * R * L : 0) - o.req.length * G * 0.7 - o.extra * R + noise(), { type: 'dagang', node: o.node, good: o.tier >= 2 ? botTradeGood(g, p, o.node) : undefined }]);
   }
   // Barter: buy goods for a blocked Dagang
   const b = g.barterInfo(p);
@@ -116,4 +116,10 @@ export function botTurn(g) {
   if (!r.ok) r = g.act({ type: 'skip' });
   if (g.pending && g.pending.type === 'rencanaPlace') g.act({ type: 'rencanaPlace', uids: botRencanaPlace(g, p, g.pending.n) });
   return r;
+}
+
+// Pick the good it is shortest of, favouring this Zaman's market demand.
+export function botTradeGood(g, p, node) {
+  const dm = g.demand[g.zaman()] || [];
+  return nodeGives(node).map(k => [p.goods[k] - (dm.includes(k) ? 1.5 : 0) + g.rand() * 0.3, k]).sort((a, c) => a[0] - c[0])[0][1];
 }

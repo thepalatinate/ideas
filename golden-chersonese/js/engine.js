@@ -1,7 +1,7 @@
 // War of the Golden Chersonese — rules engine (v2.4). Pure logic, no DOM.
 import {
   GOODS, GOOD_NAME, FACTIONS, HOMES, JAJAHAN, ADJ, BASIC_LASKAR, UNIQUE_LASKAR, BASIC_EQUIP, UNIQUE_EQUIP,
-  BASIC_BUILD, UNIQUE_BUILD, TARAF, NODES, nodeCost, EVENTS, PENINSULA_FACTIONS,
+  BASIC_BUILD, UNIQUE_BUILD, TARAF, NODES, nodeCost, nodeGives, EVENTS, PENINSULA_FACTIONS,
 } from './data.js';
 
 // ---------- random ----------
@@ -23,7 +23,7 @@ export class Game {
     this.players = config.seats.map((s, i) => ({
       idx: i, faction: s.faction, name: s.name || s.faction, bot: !!s.bot,
       ring: 6, goods: EMPTY_GOODS(), daulat: 0, hand: [], laskar: [], jaj: [], trade: {},
-      wonder: false, uniques: [], used: {}, firsts: {}, src: {}, pangkor: null,
+      wonder: false, uniques: [], tradeGood: {}, used: {}, firsts: {}, src: {}, pangkor: null,
     }));
     for (const p of this.players) for (const g of FACTIONS[p.faction].goods) p.goods[g] += 1;
     // seat compensation: 0,1,2,3 Daulat clockwise from first player (seat 0 starts)
@@ -142,9 +142,7 @@ export class Game {
     const R = (n, why) => { if (n) { ring += n; parts.push([why, n, 'R']); } };
     const G = (g, n, why) => { if (n) { goods[g] += n; parts.push([why, n, g]); } };
     const f = FACTIONS[p.faction];
-    R(2, 'Tanah Air income');
-    if (p.faction === 'Kedah') R(2, 'Jelapang Padi');
-    if (p.faction === 'Ligor') R(2, 'Ufti Utara');
+    R(4, 'Tanah Air income');
     for (const g of f.goods) G(g, 1, 'Home goods');
     const ctl = this.controlled(p); const set = new Set(p.jaj);
     for (const j of ctl) {
@@ -180,7 +178,7 @@ export class Game {
       else if (ctl.includes('Pulau Pinang')) R(1, 'Kedah-British Agreement');
     }
     for (const [node, t] of Object.entries(p.trade)) {
-      if (t >= 2) { R(t - 1, `${node} Tier ${t === 2 ? 'II' : 'III'}`); if (NODES[node].give) G(NODES[node].give, 1, `${node} trade`); }
+      if (t >= 2) { R(t - 1, `${node} Tier ${t === 2 ? 'II' : 'III'}`); const tg = p.tradeGood?.[node]; if (tg) G(tg, 1, `${node} trade`); }
       if (t === 3 && node === 'China') R(2, 'China Emporium');
     }
     if (this.hasUnique(p, 'Stadhuys')) R(1, 'Stadhuys');
@@ -552,7 +550,7 @@ export class Game {
     let walls, ddef; const modsA = [], modsD = []; let pre = 0;
     if (cw) { walls = 2; ddef = 1; }
     else {
-      const J = JAJAHAN[j]; walls = J.m; ddef = J.d + 2;
+      const J = JAJAHAN[j]; walls = J.m; ddef = J.d + 1;
       if (['Kubu', 'Parit'].includes(this.build[j])) walls++;
       if (this.taraf[j] === 'Pagar') modsD.push(['Pagar', 1]);
       if (this.taraf[j] === 'Istana Hinggap' && j in this.dahagi) modsD.push(['Istana Hinggap', 1]);
@@ -697,8 +695,12 @@ export class Game {
     const cur = p.trade[a.node] || 0;
     if (cur) this.nodes[a.node][cur] = this.nodes[a.node][cur].filter(i => i !== p.idx);
     this.nodes[a.node][o.tier].push(p.idx); p.trade[a.node] = o.tier;
+    if (o.tier >= 2) {
+      const opts = nodeGives(a.node);
+      if (o.tier === 2 || a.good) p.tradeGood[a.node] = opts.includes(a.good) ? a.good : (p.tradeGood[a.node] || (opts.includes('Kain') ? 'Kain' : opts[0]));
+    }
     if (p.trade.Pasai === 3) p.ring += o.req.filter(g => g === 'Lada').length;
-    let msg = `${p.name} ${cur ? 'upgrades to' : 'establishes'} Tier ${['I', 'II', 'III'][o.tier - 1]} in ${a.node}`;
+    let msg = `${p.name} ${cur ? 'upgrades to' : 'establishes'} Tier ${['I', 'II', 'III'][o.tier - 1]} in ${a.node}${o.tier >= 2 ? ` (receives ${GOOD_NAME[p.tradeGood[a.node]]})` : ''}`;
     if (o.tier === 2) { this.gain(p, 1, 'Trade'); msg += ' (+1 Daulat)'; }
     if (o.tier === 3) { this.gain(p, NODES[a.node].d3, 'Trade'); msg += ` (+${NODES[a.node].d3} Daulat, Emporium)`; }
     this.say(msg + '.', 'good');

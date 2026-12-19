@@ -65,16 +65,18 @@ select, input[type=text] { font: 13px var(--sans); padding: 6px 8px; border: 1px
 .tracker li.now { background: var(--gold); color: var(--ink); font-weight: 700; }
 .tracker li.round { background: transparent; color: #E9D7A6; font-weight: 700; }
 
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-areas: "map side" "info info"; gap: 12px; padding: 12px; align-items: start; }
-.layout > .map-wrap { grid-area: map; } .layout > .side { grid-area: side; } .layout > .info-col { grid-area: info; }
-/* wide screens: hand, trade nodes and Alam sit to the left of the map */
-@media (min-width: 1280px) {
-  .layout { grid-template-columns: minmax(340px, 30%) minmax(0, 1fr) 360px; grid-template-areas: "info map side"; }
-  .info-col { position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; }
-  .info-col .tabpanel { flex: 1; overflow: auto; margin: 0; }
-  .info-col .tabs { padding: 0; }
-}
-@media (max-width: 980px) { .layout { grid-template-columns: 1fr; grid-template-areas: "map" "side" "info"; } }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; padding: 12px; align-items: start; }
+@media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+/* buttons on the map open a drawer over it */
+.map-tools { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 6; pointer-events: none; }
+.map-tools button { pointer-events: auto; border-radius: 18px; padding: 6px 12px; background: rgba(251, 246, 234, .94); border: 1px solid var(--build); box-shadow: 0 2px 6px rgba(43, 29, 18, .18); font-size: 12.5px; }
+.map-tools button.active { background: var(--ink); color: var(--parch); border-color: var(--ink); }
+.drawer { position: absolute; top: 52px; left: 10px; bottom: 10px; width: min(560px, calc(100% - 20px)); z-index: 7; background: var(--parch2); border: 1px solid var(--build); border-radius: 10px; box-shadow: 0 10px 30px rgba(43, 29, 18, .3); display: flex; flex-direction: column; animation: drawer-in .2s ease-out; }
+.drawer .tabpanel { flex: 1; overflow: auto; border: none; border-radius: 10px; margin: 0; min-height: 0; }
+.drawer-close { position: absolute; top: 6px; right: 8px; border: none; background: none; font-size: 22px; line-height: 1; padding: 4px 8px; z-index: 1; }
+@keyframes drawer-in { from { opacity: 0; transform: translateX(-12px); } }
+@media (max-width: 600px) { .drawer { top: 88px; } .map-tools button { padding: 5px 9px; font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } }
 .map-wrap { position: relative; }
 .map { background: #CFDCE0; border: 2px solid var(--build); border-radius: 10px; overflow: hidden; }
 .map svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 140px); }
@@ -251,3 +253,4 @@ th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: v
 .b-repair { margin-top: 10px; padding: 10px 14px; border: 2px solid var(--gold); border-radius: 8px; background: #FFF6DE; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .b-rep-ctl { display: inline-flex; gap: 8px; margin-left: auto; }
 .b-repnote { margin: 8px 0 0; text-align: center; color: var(--muted); }
+.drawer .tabpanel > :first-child { margin-right: 30px; }

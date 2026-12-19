@@ -47,19 +47,20 @@
     </div>
   </header>
   <main class="layout">
-    <div class="info-col">
-      <nav class="tabs" role="tablist">
-        <button role="tab" data-tab="hand" class="active">Hand &amp; army</button>
-        <button role="tab" data-tab="trade">Trade nodes</button>
-        <button role="tab" data-tab="alam">Alam</button>
-        <button role="tab" data-tab="players">Players</button>
-        <button role="tab" data-tab="event">Event</button>
-        <button role="tab" data-tab="log">Log</button>
-      </nav>
-      <section id="tabpanel" class="tabpanel"></section>
-    </div>
     <div class="map-wrap">
       <div id="map" class="map" aria-label="Map of the Golden Chersonese"></div>
+      <nav class="map-tools" role="toolbar" aria-label="Show information">
+        <button data-tab="hand" aria-controls="drawer">Hand &amp; army</button>
+        <button data-tab="trade" aria-controls="drawer">Trade nodes</button>
+        <button data-tab="alam" aria-controls="drawer">Alam</button>
+        <button data-tab="players" aria-controls="drawer">Players</button>
+        <button data-tab="event" aria-controls="drawer">Event</button>
+        <button data-tab="log" aria-controls="drawer">Log</button>
+      </nav>
+      <div id="drawer" class="drawer hidden" role="region" aria-label="Information">
+        <button class="drawer-close" id="drawer-close" aria-label="Close">×</button>
+        <section id="tabpanel" class="tabpanel"></section>
+      </div>
       <div id="map-info" class="map-info hidden"></div>
     </div>
     <aside class="side">

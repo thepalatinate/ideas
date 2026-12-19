@@ -18,6 +18,7 @@ const ROMAN = ['I', 'II', 'III'];
 const TYPE = { L: ['Laskar', '#8A2C22'], E: ['Equipment', '#2D4A6B'], B: ['Building', '#6B4A2B'], U: ['Unique Building', '#6B4A2B'] };
 const BOT_DELAY = 650;
 
+let drawerOpen = false;
 let g = null, showStances = true, tips = true, sel = null, tab = 'players', lastHuman = null, revealed = null, tadbirReport = null, busy = false, tutorialMode = false;
 
 // ======================= SETUP =======================
@@ -328,7 +329,7 @@ function turnHint(p) {
   return `<strong>Pass ${g.pass + 1} of 3.</strong> Pick one Mandat${used.length ? ` (used: ${used.join(', ')})` : ''}.` + (tipsList.length ? `<ul style="margin:6px 0 0;padding-left:18px">${tipsList.slice(0, 3).map(t => `<li>${t}</li>`).join('')}</ul>` : '');
 }
 function renderTab() {
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.map-tools button').forEach(b => { const on = drawerOpen && b.dataset.tab === tab; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
   const v = viewer(); let h = '';
   if (tab === 'players') {
     h = `<table><thead><tr><th>Player</th><th>Daulat</th><th>Ringgit</th><th>Goods</th><th>Jajahan</th><th>Laskar</th><th>Trade</th><th>Hand</th></tr></thead><tbody>` +
@@ -669,7 +670,7 @@ const INTRO_STEPS = [
   ['#player-panel', 'Your treasury', 'Ringgit is money, goods pay for trade, and Daulat is prestige — the most Daulat after Round 12 wins. “Breakdown” shows exactly where your next income comes from.'],
   ['#mandats', 'Mandats', 'On your turn pick one Mandat. Each can be used once per round, and you get three passes. Every option shows its cost and why it is discounted.'],
   ['#bonuses', 'Bonuses & reminders', 'Active events, your faction powers (and whether you’ve used them this round), discounts you haven’t used yet, Emporium bonuses, storage warnings and upkeep due.'],
-  ['.tabs', 'More information', 'Your hand and army, the trade nodes, the Alam card market, the current event and the full log.'],
+  ['.map-tools', 'More information', 'These buttons on the map open your hand and army, the trade nodes, the Alam card market, the players, the current event and the full log. Press it again (or ×) to close.'],
   ['#hint', 'Your first move', 'A good opening: use Naung on a cheap Jajahan next to your home (outlined in green on the map), and Dagang to start trading. Tips appear here every turn. Turn tips off with “Tips” at the top.'],
 ];
 let coachSteps = [], coachI = 0;
@@ -698,7 +699,11 @@ $('#btn-tutorial-game').onclick = () => { tips = true; tutorialMode = true; show
 $('#btn-rules').onclick = $('#btn-rules2').onclick = () => openModal('How to play', RULES);
 $('#btn-new').onclick = () => openModal('Start a new game?', '<p>The current game will be lost.</p>', [{ label: 'Cancel' }, { label: 'New game', primary: true, onClick: () => location.reload() }]);
 $('#btn-help').onclick = () => { tips = true; render(); startCoach(INTRO_STEPS); };
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderTab(); });
+// Map buttons open the information drawer; pressing the open one again, the ×, or Escape closes it.
+function setDrawer(open) { drawerOpen = open; $('#drawer').classList.toggle('hidden', !open); renderTab(); }
+document.querySelectorAll('.map-tools button').forEach(b => b.onclick = () => { if (drawerOpen && tab === b.dataset.tab) return setDrawer(false); tab = b.dataset.tab; setDrawer(true); });
+$('#drawer-close').onclick = () => setDrawer(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawerOpen && $('#modal').classList.contains('hidden')) setDrawer(false); });
 $('#map').addEventListener('click', e => { const n = e.target.closest('.prov')?.dataset.n || e.target.closest('.rg')?.dataset.n; if (n) showInfo(n); });
 $('#map').addEventListener('pointerover', e => { const g2 = e.target.closest('.prov'); if (g2 && g2.parentNode && g2.parentNode.lastChild !== g2) g2.parentNode.appendChild(g2); });
 $('#map').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.prov')) { e.preventDefault(); showInfo(e.target.closest('.prov').dataset.n); } });

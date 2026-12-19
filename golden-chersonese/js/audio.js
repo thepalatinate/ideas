@@ -53,34 +53,34 @@ function pluck(freq, level = 0.1) { // kecapi-like: bright attack, quick fall
   const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + 1.8);
   o.connect(f); f.connect(g); out(g, 0.6, 0.5); o.start(t); o.stop(t + 1.9);
 }
-// Serunai: a nasal double-reed shawm. Sawtooth through two vocal-like formants, slow vibrato, a breath of noise,
-// gliding between notes. Plays one slow, ornamented phrase.
-const SERUNAI = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 587.33]; // D Eb F# G A Bb D' (a haunting, Middle-Eastern-tinged mode)
-function serunai(level = 0.05) {
+// Serunai, played low and slow: a reed tone (sawtooth softened by a triangle), gentle body resonances, a little breath,
+// slow late vibrato, gliding between notes. Phrases lean downward, like a lament.
+const SERUNAI = [146.83, 155.56, 174.61, 196.0, 220.0, 233.08, 261.63, 293.66]; // D Eb F G A Bb C D (Phrygian: dark, sorrowful)
+function serunai(level = 0.06) {
   const t0 = ctx.currentTime + 0.05;
-  const phrase = []; let i = Math.floor(rnd(2, 5)); const n = Math.floor(rnd(4, 7)); let t = t0;
-  for (let k = 0; k < n; k++) { const d = k === n - 1 ? rnd(2.4, 3.4) : rnd(0.55, 1.4); phrase.push([SERUNAI[i], t, d]); t += d; i = Math.max(0, Math.min(SERUNAI.length - 1, i + pick([-2, -1, -1, 1, 1, 2]))); }
-  const end = t + 0.6;
-  const o = ctx.createOscillator(); o.type = 'sawtooth';
-  const vib = ctx.createOscillator(); vib.frequency.value = 5.3; const vg = ctx.createGain(); vg.gain.value = 0; vib.connect(vg); vg.connect(o.frequency);
+  const phrase = []; let i = Math.floor(rnd(3, 7)); const n = Math.floor(rnd(4, 6)); let t = t0;
+  for (let k = 0; k < n; k++) { const last = k === n - 1; const d = last ? rnd(3.5, 5) : rnd(1.0, 2.2); phrase.push([SERUNAI[i], t, d]); t += d; i = Math.max(0, Math.min(SERUNAI.length - 1, i + pick([-2, -1, -1, -1, 1, 1]))); }
+  const end = t + 0.8;
+  const mk = type => { const o = ctx.createOscillator(); o.type = type; return o; };
+  const reed = mk('sawtooth'), body = mk('triangle');
+  const vib = ctx.createOscillator(); vib.frequency.value = 4.6; const vg = ctx.createGain(); vg.gain.value = 0; vib.connect(vg); vg.connect(reed.frequency); vg.connect(body.frequency);
+  for (const o of [reed, body]) o.frequency.setValueAtTime(phrase[0][0], t0 - 0.01);
   for (const [f, st, d] of phrase) {
-    o.frequency.setTargetAtTime(f, st, 0.04); // glide into each note
-    vg.gain.setValueAtTime(0, st); vg.gain.linearRampToValueAtTime(f * 0.012, st + Math.min(0.6, d * 0.7)); // vibrato blooms late
+    for (const o of [reed, body]) o.frequency.setTargetAtTime(f, st, 0.09); // slow slide into each note
+    vg.gain.setValueAtTime(0, st); vg.gain.linearRampToValueAtTime(f * 0.008, st + Math.min(1.0, d * 0.6));
   }
-  o.frequency.setValueAtTime(phrase[0][0], t0 - 0.01);
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260;
-  const f1 = ctx.createBiquadFilter(); f1.type = 'peaking'; f1.frequency.value = 1150; f1.Q.value = 2.2; f1.gain.value = 10;
-  const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 2700; f2.Q.value = 3; f2.gain.value = 7;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200;
-  const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(level, t0 + 0.35);
-  for (const [, st, d] of phrase) { g.gain.setTargetAtTime(level * rnd(0.75, 1), st, 0.08); g.gain.setTargetAtTime(level * 0.82, st + d * 0.6, 0.2); }
-  g.gain.setTargetAtTime(0, end - 0.9, 0.3);
-  // breath
+  const rg = ctx.createGain(); rg.gain.value = 0.55; const bg = ctx.createGain(); bg.gain.value = 0.9;
+  const f1 = ctx.createBiquadFilter(); f1.type = 'peaking'; f1.frequency.value = 650; f1.Q.value = 1.1; f1.gain.value = 5;
+  const f2 = ctx.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 1500; f2.Q.value = 1.5; f2.gain.value = 2;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.5;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(level, t0 + 0.8);
+  for (const [, st, d] of phrase) { g.gain.setTargetAtTime(level * rnd(0.8, 1), st, 0.2); g.gain.setTargetAtTime(level * 0.7, st + d * 0.65, 0.4); }
+  g.gain.setTargetAtTime(0, end - 1.6, 0.5);
   const len = ctx.sampleRate * 2; const nb = ctx.createBuffer(1, len, ctx.sampleRate); const nd = nb.getChannelData(0); for (let k = 0; k < len; k++) nd[k] = Math.random() * 2 - 1;
-  const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true; const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 1800; nf.Q.value = 1.2; const ngain = ctx.createGain(); ngain.gain.value = 0.06;
+  const ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true; const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 900; nf.Q.value = 0.8; const ngain = ctx.createGain(); ngain.gain.value = 0.04;
   ns.connect(nf); nf.connect(ngain); ngain.connect(g);
-  o.connect(hp); hp.connect(f1); f1.connect(f2); f2.connect(lp); lp.connect(g); out(g, 0.45, 0.75);
-  o.start(t0); vib.start(t0); ns.start(t0); o.stop(end + 0.2); vib.stop(end + 0.2); ns.stop(end + 0.2);
+  reed.connect(rg); body.connect(bg); rg.connect(f1); bg.connect(f1); f1.connect(f2); f2.connect(lp); lp.connect(g); out(g, 0.4, 0.85);
+  for (const o of [reed, body, vib, ns]) { o.start(t0); o.stop(end + 0.3); }
 }
 function drum(level = 0.5, pitch = 90) { // gendang
   const t = ctx.currentTime; const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(pitch * 1.8, t); o.frequency.exponentialRampToValueAtTime(pitch, t + 0.12);
@@ -100,7 +100,7 @@ function start(m) {
     drone([73.42, 110.0], 0.05, 520);
     wind(0.03);
     // no drums or gong: a slow drone, sea wind, a lone serunai and a few soft bonang notes
-    every(15000, () => serunai(0.05), 3000);
+    every(20000, () => serunai(0.06), 4000);
     every(3400, () => { if (Math.random() < 0.25) bonang(pick(SCALE.slice(2, 8)), 0.05, 3); }, 900);
   } else {
     drone([73.42, 110.0, 146.83], 0.032, 380);

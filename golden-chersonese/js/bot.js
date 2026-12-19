@@ -33,8 +33,9 @@ export function profile(g, p) {
   return { stance, diff, w: W[stance], d: D[diff] };
 }
 
-const rv = g => 0.30 * Math.max(0.15, (13 - g.round) / 12);
-const resv = g => 0.50 * Math.max(0.15, (13 - g.round) / 12);
+// floors match the end-of-game treasury: 20 Ringgit or 4 goods = 1 Daulat
+const rv = g => Math.max(0.05, 0.30 * Math.max(0.15, (13 - g.round) / 12));
+const resv = g => Math.max(0.25, 0.50 * Math.max(0.15, (13 - g.round) / 12));
 const left = g => 12 - g.round;
 const leader = g => g.players.reduce((a, b) => (b.daulat > a.daulat ? b : a));
 

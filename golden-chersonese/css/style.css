@@ -65,8 +65,16 @@ select, input[type=text] { font: 13px var(--sans); padding: 6px 8px; border: 1px
 .tracker li.now { background: var(--gold); color: var(--ink); font-weight: 700; }
 .tracker li.round { background: transparent; color: #E9D7A6; font-weight: 700; }
 
-.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; padding: 12px; }
-@media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-areas: "map side" "info info"; gap: 12px; padding: 12px; align-items: start; }
+.layout > .map-wrap { grid-area: map; } .layout > .side { grid-area: side; } .layout > .info-col { grid-area: info; }
+/* wide screens: hand, trade nodes and Alam sit to the left of the map */
+@media (min-width: 1280px) {
+  .layout { grid-template-columns: minmax(340px, 30%) minmax(0, 1fr) 360px; grid-template-areas: "info map side"; }
+  .info-col { position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; }
+  .info-col .tabpanel { flex: 1; overflow: auto; margin: 0; }
+  .info-col .tabs { padding: 0; }
+}
+@media (max-width: 980px) { .layout { grid-template-columns: 1fr; grid-template-areas: "map" "side" "info"; } }
 .map-wrap { position: relative; }
 .map { background: #CFDCE0; border: 2px solid var(--build); border-radius: 10px; overflow: hidden; }
 .map svg { display: block; width: 100%; height: auto; max-height: calc(100vh - 140px); }
@@ -100,10 +108,10 @@ select, input[type=text] { font: 13px var(--sans); padding: 6px 8px; border: 1px
 .bonuses li.Storage, .bonuses li.Upkeep { border-color: var(--bad); }
 .bonuses li.Event { border-color: var(--event); }
 
-.tabs { display: flex; gap: 4px; padding: 0 12px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 4px; padding: 0; flex-wrap: wrap; }
 .tabs button { border-radius: 8px 8px 0 0; border-bottom: none; background: #EADFC5; }
 .tabs button.active { background: var(--parch2); }
-.tabpanel { margin: 0 12px 24px; background: var(--parch2); border: 1px solid var(--line); border-radius: 0 10px 10px 10px; padding: 14px; min-height: 180px; overflow-x: auto; }
+.tabpanel { margin: 0; background: var(--parch2); border: 1px solid var(--line); border-radius: 0 10px 10px 10px; padding: 14px; min-height: 180px; overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
@@ -238,3 +246,5 @@ th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: v
 @media (prefers-reduced-motion: reduce) { .battle, .b-arrow, .b-ring, .b-script p, .bd.roll { animation: none !important; } }
 .b-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .b-foot .b-actions { margin-top: 0; }
+.modal-card.wide { width: min(1400px, 100%); }
+.trade-big svg { display: block; width: 100%; height: auto; }

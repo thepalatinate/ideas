@@ -72,7 +72,7 @@ function startGame(seats, seed) {
   g = new Game({ seats, seed });
   const orig = g.tadbirPhase.bind(g);
   g.tadbirPhase = () => { tadbirReport = g.players.map(p => ({ inc: g.income(p), up: g.upkeep(p) })); orig(); };
-  lastHuman = null; revealed = null; sel = null; tab = 'players';
+  lastHuman = null; revealed = null; sel = null; tab = 'hand';
   stopIntro($('#intro')); sound.setMode('play'); $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden');
   buildMap(); render();
   if (tips) startCoach(INTRO_STEPS);
@@ -339,11 +339,11 @@ function renderTab() {
         <td class="small">${Object.entries(p.trade).map(([n, t]) => `${n} ${ROMAN[t - 1]}`).join(', ') || '—'}</td><td>${p.hand.length}</td></tr>`).join('') + '</tbody></table>';
   } else if (tab === 'hand') {
     if (!v) h = '<p class="muted">No human player.</p>';
-    else h = `<h3>${esc(v.name)}’s army</h3><div class="cards">${v.laskar.map(laskarHTML).join('') || '<p class="muted">No Laskar yet. The first 3 have no upkeep; each extra costs 1 Ringgit per Tadbir.</p>'}</div>
+    else h = `<h3>${v.name === 'You' ? 'Your' : esc(v.name) + '’s'} army</h3><div class="cards">${v.laskar.map(laskarHTML).join('') || '<p class="muted">No Laskar yet. The first 3 have no upkeep; each extra costs 1 Ringgit per Tadbir.</p>'}</div>
       <h3 style="margin-top:14px">Hand</h3><div class="cards">${v.hand.map(c => cardHTML(c)).join('') || '<p class="muted">Empty. Use Rencana to draw.</p>'}</div>
       ${v.uniques.length ? `<h3 style="margin-top:14px">Unique Buildings</h3><p>${v.uniques.map(esc).join(', ')}</p>` : ''}`;
   } else if (tab === 'trade') {
-    h = `<h3>Trade map</h3><div class="trade-scroll">${tradeMapSVG()}</div><p class="small muted" style="margin:6px 0 14px">Each node shows its three Tiers with 2 places each; a coloured place is held by that faction, and its dot is the good it receives each Tadbir. Each card is tied to its historical port; dashed lines are the sea lanes from the Straits. Gold numbers are the Daulat for reaching Tier II and III. Your nodes and their lanes are drawn in your colour; faded ones haven't opened yet. Hover a place for details.</p><h3>Node details</h3>` + `<table><thead><tr><th>Node</th><th>Opens</th><th>Buys</th><th>Gives</th><th>Tier I</th><th>Tier II</th><th>Tier III</th><th>Emporium bonus</th></tr></thead><tbody>` +
+    h = `<h3 style="display:flex;justify-content:space-between;align-items:center">Trade map <button class="small" id="btn-trade-big">Enlarge</button></h3><div class="trade-scroll">${tradeMapSVG()}</div><p class="small muted" style="margin:6px 0 14px">Each node shows its three Tiers with 2 places each; a coloured place is held by that faction, and its dot is the good it receives each Tadbir. Each card is tied to its historical port; dashed lines are the sea lanes from the Straits. Gold numbers are the Daulat for reaching Tier II and III. Your nodes and their lanes are drawn in your colour; faded ones haven't opened yet. Hover a place for details.</p><h3>Node details</h3>` + `<table><thead><tr><th>Node</th><th>Opens</th><th>Buys</th><th>Gives</th><th>Tier I</th><th>Tier II</th><th>Tier III</th><th>Emporium bonus</th></tr></thead><tbody>` +
       Object.entries(NODES).map(([n, d]) => `<tr><td><strong>${n}</strong></td><td>${d.open > 1 ? 'Round ' + d.open : 'Start'}</td><td class="small">${d.buys.map(x => GOOD_NAME[x]).join(', ')}</td><td class="small">${nodeGives(n).map(x => GOOD_NAME[x]).join(', ')} (choose 1)</td>` +
         [1, 2, 3].map(t => `<td>${g.nodes[n][t].map(i => `<span class="chip"><i style="background:${FACTIONS[g.players[i].faction].color}"></i>${g.players[i].faction}</span>`).join(' ') || '<span class="muted">—</span>'}</td>`).join('') +
         `<td class="small">+${d.d3} Daulat. ${esc(d.ab)}</td></tr>`).join('') + '</tbody></table>' +
@@ -357,6 +357,7 @@ function renderTab() {
     const z = g.zaman(); if (g.demand[z]) h += `<p><strong>Market demand this Zaman:</strong> ${g.demand[z].map(k => GOOD_NAME[k]).join(' and ')}. At the end of Round ${z * 4}, every 3 of these goods you hold are delivered for 1 Daulat; whoever delivers the most gains +2.</p>`;
   } else if (tab === 'log') h = `<div class="log">${g.log.map(l => `<div class="${l.cls}"><span class="muted small">R${l.round}</span> ${esc(l.text)}</div>`).join('')}</div>`;
   $('#tabpanel').innerHTML = h;
+  $('#btn-trade-big')?.addEventListener('click', () => { openModal('Trade map', `<div class="trade-big">${tradeMapSVG()}</div>`); document.querySelector('.modal-card').classList.add('wide'); });
 }
 
 
@@ -409,7 +410,7 @@ function openModal(title, body, actions = [{ label: 'Close' }]) {
   $('#modal').classList.remove('hidden');
   setTimeout(() => ($('#modal-body').querySelector('button,input,select') || box.querySelector('button.primary') || box.querySelector('button'))?.focus(), 30);
 }
-function closeModal() { $('#modal').classList.add('hidden'); }
+function closeModal() { document.querySelector('.modal-card')?.classList.remove('wide'); $('#modal').classList.add('hidden'); }
 function alertModal(t, b) { openModal(t, `<p>${b}</p>`); }
 function optRow({ title, sub, cost, ok, why, btn = 'Choose', data = '', control = '' }) {
   return `<div class="opt ${ok ? '' : 'off'}"><div><div class="t">${title}</div>${sub ? `<div class="breakdown">${sub}</div>` : ''}${!ok && why ? `<div class="why">${esc(why)}</div>` : ''}${control}</div>
@@ -637,7 +638,7 @@ function showRoundEnd() {
 }
 function showGameOver() {
   render();
-  const cats = ['Naung', 'War', 'Building', 'Unique Building', 'Unique Laskar', 'Taraf', 'Trade', 'Market demand', 'Node majority', 'Emporium', 'Endgame', 'Event', 'Starting seat', 'Lost battle', 'Dahagi loss'];
+  const cats = ['Naung', 'War', 'Building', 'Unique Building', 'Unique Laskar', 'Taraf', 'Trade', 'Market demand', 'Node majority', 'Emporium', 'Endgame', 'Treasury', 'Event', 'Starting seat', 'Lost battle', 'Dahagi loss'];
   const ps = [...g.players].sort((a, b) => b.daulat - a.daulat);
   const body = `<p class="result win">${g.winner.map(i => esc(g.players[i].name)).join(' & ')} win${g.winner.length > 1 ? '' : 's'}!</p>
     <table><thead><tr><th>Source</th>${ps.map(p => `<th>${esc(p.faction)}</th>`).join('')}</tr></thead><tbody>
@@ -660,7 +661,7 @@ const RULES = `<div class="rules">
 <h3>Trade</h3><p>Dagang places or upgrades a Trade Presence in a node. Tier I costs nothing extra but gives nothing; Tier II gives +1 Daulat plus income and a good of your choice; Tier III (Emporium) gives more Daulat and a special bonus. An <strong>Entrepot</strong> (your Entry Port plus 1 other Jajahan; the Feringgi need 1 Jajahan) lets you Barter goods for Ringgit.</p>
 <h3>Garrisons and the war party</h3><p>When you field a Laskar, station it as a <strong>garrison</strong> in one of your Jajahan (at most 2 each) or keep it in your <strong>war party</strong>. Only the war party attacks. A garrison defends only its own Jajahan. If an ungarrisoned Jajahan or Tier I Trade Presence is attacked, you may send ready war-party Laskar (up to the Max) to defend it; they are spent for the round. Once per round, on your turn, you may redeploy for free. A garrison is lost with its Jajahan.</p>
 <h3>Battle</h3><p>Up to 4 rounds. Each round both sides roll: every die showing 5 or 6 is a hit, and both sides strike at once. The attacker’s hits break walls first, then take Morale from the defending Laskar (front unit first); the defender’s hits take Morale from the attackers. A Laskar at 0 Morale is discarded. The attacker wins only by breaking every wall and every defender. After Round 4 the attacker may pay to fight on: Round 5 costs 2 Ringgit, Round 6 costs 2 Ringgit and 1 card from hand. If the attacker breaks every wall but not the defenders, it is an honourable repulse: no Daulat lost. Broken walls stay down until the next Tadbir, but the defender may repair them at once for 1 Ringgit each. Modifiers are capped at ±2 dice, and no side rolls more than 8.</p>
-<h3>Scoring Daulat</h3><p>Naung +1 · building +2 · Wonder +4 (later Unique Buildings +3) · own Unique Laskar +1 · Taraf +1 · Trade Tier II +1, Emporium +2/+3 · win a war +2 (lose −1) · market demand · node majority · some Jajahan give endgame points.</p>
+<h3>Scoring Daulat</h3><p>Naung +1 · building +2 · Wonder +4 (later Unique Buildings +3) · own Unique Laskar +1 · Taraf +1 · Trade Tier II +1, Emporium +2/+3 · win a war +2 (lose −1) · market demand · node majority · some Jajahan give endgame points · at the end, every 4 goods left = 1 Daulat, and 20 / 40 / 60 Ringgit left = 1 / 2 / 3 Daulat.</p>
 <p class="muted small">This digital edition simplifies a few rules: unique card abilities are mostly converted to stat bonuses, upkeep is paid automatically, and battles have no extension or retreat.</p></div>`;
 const INTRO_STEPS = [
   ['#map', 'The map', 'This is the Golden Chersonese: the Malay Peninsula and Sumatra. Squares are the factions’ homes, circles are Jajahan (territories). Click any of them for details. The coloured dot shows its trade good.'],

@@ -47,6 +47,17 @@
     </div>
   </header>
   <main class="layout">
+    <div class="info-col">
+      <nav class="tabs" role="tablist">
+        <button role="tab" data-tab="hand" class="active">Hand &amp; army</button>
+        <button role="tab" data-tab="trade">Trade nodes</button>
+        <button role="tab" data-tab="alam">Alam</button>
+        <button role="tab" data-tab="players">Players</button>
+        <button role="tab" data-tab="event">Event</button>
+        <button role="tab" data-tab="log">Log</button>
+      </nav>
+      <section id="tabpanel" class="tabpanel"></section>
+    </div>
     <div class="map-wrap">
       <div id="map" class="map" aria-label="Map of the Golden Chersonese"></div>
       <div id="map-info" class="map-info hidden"></div>
@@ -65,15 +76,7 @@
       </div>
     </aside>
   </main>
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="players" class="active">Players</button>
-    <button role="tab" data-tab="hand">Hand &amp; army</button>
-    <button role="tab" data-tab="trade">Trade nodes</button>
-    <button role="tab" data-tab="alam">Alam</button>
-    <button role="tab" data-tab="event">Event</button>
-    <button role="tab" data-tab="log">Log</button>
-  </nav>
-  <section id="tabpanel" class="tabpanel"></section>
+
 </section>
 
 <!-- Modal -->

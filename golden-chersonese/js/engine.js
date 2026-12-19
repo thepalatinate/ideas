@@ -377,6 +377,11 @@ export class Game {
   }
   endGame() {
     for (const p of this.players) for (const j of this.controlled(p)) if (JAJAHAN[j].end) this.gain(p, JAJAHAN[j].end, 'Endgame');
+    // the treasury: every 4 goods left is 1 Daulat; 20 / 40 / 60 Ringgit left is 1 / 2 / 3 Daulat
+    for (const p of this.players) {
+      const fromGoods = Math.floor(this.goodsTotal(p) / 4), fromRing = Math.min(3, Math.floor(p.ring / 20));
+      if (fromGoods + fromRing) { this.gain(p, fromGoods + fromRing, 'Treasury'); this.say(`${p.name}'s treasury: +${fromGoods + fromRing} Daulat (${this.goodsTotal(p)} goods, ${p.ring} Ringgit).`); }
+    }
     const best = Math.max(...this.players.map(p => p.daulat));
     let w = this.players.filter(p => p.daulat === best);
     if (w.length > 1) { const m = Math.max(...w.map(p => this.controlled(p).length)); w = w.filter(p => this.controlled(p).length === m); }

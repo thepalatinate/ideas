@@ -109,8 +109,12 @@ function roundLine(b, i) {
 function ending(b, A, att) {
   const r = b.res, name = b.kind === 'cw' ? `the post at ${esc(b.node)}` : esc(b.j);
   if (r.win) return `<strong>${name[0].toUpperCase() + name.slice(1)} falls.</strong> ${esc(att.name)} raise${att.name === 'You' ? '' : 's'} the ${A} banner (+2 Daulat; defender −1).`;
-  const out = r.A.length ? `${r.rounds.length} rounds pass and ${name} still stands.` : 'The attackers are broken.';
-  return `<strong>${out}</strong> ${esc(att.name)} withdraw${att.name === 'You' ? '' : 's'} (−1 Daulat).`;
+  const alive = r.rounds.length ? r.rounds[r.rounds.length - 1].aU.length : r.start.a.length;
+  const out = alive ? `${r.rounds.length} rounds pass and ${name} still stands.` : 'The attackers are broken.';
+  const you = att.name === 'You';
+  if (b.repulse) return `<strong>The walls are down, but the defenders hold ${name}.</strong> An honourable repulse: ${esc(att.name)} lose${you ? '' : 's'} no Daulat. The breach stays open until the next Tadbir unless it is repaired.`;
+  const br = b.broke ? ` ${b.broke} broken wall${b.broke === 1 ? '' : 's'} stay down until the next Tadbir unless repaired.` : '';
+  return `<strong>${out}</strong> ${esc(att.name)} withdraw${you ? '' : 's'} (−1 Daulat).${br}`;
 }
 
 // ---------- the scene ----------

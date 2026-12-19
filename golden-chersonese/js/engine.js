@@ -34,7 +34,7 @@ export class Game {
     this.log = []; this.round = 0; this.phase = 'setup'; this.pass = 0; this.cursor = 0;
     this.first = 0; this.lasting = []; this.demand = {}; this.decisions = []; this.pending = null;
     this.flags = {}; this.lastBattle = null; this.winner = null;
-    this.opts = { hits: true, posts: true, ...(config.opts || {}) }; this.stats = { tw: 0, conquests: 0, razed: 0, captured: 0 }; this.truce = {};
+    this.opts = { hits: true, posts: true, ...(config.opts || {}) }; this.stats = { tw: 0, conquests: 0, razed: 0, captured: 0 }; this.truce = {}; this.breach = {};
     this.makeDeck();
     for (const p of this.players) for (let k = 0; k < 6; k++) this.drawTo(p);
     this.alam = []; for (let k = 0; k < 3; k++) { const c = this.draw(); if (c) this.alam.push(c); }
@@ -243,6 +243,8 @@ export class Game {
     } else if (d.type === 'perak') {
       if (choice === 'pay' && p.ring >= 2) { p.ring -= 2; this.gain(p, 1, 'Event'); this.say(`${p.name} backs a claimant: pays 2 Ringgit, gains 1 Daulat.`); }
       else this.addToken(p, 'Perak');
+    } else if (d.type === 'repair') {
+      this.repairWalls(p, d.j, +choice || 0);
     } else if (d.type === 'answer') {
       const w = this.warPending; this.warPending = null;
       if (w) { const r = this.fight(this.players[w.att], w.target, w.party, choice === 'yes'); if (!this.decisions.length && this.phase === 'event') this.tadbirPhase(); return r; }
@@ -257,6 +259,7 @@ export class Game {
     const p = this.players[d.player];
     if (d.type === 'johorLama') return p.laskar.length > 1 ? 'laskar' : 'daulat';
     if (d.type === 'perak') return p.ring >= 4 ? 'pay' : 'token';
+    if (d.type === 'repair') return String(this.botRepair(p, d.j));
     if (d.type === 'answer') { const w = this.warPending; return w && this.wouldAnswer(this.players[w.att], w.target, w.party) ? 'yes' : 'no'; }
     if (d.type === 'pangkor') return this.controlled(p).filter(j => JAJAHAN[j].r === 'P').length >= 2 ? 'accept' : 'refuse';
   }
@@ -307,7 +310,7 @@ export class Game {
     delete this.owner[j]; delete this.dahagi[j]; delete this.naung[j];
   }
   tadbirPhase() {
-    this.phase = 'tadbir';
+    this.phase = 'tadbir'; this.breach = {};
     for (const p of this.players) {
       const inc = this.income(p);
       p.ring += inc.ring; for (const g of GOODS) p.goods[g] += inc.goods[g];
@@ -601,6 +604,7 @@ export class Game {
       if (this.taraf[j] === 'Istana Hinggap' && j in this.dahagi) modsD.push(['Istana Hinggap', 1]);
       if (j === 'Pattani') walls++;
       if (j === 'Pidie' && defenders.some(l => l.type === 'Infantry')) walls++;
+      const br = (this.breach || {})[j] || 0; if (br) walls = Math.max(0, walls - br);
       if (['Gayo', 'Jambi', 'Bengkulu', 'Thrang-Setul'].includes(j)) pre = 1;
       if (j === 'Aru' && r.nonadj) modsD.push(['Aru ability', 1]);
       if (owner.faction === 'Siak' && !owner.used.Pertahanan && this.neighbours(j).some(n => owner.jaj.includes(n))) modsD.push(['Pertahanan Bersekutu', 1, 'Pertahanan']);
@@ -627,7 +631,7 @@ export class Game {
     if (r.nonadj && !party.some(l => l.naval)) {
       const nav = p.laskar.find(l => l.naval && l.ready && l.cur > 0 && !l.post); if (nav) { party = party.slice(0, max - 1).concat([nav]); }
     }
-    return { cw, j, node: target.node, owner, party, defenders, answered, walls, ddef, modsA, modsD, pre, nonadj: r.nonadj, max };
+    return { cw, j, node: target.node, owner, party, defenders, answered, breached: !cw && ((this.breach || {})[j] || 0), walls, ddef, modsA, modsD, pre, nonadj: r.nonadj, max };
   }
   rollBattle(st, sim = false, attacker = null, maxR) {
     if (this.opts.hits) return this.rollHits(st, sim, attacker, maxR);
@@ -894,6 +898,15 @@ export class Game {
     return this.finishFight(ctx);
   }
   // State after k rounds of a hit-counting battle.
+  repairWalls(o, j, n) {
+    n = Math.min(n, o.ring, this.breach[j] || 0); if (n <= 0) return;
+    o.ring -= n; this.breach[j] -= n; if (!this.breach[j]) delete this.breach[j];
+    this.say(`${o.name} repairs ${n} wall${n === 1 ? '' : 's'} of ${j} for ${n} Ringgit.`);
+  }
+  botRepair(o, j) {
+    const threat = this.players.some(q => q !== o && this.reach(q, j, true).ok && q.laskar.some(l => !l.post && l.ready && l.cur > 0));
+    return threat ? Math.max(0, Math.min(this.breach[j] || 0, o.ring - 2)) : 0;
+  }
   stageAt(res, k) {
     const R = k ? res.rounds[k - 1] : { aU: res.start.a, dU: res.start.d, walls: res.start.walls };
     const win = R.aU.length > 0 && R.dU.length === 0 && (this.opts.wallsFirst ? true : R.walls <= 0);
@@ -926,13 +939,14 @@ export class Game {
     const st = c.st, res = this.opts.hits ? { ...c.res, rounds: c.res.rounds.slice(0, c.k), win: this.stageAt(c.res, c.k).win } : c.res;
     const nx = c.k + 1, cost = this.extCost(nx);
     return { attacker: c.p.idx, defender: st.owner.idx, target: st.cw ? `${st.owner.name}'s Tier I in ${st.node}` : st.j, kind: c.target.kind, j: st.j, node: st.node, odds: c.odds, res, awaitExtend: waiting,
-      ext: waiting ? { next: nx, ring: cost.ring, cards: cost.cards, hand: c.p.hand.map(x => ({ uid: x.uid, name: x.name })) } : null, extended: c.k > c.base ? c.k - c.base : 0,
+      ext: waiting ? { next: nx, ring: cost.ring, cards: cost.cards, hand: c.p.hand.map(x => ({ uid: x.uid, name: x.name })) } : null, extended: c.k > c.base ? c.k - c.base : 0, broke: c.broke || 0, repulse: !!(c.broke && c.wallsAfter <= 0),
       st: { nonadj: st.nonadj, answered: st.answered, garrisoned: !st.cw && !st.answered && st.defenders.length > 0, walls: st.walls, ddef: st.ddef, modsA: st.modsA, modsD: st.modsD, pre: st.pre, party: st.party.map(l => l.name), defenders: st.defenders.map(l => l.name) } };
   }
   finishFight(c) {
     const { p, st, target } = c; let res = c.res;
     if (this.opts.hits) {
       const sg = this.stageAt(res, c.k); res = { ...res, rounds: res.rounds.slice(0, c.k), win: sg.win };
+      c.wallsAfter = sg.R.walls; c.broke = Math.max(0, st.walls - sg.R.walls);
       const left = new Map([...sg.R.aU, ...sg.R.dU].map(u => [u.u, u.c]));
       for (const l of [...st.party, ...st.defenders]) l.cur = left.get(l.uid) || 0;
     } else {
@@ -960,7 +974,17 @@ export class Game {
         if (st.nonadj && this.event !== 7) this.dahagi[st.j] = 2;
       }
       this.say(`${p.name} wins the battle for ${name}! (+2 Daulat)`, 'good');
-    } else { this.gain(p, -1, 'Lost battle'); this.say(`${p.name}'s attack on ${name} fails (−1 Daulat).`, 'bad'); }
+    } else if (c.broke && c.wallsAfter <= 0) this.say(`${p.name} breaks every wall of ${name} but is driven back: an honourable repulse, no Daulat lost.`, 'muted');
+    else { this.gain(p, -1, 'Lost battle'); this.say(`${p.name}'s attack on ${name} fails (−1 Daulat).`, 'bad'); }
+    // B: the walls stay broken until the next Tadbir; the defender may repair them at once for 1 Ringgit each
+    if (!st.cw && c.broke) {
+      this.breach[st.j] = (this.breach[st.j] || 0) + c.broke;
+      if (!res.win && this.opts.repair !== false) {
+        const o = st.owner, n = this.breach[st.j];
+        if (o.bot || this.sim) this.repairWalls(o, st.j, this.botRepair(o, st.j));
+        else if (o.ring > 0) this.decisions.push({ player: o.idx, type: 'repair', j: st.j, text: `${p.name} broke ${n} wall${n === 1 ? '' : 's'} of ${st.j}. Repair them now for 1 Ringgit each? Unrepaired walls stay down until the next Tadbir. You have ${o.ring} Ringgit.`, options: Array.from({ length: Math.min(n, o.ring) + 1 }, (_, k) => [String(Math.min(n, o.ring) - k), Math.min(n, o.ring) - k ? `Repair ${Math.min(n, o.ring) - k} (${Math.min(n, o.ring) - k} Ringgit)` : 'Leave them']) });
+      }
+    }
     this.lastBattle = { ...this.battleView(c, false), res }; return { ok: true, battle: this.lastBattle };
   }
   do_orangLaut(p, a) {

@@ -27,12 +27,12 @@ export const FACTIONS = {
     once1: 'Pedagang Utara: your first Dagang each round costs 1 fewer good.',
     once2: 'Benteng Utara: +1 Defence Die defending a Jajahan adjacent to Kedah.',
   },
-  VOC: {
-    name: 'VOC', home: 'MELAKA', homeName: 'Melaka', region: 'P', color: '#B4520F', fg: '#FFF8EA',
+  Feringgi: {
+    name: 'Feringgi', home: 'MELAKA', homeName: 'Melaka', region: 'P', color: '#B4520F', fg: '#FFF8EA',
     goods: ['Kain', 'Lada'], income: 4, entry: 'MELAKA',
     passive: 'Pelabuhan Melaka: Melaka becomes your active Entrepot once you control 1 Jajahan.',
     once1: 'Kuasa Meriam: in a battle you attack, reroll your lowest Attack Die once (once per round).',
-    once2: 'Kontrak Syarikat: after winning a Commercial War, gain 1 Ringgit.',
+    once2: 'Kontrak Dagang: after winning a Commercial War, gain 1 Ringgit.',
   },
   Johore: {
     name: 'Johore', home: 'KOTA TINGGI', homeName: 'Kota Tinggi', region: 'P', color: '#1F3A6B', fg: '#F4ECDB',
@@ -49,14 +49,14 @@ export const FACTIONS = {
     once2: 'Kempen Selatan: +1 Attack Die in a Territorial War (once per round).',
   },
 };
-export const FACTION_ORDER = ['Acheh', 'Siak', 'Kedah', 'VOC', 'Johore', 'Ligor'];
-export const PENINSULA_FACTIONS = ['Kedah', 'VOC', 'Johore', 'Ligor'];
+export const FACTION_ORDER = ['Acheh', 'Siak', 'Kedah', 'Feringgi', 'Johore', 'Ligor'];
+export const PENINSULA_FACTIONS = ['Kedah', 'Feringgi', 'Johore', 'Ligor'];
 
 // Home space positions on the map (px on a 1450 x 1515 map)
 export const HOMES = {
   LIGOR: { x: 618, y: 118, faction: 'Ligor' },
   KEDAH: { x: 690, y: 335, faction: 'Kedah' },
-  MELAKA: { x: 900, y: 725, faction: 'VOC' },
+  MELAKA: { x: 900, y: 725, faction: 'Feringgi' },
   'KOTA TINGGI': { x: 1112, y: 772, faction: 'Johore' },
   SIAK: { x: 800, y: 880, faction: 'Siak' },
   ACHEH: { x: 95, y: 430, faction: 'Acheh' },
@@ -140,7 +140,7 @@ export const UNIQUE_LASKAR = {
   Acheh:  [['Laskar Rencong','Infantry',4,4,2,1,false,'+1 Attack Die against a Jajahan adjacent to one you control.'],['Lancang','Artillery',4,4,2,1,true,'+1 Defence Die against a non-adjacent attack. Reaches non-adjacent Jajahan.'],['Bedil Tombak','Artillery',4,4,1,1,false,'Once per battle, roll 1 die: on 5+, −1 Morale to an enemy Infantry.']],
   Siak:   [['Minangkabau Musketeers','Infantry',4,4,2,1,false,'Once per battle, ignore 1 Morale loss.'],['Bedil Panjang','Artillery',4,4,1,1,false,'Once per battle, roll 1 die: on 5+, −1 Morale to an enemy Cavalry.'],['Kuda Tombak','Cavalry',4,4,2,1,false,'+1 Attack Die against a Jajahan adjacent to one you control.']],
   Kedah:  [['Penembak Bedil','Infantry',4,4,1,2,false,'Once per battle, roll 1 die: on 5+, −1 Morale to an attacking Laskar.'],['Langkasuka Cavalry','Cavalry',4,4,2,1,false,'Retreats at no cost.'],['Laskar Istana Diraja','Infantry',4,4,1,2,false,'When defeated, +1 walls.']],
-  VOC:    [['Company Musketeers','Infantry',4,4,2,1,false,'Once per battle, reroll 1 Attack or Defence Die.'],['Oost-Indievaarder','Artillery',5,4,2,1,true,'+1 Attack Die in Round 1 attacking a non-adjacent Jajahan. Reaches non-adjacent Jajahan.'],['Demi-Kolverijn','Artillery',4,4,1,1,false,'Once per battle, roll 1 die: on 5+, −1 Morale to an enemy Infantry.']],
+  Feringgi:    [['Company Musketeers','Infantry',4,4,2,1,false,'Once per battle, reroll 1 Attack or Defence Die.'],['Oost-Indievaarder','Artillery',5,4,2,1,true,'+1 Attack Die in Round 1 attacking a non-adjacent Jajahan. Reaches non-adjacent Jajahan.'],['Demi-Kolverijn','Artillery',4,4,1,1,false,'Once per battle, roll 1 die: on 5+, −1 Morale to an enemy Infantry.']],
   Johore: [['Pawiro Bugis','Infantry',4,4,2,1,false,'+1 Attack Die against a Jajahan reached through Orang Laut or Kapal Perang.'],['Armada Orang Laut','Infantry',4,4,2,1,true,'Retreats at no cost; reaches non-adjacent Jajahan.'],['Serampang','Artillery',4,4,2,1,false,'Once per battle, roll 1 die: on 5+, −1 Morale to an enemy Infantry.']],
   Ligor:  [['Gajah Perang Ligor','Cavalry',4,4,2,1,false,'The opponent rolls 1 fewer Attack Die in Round 1 (minimum 1).'],['Phrai','Infantry',4,4,2,1,false,'Once per battle, reroll 1 Attack or Defence Die.'],['Thon Ligor','Infantry',4,4,2,1,false,'Attacking a non-adjacent Jajahan: once per battle, roll 1 die; on 5+, −1 enemy Morale.']],
 };
@@ -160,7 +160,7 @@ export const UNIQUE_EQUIP = {
   Acheh:  [['Rencong Raja',1,0,0],['Hikayat Iskandar Zulkarnain',0,0,1],['Ottoman-Gujerat Metallurgy',0,0,1]],
   Siak:   [['Sumpah Orang Laut',1,0,0],['Minangkabau Muskets',1,0,0],['The Lost Crown',0,1,0]],
   Kedah:  [['Nobat Diraja',0,0,1],['Merong Mahawangsa',1,0,0],['Keluli Kedah',1,0,0]],
-  VOC:    [['Line Discipline',0,1,0],['Company Muskets',1,0,0],['Naval Bombardment',1,0,0]],
+  Feringgi:    [['Line Discipline',0,1,0],['Company Muskets',1,0,0],['Naval Bombardment',1,0,0]],
   Johore: [['Badik',1,0,0],['Malaccan Regalia',0,0,1],['The Vikings of Nusantara',1,0,0]],
   Ligor:  [['Si Phra Rai Armor',0,1,0],['Burapha River Charts',0,0,1],['Mandala War Drums',0,0,1]],
 };
@@ -179,7 +179,7 @@ export const UNIQUE_BUILD = {
   Acheh: [['Inong Balee','+1 Defence Die defending (passive).'],['Koetaradja','Rencana draws 1 more card.']],
   Siak: [['Buantan','Royal seat on the Siak River.'],['Benteng Siak','+1 Defence Die defending.']],
   Kedah: [['Kota Kuala Muda','+1 Defence Die defending.'],['Balai Nobat','Your first Naung each round costs 1 fewer Ringgit.']],
-  VOC: [['Stadhuys','+1 Ringgit each Tadbir.'],['Middelburg','+1 Defence Die defending.']],
+  Feringgi: [['Stadhuys','+1 Ringgit each Tadbir.'],['Middelburg','+1 Defence Die defending.']],
   Johore: [['Kota Seluyut','Your first Laskar each round costs 1 fewer Ringgit.'],['Batu Sawar','Your first Naung each round costs 1 fewer Ringgit.']],
   Ligor: [['Phra Puttha Sihing','+1 Defence Die defending.'],['Wat Phra Mahathat','+1 Ringgit each Tadbir.']],
 };
@@ -214,7 +214,7 @@ export const EVENTS = {
   7: { z: 1, ms: 'Kempen Iskandar Muda', en: 'The Campaigns of Iskandar Muda', yr: '1613\u20131620', lasts: 'Round', text: 'Everyone\u2019s first Territorial War costs nothing and gains +1 Attack Die. A Jajahan won this round doesn\u2019t become Dahagi.', bg: 'Aceh\u2019s greatest sultan conquers Johor, Pahang, Kedah and Perak.' },
   8: { z: 1, ms: 'Cartaz Portugis', en: 'The Portuguese Cartaz', yr: '16th\u201317th c.', lasts: 'Zaman', text: 'Each Dagang costs 1 extra Ringgit unless you have an active Entrepot. Your first Barter exchange each round costs no Ringgit.', bg: 'Ships must buy Portuguese passes to sail the straits.' },
   9: { z: 1, ms: 'Peralihan Jaringan Perdagangan', en: 'The Shifting Trade Network', yr: '16th\u201317th c.', lasts: 'Round', text: 'Discard the Alam and deal 5 new cards. Jelajah may take up to 3 cards.', bg: 'Trade leaves Melaka for Aceh, Johor, Banten and Makassar.' },
-  10: { z: 1, ms: 'Penaklukan Melaka oleh VOC', en: 'The VOC Conquest of Melaka', yr: '1641', lasts: 'Round', star: true, text: 'The VOC gains 2 Daulat; its Commercial Wars cost nothing and gain +1 Attack Die. Otherwise: everyone\u2019s first Commercial War costs nothing.', bg: 'The Dutch, with Johor, take Melaka.' },
+  10: { z: 1, ms: 'Penaklukan Melaka oleh VOC', en: 'The VOC Conquest of Melaka', yr: '1641', lasts: 'Round', star: true, text: 'The Feringgi gain 2 Daulat; their Commercial Wars cost nothing and gain +1 Attack Die. Otherwise: everyone\u2019s first Commercial War costs nothing.', bg: 'The Dutch, with Johor, take Melaka.' },
   11: { z: 2, ms: 'Krisis Takhta Johor', en: 'The Johor Succession Crisis', yr: '1699', lasts: 'Round', text: 'Naung costs 1 more Ringgit. The player with the most Jajahan places 1 Dahagi token on one of them.', bg: 'Sultan Mahmud is killed at Kota Tinggi, ending Melaka\u2019s royal line.' },
   12: { z: 2, ms: 'Kebangkitan Raja Kecil', en: 'The Rising of Raja Kecil', yr: '1718', lasts: 'Round', star: true, text: 'Siak gains 2 Daulat and may attack Johore\u2019s Jajahan as if adjacent; Johore\u2019s Jajahan defend with +1 Defence Die. Otherwise: each player gains 1 good per Sumatra Jajahan they control (max 2).', bg: 'A Minangkabau claimant seizes Johor, then founds Siak.' },
   13: { z: 2, ms: 'Kebangkitan Pengaruh Bugis', en: 'The Rise of Bugis Influence', yr: '1722', lasts: 'Zaman', text: 'Orang Laut and Kapal Perang cost 1 fewer Ringgit. The controller of Riau Islands gains 2 Daulat now.', bg: 'Bugis princes drive out Raja Kecil and rule Johor-Riau as Yang Dipertuan Muda.' },

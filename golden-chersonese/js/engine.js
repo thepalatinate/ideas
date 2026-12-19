@@ -142,7 +142,7 @@ export class Game {
   }
   entrepot(p) {
     const c = this.controlled(p);
-    if (p.faction === 'VOC' && c.length >= 1) return true;
+    if (p.faction === 'Feringgi' && c.length >= 1) return true;
     return c.some(j => JAJAHAN[j].entry) && c.length >= 2;
   }
 
@@ -270,7 +270,7 @@ export class Game {
     if (e === 5) for (const p of mostBy(p => this.controlled(p).filter(j => JAJAHAN[j].r === 'P').length)) this.decisions.push({ player: p.idx, type: 'johorLama', text: 'The Fall of Old Johor: discard your cheapest Laskar, or lose 1 Daulat?', options: [['laskar', 'Discard a Laskar'], ['daulat', 'Lose 1 Daulat']] });
     if (e === 6) P.forEach(p => { const k = Math.min(3, Object.keys(p.trade).filter(n => P.some(q => q !== p && q.trade[n])).length); if (k) { p.ring += k; this.say(`${p.name} gains ${k} Ringgit from shared trade nodes.`); } });
     if (e === 9) { this.discard.push(...this.alam); this.alam = []; for (let i = 0; i < 5; i++) { const c = this.draw(); if (c) this.alam.push(c); } }
-    if (e === 10 && this.has('VOC')) this.gain(this.pl('VOC'), 2, 'Event');
+    if (e === 10 && this.has('Feringgi')) this.gain(this.pl('Feringgi'), 2, 'Event');
     if (e === 11) for (const p of mostBy(p => p.jaj.length)) { const j = [...p.jaj].sort((a, b) => JAJAHAN[a].t - JAJAHAN[b].t)[0]; this.addToken(p, j); }
     if (e === 12) {
       if (this.has('Siak')) this.gain(this.pl('Siak'), 2, 'Event');
@@ -534,7 +534,7 @@ export class Game {
     if (kind === 'tw' && this.opts.weary) { const n = (p.twz || {})[this.zaman()] || 0; if (n) { total += this.opts.weary * n; parts.push([`War weariness (${n} war${n > 1 ? 's' : ''} this Zaman)`, this.opts.weary * n]); } }
     if (this.event === 3 && p.faction === 'Acheh') { total = 0; parts.push(['Acehnese Assault', 'free']); }
     if (this.event === 7 && kind === 'tw' && this.isFirst(p, 'tw')) { total = 0; parts.push(['Iskandar Muda (first war)', 'free']); }
-    if (this.event === 10 && kind === 'cw' && (p.faction === 'VOC' || (!this.has('VOC') && this.isFirst(p, 'cw')))) { total = 0; parts.push(['VOC Conquest', 'free']); }
+    if (this.event === 10 && kind === 'cw' && (p.faction === 'Feringgi' || (!this.has('Feringgi') && this.isFirst(p, 'cw')))) { total = 0; parts.push(['VOC Conquest', 'free']); }
     return { total, parts };
   }
   warOptions(p) {
@@ -626,7 +626,7 @@ export class Game {
       if (this.event === 25 && JAJAHAN[j].g === 'Timah') modsA.push(['First Larut War', 1]);
       if (this.event === 27 && j === 'Selangor') modsA.push(['Selangor Civil War', 1]);
       if (party.some(l => l.name === 'Laskar Rencong' || l.name === 'Kuda Tombak') && this.neighbours(j).some(n => this.mine(p, n))) modsA.push(['Rencong / Kuda Tombak', 1]);
-    } else if (this.event === 10 && p.faction === 'VOC') modsA.push(['VOC Conquest', 1]);
+    } else if (this.event === 10 && p.faction === 'Feringgi') modsA.push(['VOC Conquest', 1]);
     if (this.event === 28) modsA.push(['Arms Market', 1]);
     if (r.nonadj && !party.some(l => l.naval)) {
       const nav = p.laskar.find(l => l.naval && l.ready && l.cur > 0 && !l.post); if (nav) { party = party.slice(0, max - 1).concat([nav]); }
@@ -644,7 +644,7 @@ export class Game {
     let walls = st.walls; const rounds = [];
     if (st.pre && A.length) { A[0].cur -= st.pre; if (A[0].cur <= 0) A.shift(); }
     const dmg = (side, n, isDef) => { while (n > 0) { if (isDef && walls > 0) { walls--; n--; continue; } if (!side.length) return; side[0].cur--; n--; if (side[0].cur <= 0) side.shift(); } };
-    let reroll = attacker && attacker.faction === 'VOC' && !attacker.used.Meriam;
+    let reroll = attacker && attacker.faction === 'Feringgi' && !attacker.used.Meriam;
     for (let r = 1; r <= 4; r++) {
       if (!A.length || (!D.length && walls <= 0)) break;
       const nA = Math.min(8, Math.max(0, sum(A.map(x => x.a)) + mA)), nD = Math.min(8, Math.max(1, sum(D.map(x => x.d)) + st.ddef + mD));
@@ -669,7 +669,7 @@ export class Game {
     const cap = n => Math.max(-2, Math.min(2, n)); const mA = cap(sum(st.modsA.map(m => m[1]))), mD = cap(sum(st.modsD.map(m => m[1])));
     let walls = st.walls; const rounds = []; const d6 = () => 1 + Math.floor(rand() * 6);
     if (st.pre && A.length) { A[0].cur -= st.pre; if (A[0].cur <= 0) A.shift(); }
-    let reroll = attacker && attacker.faction === 'VOC' && !attacker.used.Meriam;
+    let reroll = attacker && attacker.faction === 'Feringgi' && !attacker.used.Meriam;
     const snap = S => S.map(x => ({ n: x.l.name, c: x.cur, t: x.type, u: x.l.uid }));
     const start = { a: snap(A), d: snap(D), walls };
     for (let r = 1; r <= R; r++) {
@@ -964,7 +964,7 @@ export class Game {
       if (st.cw) {
         this.nodes[st.node][1] = this.nodes[st.node][1].filter(i => i !== st.owner.idx); delete st.owner.trade[st.node];
         this.nodes[st.node][1].push(p.idx); p.trade[st.node] = 1; this.gain(st.owner, -1, 'Lost battle');
-        if (p.faction === 'VOC' && !p.used.Kontrak) { p.ring += 1; p.used.Kontrak = true; }
+        if (p.faction === 'Feringgi' && !p.used.Kontrak) { p.ring += 1; p.used.Kontrak = true; }
       } else {
         if (this.build[st.j] || this.taraf[st.j]) { if (this.opts.raze) { this.stats.razed++; delete this.build[st.j]; if (this.opts.raze === 'all') delete this.taraf[st.j]; } else this.stats.captured++; }
         this.stats.conquests++; if (this.opts.truce) this.truce[st.j] = this.round + this.opts.truce;
@@ -1007,7 +1007,7 @@ export class Game {
     if (p.faction === 'Kedah') onceStatus.push(['Pedagang Utara', !p.used.PedagangUtara]);
     if (p.faction === 'Ligor') onceStatus.push(['Bunga Mas', !p.used.BungaMas], ['Kempen Selatan', !p.used.Kempen]);
     if (p.faction === 'Johore') onceStatus.push(['Orang Laut', !p.used.OrangLaut], ['Serangan Laut', !p.used.SeranganLaut]);
-    if (p.faction === 'VOC') onceStatus.push(['Kuasa Meriam', !p.used.Meriam], ['Kontrak Syarikat', !p.used.Kontrak]);
+    if (p.faction === 'Feringgi') onceStatus.push(['Kuasa Meriam', !p.used.Meriam], ['Kontrak Dagang', !p.used.Kontrak]);
     for (const [n, ok] of onceStatus) out.push({ k: ok ? 'Ready' : 'Used', t: `${n} (once per round)` });
     const set = new Set(this.controlled(p));
     if (this.isFirst(p, 'laskar')) { const s = ['Pasaman', 'Selangor', 'Pahang'].filter(j => set.has(j)); if (s.length) out.push({ k: 'Discount', t: `First Laskar this round: −${s.length} Ringgit (${s.join(', ')})` }); }

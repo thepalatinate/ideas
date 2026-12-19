@@ -4,7 +4,7 @@ import { GEO, TRADE_GEO } from './geo.js';
 import * as sound from './audio.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ADJ = { Acheh: 'Acehnese', Siak: 'Siak', Kedah: 'Kedahan', VOC: 'Dutch', Johore: 'Johorean', Ligor: 'Ligorian' };
+const ADJ = { Acheh: 'Acehnese', Siak: 'Siak', Kedah: 'Kedahan', Feringgi: 'Feringgi', Johore: 'Johorean', Ligor: 'Ligorian' };
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const s = n => (n === 1 ? '' : 's');

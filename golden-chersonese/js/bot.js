@@ -11,7 +11,7 @@ export const STANCE = {
   conqueror: { name: 'Sang Penakluk', en: 'Conqueror', blurb: 'Grabs land, keeps a large army and attacks at lower odds. Turns to trade when boxed in.' },
   merchant: { name: 'Sang Saudagar', en: 'Mercantilist', blurb: 'Spreads across trade nodes, barters, hoards demanded goods and contests node majorities.' },
 };
-export const FACTION_STANCE = { Acheh: 'conqueror', Ligor: 'conqueror', Kedah: 'builder', Siak: 'builder', VOC: 'merchant', Johore: 'merchant' };
+export const FACTION_STANCE = { Acheh: 'conqueror', Ligor: 'conqueror', Kedah: 'builder', Siak: 'builder', Feringgi: 'merchant', Johore: 'merchant' };
 
 // how much each stance values each kind of move (multiplies the gain, not the cost)
 const W = {

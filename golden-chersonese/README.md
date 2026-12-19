@@ -22,7 +22,7 @@ python3 -m http.server 8000
 
 | Feature | What it does |
 |---|---|
-| **Learn to play** | A 2-player game as Kedah against a computer VOC, with step-by-step tips |
+| **Learn to play** | A 2-player game as Kedah against a computer Feringgi player, with step-by-step tips |
 | **Turn tracker** (top bar) | Round, Zaman, and where you are: Event → Tadbir → Pass 1/2/3 → End of round |
 | **Bonuses & reminders** | Active and lasting events; your faction powers, marked ready or used this round; unused discounts; Emporium bonuses; Entrepot status; market demand; storage and upkeep warnings |
 | **Cost breakdowns** | Every option shows its base cost and each discount or surcharge, with the reason |

@@ -44,7 +44,7 @@ function seatHint(el) {
 function renderSeats() {
   const n = +$('#num-players').value;
   $('#seats').innerHTML = Array.from({ length: n }, (_, i) => seatRow(i, n)).join('');
-  const defaults = { 2: ['Kedah', 'VOC'], 3: ['Kedah', 'VOC', 'Johore'], 4: ['Kedah', 'VOC', 'Johore', 'Ligor'] }[n];
+  const defaults = { 2: ['Kedah', 'Feringgi'], 3: ['Kedah', 'Feringgi', 'Johore'], 4: ['Kedah', 'Feringgi', 'Johore', 'Ligor'] }[n];
   document.querySelectorAll('.seat').forEach((el, i) => {
     el.querySelector('.s-fac').value = defaults[i];
     el.querySelector('.s-bot').value = i === 0 ? '0' : '1';
@@ -657,7 +657,7 @@ const RULES = `<div class="rules">
 <h3>The Mandats</h3><ul>${MANDAT_ORDER.map(m => `<li><strong>${m}</strong>: ${esc(MANDATS[m])}</li>`).join('')}</ul>
 <h3>Jajahan</h3><p>Unowned Jajahan can only be taken by <strong>Naung</strong> (pay Ringgit, +1 Daulat). You reach a Jajahan next to your home or your Jajahan (solid lines are land borders, dashed lines are sea links), or anywhere if you have a ready Orang Laut or Kapal Perang. Another player’s Jajahan can only be taken by <strong>Territorial War</strong>; the defender always gets +1 garrison die plus the walls.</p>
 <h3>Dahagi (unrest)</h3><p>A Jajahan with Dahagi tokens produces nothing. At Tadbir pay 2 Ringgit (and 1 good at 2 tokens) to remove one; if you can’t pay it gains one. At 3 tokens you lose it, 2 Daulat and 2 goods. Gempur can pacify it outright.</p>
-<h3>Trade</h3><p>Dagang places or upgrades a Trade Presence in a node. Tier I costs nothing extra but gives nothing; Tier II gives +1 Daulat plus income and a good of your choice; Tier III (Emporium) gives more Daulat and a special bonus. An <strong>Entrepot</strong> (your Entry Port plus 1 other Jajahan; VOC needs 1 Jajahan) lets you Barter goods for Ringgit.</p>
+<h3>Trade</h3><p>Dagang places or upgrades a Trade Presence in a node. Tier I costs nothing extra but gives nothing; Tier II gives +1 Daulat plus income and a good of your choice; Tier III (Emporium) gives more Daulat and a special bonus. An <strong>Entrepot</strong> (your Entry Port plus 1 other Jajahan; the Feringgi need 1 Jajahan) lets you Barter goods for Ringgit.</p>
 <h3>Garrisons and the war party</h3><p>When you field a Laskar, station it as a <strong>garrison</strong> in one of your Jajahan (at most 2 each) or keep it in your <strong>war party</strong>. Only the war party attacks. A garrison defends only its own Jajahan. If an ungarrisoned Jajahan or Tier I Trade Presence is attacked, you may send ready war-party Laskar (up to the Max) to defend it; they are spent for the round. Once per round, on your turn, you may redeploy for free. A garrison is lost with its Jajahan.</p>
 <h3>Battle</h3><p>Up to 4 rounds. Each round both sides roll: every die showing 5 or 6 is a hit, and both sides strike at once. The attacker’s hits break walls first, then take Morale from the defending Laskar (front unit first); the defender’s hits take Morale from the attackers. A Laskar at 0 Morale is discarded. The attacker wins only by breaking every wall and every defender. After Round 4 the attacker may pay to fight on: Round 5 costs 2 Ringgit, Round 6 costs 2 Ringgit and 1 card from hand. If the attacker breaks every wall but not the defenders, it is an honourable repulse: no Daulat lost. Broken walls stay down until the next Tadbir, but the defender may repair them at once for 1 Ringgit each. Modifiers are capped at ±2 dice, and no side rolls more than 8.</p>
 <h3>Scoring Daulat</h3><p>Naung +1 · building +2 · Wonder +4 (later Unique Buildings +3) · own Unique Laskar +1 · Taraf +1 · Trade Tier II +1, Emporium +2/+3 · win a war +2 (lose −1) · market demand · node majority · some Jajahan give endgame points.</p>
@@ -693,7 +693,7 @@ $('#btn-start').onclick = () => {
   const s = readSeats(); if (typeof s === 'string') { $('#setup-error').textContent = s; return; }
   tips = $('#opt-tutorial').checked; showStances = $('#opt-stances').checked; tutorialMode = false; startGame(s);
 };
-$('#btn-tutorial-game').onclick = () => { tips = true; tutorialMode = true; showStances = true; startGame([{ faction: 'Kedah', name: 'You', bot: false }, { faction: 'VOC', name: 'VOC (AI)', bot: true, ai: { diff: 'easy', stance: 'merchant' } }], 1511); };
+$('#btn-tutorial-game').onclick = () => { tips = true; tutorialMode = true; showStances = true; startGame([{ faction: 'Kedah', name: 'You', bot: false }, { faction: 'Feringgi', name: 'Feringgi (AI)', bot: true, ai: { diff: 'easy', stance: 'merchant' } }], 1511); };
 $('#btn-rules').onclick = $('#btn-rules2').onclick = () => openModal('How to play', RULES);
 $('#btn-new').onclick = () => openModal('Start a new game?', '<p>The current game will be lost.</p>', [{ label: 'Cancel' }, { label: 'New game', primary: true, onClick: () => location.reload() }]);
 $('#btn-help').onclick = () => { tips = true; render(); startCoach(INTRO_STEPS); };

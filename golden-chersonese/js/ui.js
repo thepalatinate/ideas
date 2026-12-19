@@ -3,6 +3,7 @@ import { Game } from './engine.js';
 import { botTurn, botRencanaPlace, DIFFICULTY, STANCE, FACTION_STANCE } from './bot.js';
 import { GEO, TRADE_GEO } from './geo.js';
 import { mountIntro, stopIntro } from './intro.js';
+import * as sound from './audio.js';
 import {
   GOODS, GOOD_NAME, GOOD_COLOR, GOOD_EN, FACTIONS, FACTION_ORDER, PENINSULA_FACTIONS, HOMES, JAJAHAN, LAND, SEA, SEA_CURVE,
   NODES, nodeCost, nodeGives, EVENTS, MANDATS, MANDAT_ORDER, TARAF,
@@ -69,7 +70,7 @@ function startGame(seats, seed) {
   const orig = g.tadbirPhase.bind(g);
   g.tadbirPhase = () => { tadbirReport = g.players.map(p => ({ inc: g.income(p), up: g.upkeep(p) })); orig(); };
   lastHuman = null; revealed = null; sel = null; tab = 'players';
-  stopIntro($('#intro')); $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden');
+  stopIntro($('#intro')); sound.setMode('play'); $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden');
   buildMap(); render();
   if (tips) startCoach(INTRO_STEPS);
   tick();
@@ -672,3 +673,11 @@ $('#map').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key ===
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').classList.contains('hidden') && $('#modal-actions').textContent.match(/Cancel|Close/)) closeModal(); });
 renderSeats();
 mountIntro($('#intro'));
+function soundLabel() {
+  const on = sound.isOn();
+  $('#btn-sound').textContent = on ? '♪ Sound on' : '♪ Sound off'; $('#btn-sound').setAttribute('aria-pressed', on);
+  $('#btn-sound2').textContent = on ? '♪ On' : '♪ Off'; $('#btn-sound2').setAttribute('aria-pressed', on);
+}
+sound.setMode('menu');
+$('#btn-sound').onclick = $('#btn-sound2').onclick = e => { e.stopPropagation(); sound.toggle(); soundLabel(); };
+sound.armAutostart(soundLabel);

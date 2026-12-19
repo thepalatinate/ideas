@@ -1,0 +1,104 @@
+// Ambient score, synthesised live with Web Audio (no files).
+// "menu": slow martial mood (drone, gendang heartbeat, gong, sparse bonang-like notes).
+// "play": calmer (soft pad, sea wind, occasional plucked notes and a distant gong).
+let ctx = null, master = null, verb = null, mode = null, timers = [], nodes = [], on = false;
+const SCALE = [146.83, 164.81, 185.0, 220.0, 246.94, 293.66, 329.63, 369.99, 440.0]; // D E F# A B (pentatonic), two octaves
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function setup() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value = 0;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.01; comp.release.value = 0.3;
+  master.connect(comp); comp.connect(ctx.destination);
+  // simple reverb from a noise impulse
+  verb = ctx.createConvolver(); const len = ctx.sampleRate * 3.2; const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  verb.buffer = ir; const vg = ctx.createGain(); vg.gain.value = 0.55; verb.connect(vg); vg.connect(master);
+}
+const out = (node, dry = 0.6, wet = 0.5) => { const d = ctx.createGain(); d.gain.value = dry; node.connect(d); d.connect(master); const w = ctx.createGain(); w.gain.value = wet; node.connect(w); w.connect(verb); };
+
+function drone(freqs, level, cutoff) {
+  const g = ctx.createGain(); g.gain.value = 0; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff; f.Q.value = 0.7;
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05; const lg = ctx.createGain(); lg.gain.value = cutoff * 0.35; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+  for (const fr of freqs) for (const det of [-6, 5]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.detune.value = det; o.connect(f); o.start(); nodes.push(o); }
+  f.connect(g); out(g, 0.5, 0.6); g.gain.linearRampToValueAtTime(level, ctx.currentTime + 6); nodes.push(lfo, g);
+}
+function wind(level) {
+  const len = ctx.sampleRate * 4; const b = ctx.createBuffer(1, len, ctx.sampleRate); const d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource(); s.buffer = b; s.loop = true;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 0.6;
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 300; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+  const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); out(g, 0.6, 0.4); s.start(); g.gain.linearRampToValueAtTime(level, ctx.currentTime + 8); nodes.push(s, lfo, g);
+}
+function gong(level = 0.35, base = 68) {
+  const t = ctx.currentTime; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, t + 9);
+  for (const [m, a] of [[1, 1], [2.02, 0.45], [2.74, 0.3], [3.9, 0.15], [5.4, 0.08]]) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(base * m * 1.01, t); o.frequency.exponentialRampToValueAtTime(base * m, t + 1.5);
+    const og = ctx.createGain(); og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + 9.2);
+  }
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 4.2; const lg = ctx.createGain(); lg.gain.value = level * 0.25; lfo.connect(lg); lg.connect(g.gain); lfo.start(t); lfo.stop(t + 9.2);
+  out(g, 0.7, 0.6);
+}
+function bonang(freq, level = 0.12, decay = 2.4) {
+  const t = ctx.currentTime; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0005, t + decay);
+  for (const [m, a] of [[1, 1], [2.76, 0.35], [5.4, 0.12]]) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq * m; const og = ctx.createGain(); og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + decay + 0.1); }
+  out(g, 0.6, 0.55);
+}
+function pluck(freq, level = 0.1) { // kecapi-like: bright attack, quick fall
+  const t = ctx.currentTime; const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = freq;
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(400, t + 1.2);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + 1.8);
+  o.connect(f); f.connect(g); out(g, 0.6, 0.5); o.start(t); o.stop(t + 1.9);
+}
+function drum(level = 0.5, pitch = 90) { // gendang
+  const t = ctx.currentTime; const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(pitch * 1.8, t); o.frequency.exponentialRampToValueAtTime(pitch, t + 0.12);
+  const g = ctx.createGain(); g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.connect(g); out(g, 0.8, 0.25); o.start(t); o.stop(t + 0.55);
+}
+
+function every(ms, fn, jitter = 0) { let alive = true; const loop = () => { if (!alive) return; fn(); timers.push(setTimeout(loop, ms + rnd(-jitter, jitter))); }; timers.push(setTimeout(loop, rnd(200, 1200))); return () => { alive = false; }; }
+function clear() {
+  timers.forEach(clearTimeout); timers = [];
+  const t = ctx.currentTime;
+  for (const n of nodes) { if (n.gain) { n.gain.cancelScheduledValues(t); n.gain.setValueAtTime(n.gain.value, t); n.gain.linearRampToValueAtTime(0, t + 2.5); } else if (n.stop) { try { n.stop(t + 2.6); } catch {} } }
+  nodes = [];
+}
+function start(m) {
+  clear();
+  if (m === 'menu') {
+    drone([73.42, 110.0], 0.05, 520);
+    wind(0.03);
+    // gendang heartbeat in step with the marching column: DUM . dum dum | DUM . . .
+    let beat = 0; every(600, () => { const b = beat++ % 8; if (b === 0) drum(0.5, 80); else if (b === 2 || b === 3) drum(0.22, 110); else if (b === 4) drum(0.32, 90); });
+    every(9600, () => gong(0.32, 64), 0);
+    every(1200, () => { if (Math.random() < 0.45) bonang(pick(SCALE.slice(2, 8)), 0.09); }, 300);
+  } else {
+    drone([73.42, 110.0, 146.83], 0.032, 380);
+    wind(0.05);
+    every(4200, () => { const n = Math.floor(rnd(1, 4)); let i = Math.floor(rnd(0, SCALE.length - 3)); for (let k = 0; k < n; k++) setTimeout(() => pluck(SCALE[Math.min(SCALE.length - 1, i + k)], 0.07), k * 260); }, 1800);
+    every(23000, () => gong(0.18, 58), 6000);
+  }
+}
+
+export function setMode(m) { mode = m; if (on && ctx) start(m); }
+export function isOn() { return on; }
+export function toggle() { return on ? stop() : play(); }
+export function play() {
+  setup(); ctx.resume(); on = true; try { localStorage.setItem('wotgc-sound', '1'); } catch {}
+  master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 2);
+  start(mode || 'menu'); return true;
+}
+export function stop() {
+  on = false; try { localStorage.setItem('wotgc-sound', '0'); } catch {}
+  if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + 1); setTimeout(() => { if (!on) clear(); }, 1100); }
+  return false;
+}
+// The browser only allows sound after the player interacts; start on the first click unless they turned it off before.
+export function armAutostart(onChange) {
+  let pref = '1'; try { pref = localStorage.getItem('wotgc-sound') ?? '1'; } catch {}
+  if (pref !== '1') return;
+  const go = () => { window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); if (!on) { play(); onChange?.(); } };
+  window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
+}

@@ -25,6 +25,9 @@ select, input[type=text] { font: 13px var(--sans); padding: 6px 8px; border: 1px
   background: linear-gradient(180deg, #c98a8c 0%, #bb7378 45%, #a85a62 100%); }
 .intro { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 .intro .parade { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46vh; min-height: 260px; }
+.intro .smoke { position: absolute; inset: 0; }
+.intro .smoke.front { opacity: .55; }
+.intro .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(40,8,12,0) 55%, rgba(40,8,12,.42) 85%, rgba(28,5,8,.7) 100%); }
 .smoke span { position: absolute; width: 46vmax; height: 30vmax; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(251,244,236,.55), rgba(251,244,236,0));
   left: calc(var(--i) * 13% - 20%); top: calc(18% + (var(--i) * 37 % 50) * 1%); opacity: .55;
@@ -169,3 +172,8 @@ th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: v
   .intro { position: absolute; height: 34vh; bottom: auto; }
   .intro .parade { top: 0; bottom: auto; height: 34vh; min-height: 200px; }
 }
+
+.dev { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #e9e0da; }
+.dev span { font: 600 10.5px/1 Inter, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #5b4c47; }
+.dev .dev-name { font: 700 15px/1 Cormorant, 'Cormorant Garamond', serif; letter-spacing: .16em; color: #a3161b; }
+.dev img { width: 72px; height: auto; }

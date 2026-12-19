@@ -29,8 +29,8 @@ function wind(level) {
   const len = ctx.sampleRate * 4; const b = ctx.createBuffer(1, len, ctx.sampleRate); const d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   const s = ctx.createBufferSource(); s.buffer = b; s.loop = true;
-  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 0.6;
-  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 300; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 0.4;
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07; const lg = ctx.createGain(); lg.gain.value = 140; lfo.connect(lg); lg.connect(f.frequency); lfo.start();
   const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); out(g, 0.6, 0.4); s.start(); g.gain.linearRampToValueAtTime(level, ctx.currentTime + 8); nodes.push(s, lfo, g);
 }
 function gong(level = 0.35, base = 68) {
@@ -98,13 +98,13 @@ function start(m) {
   clear();
   if (m === 'menu') {
     drone([73.42, 110.0], 0.05, 520);
-    wind(0.03);
+    wind(0.01);
     // no drums or gong: a slow drone, sea wind, a lone serunai and a few soft bonang notes
     every(20000, () => serunai(0.06), 4000);
     every(3400, () => { if (Math.random() < 0.25) bonang(pick(SCALE.slice(2, 8)), 0.05, 3); }, 900);
   } else {
     drone([73.42, 110.0, 146.83], 0.032, 380);
-    wind(0.05);
+    wind(0.016);
     every(4200, () => { const n = Math.floor(rnd(1, 4)); let i = Math.floor(rnd(0, SCALE.length - 3)); for (let k = 0; k < n; k++) setTimeout(() => pluck(SCALE[Math.min(SCALE.length - 1, i + k)], 0.07), k * 260); }, 1800);
     every(23000, () => gong(0.18, 58), 6000);
   }

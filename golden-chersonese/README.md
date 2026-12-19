@@ -9,7 +9,7 @@ A playable browser version of **War of the Golden Chersonese**, a strategy board
 
 ## Play
 
-**Online:** once GitHub Pages is on (see below), open `https://<owner>.github.io/golden-chersonese/`.
+**Online:** once GitHub Pages is on (see below), open https://thepalatinate.github.io/ideas/golden-chersonese/.
 
 **Locally:** the game uses JavaScript modules, so serve the folder instead of double-clicking `index.html`:
 
@@ -17,10 +17,6 @@ A playable browser version of **War of the Golden Chersonese**, a strategy board
 python3 -m http.server 8000
 # then open http://localhost:8000
 ```
-
-### Turn on GitHub Pages
-
-Settings → Pages → Source: *Deploy from a branch* → Branch: `main`, folder `/ (root)` → Save. The site goes live after a minute or two.
 
 ## How the interface helps you
 

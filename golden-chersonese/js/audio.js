@@ -70,10 +70,9 @@ function start(m) {
   if (m === 'menu') {
     drone([73.42, 110.0], 0.05, 520);
     wind(0.03);
-    // gendang heartbeat in step with the marching column: DUM . dum dum | DUM . . .
-    let beat = 0; every(600, () => { const b = beat++ % 8; if (b === 0) drum(0.5, 80); else if (b === 2 || b === 3) drum(0.22, 110); else if (b === 4) drum(0.32, 90); });
-    every(9600, () => gong(0.32, 64), 0);
-    every(1200, () => { if (Math.random() < 0.45) bonang(pick(SCALE.slice(2, 8)), 0.09); }, 300);
+    // no drumbeat: a slow drone, sea wind, a distant gong and a few soft bonang notes
+    every(12000, () => gong(0.26, 64), 0);
+    every(2600, () => { if (Math.random() < 0.35) bonang(pick(SCALE.slice(2, 8)), 0.07, 3); }, 800);
   } else {
     drone([73.42, 110.0, 146.83], 0.032, 380);
     wind(0.05);

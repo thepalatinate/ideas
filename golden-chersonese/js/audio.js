@@ -113,13 +113,27 @@ function start(m) {
 export function setMode(m) { mode = m; if (on && ctx) start(m); }
 export function isOn() { return on; }
 export function toggle() { return on ? stop() : play(); }
+// iPhones mute Web Audio when the ring/silent switch is on. A silent looping <audio> element (or the newer
+// audioSession API) moves the page to the "playback" channel, which plays like a video does.
+let unlockEl = null;
+function unlockIOS() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  try {
+    if (!unlockEl) {
+      const sr = 8000, n = 800, b = new ArrayBuffer(44 + n * 2), v = new DataView(b); const w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      unlockEl = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); unlockEl.loop = true; unlockEl.setAttribute('playsinline', ''); unlockEl.volume = 0.01;
+    }
+    unlockEl.play().catch(() => {});
+  } catch {}
+}
 export function play() {
-  setup(); ctx.resume(); on = true; try { localStorage.setItem('wotgc-sound', '1'); } catch {}
+  setup(); unlockIOS(); ctx.resume(); on = true; try { localStorage.setItem('wotgc-sound', '1'); } catch {}
   master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 2);
   start(mode || 'menu'); return true;
 }
 export function stop() {
-  on = false; try { localStorage.setItem('wotgc-sound', '0'); } catch {}
+  on = false; try { unlockEl?.pause(); } catch {} try { localStorage.setItem('wotgc-sound', '0'); } catch {}
   if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.linearRampToValueAtTime(0, ctx.currentTime + 1); setTimeout(() => { if (!on) clear(); }, 1100); }
   return false;
 }
@@ -127,8 +141,19 @@ export function stop() {
 export function armAutostart(onChange) {
   let pref = '1'; try { pref = localStorage.getItem('wotgc-sound') ?? '1'; } catch {}
   if (pref !== '1') return;
-  const go = () => { window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); if (!on) { play(); onChange?.(); } };
-  window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
+  const EV = ['pointerdown', 'touchend', 'click', 'keydown'];
+  const go = e => {
+    if (e.target?.closest?.('#btn-sound, #btn-sound2')) return; // the sound button handles itself
+    EV.forEach(t => window.removeEventListener(t, go, true));
+    if (!on) { play(); onChange?.(); }
+  };
+  EV.forEach(t => window.addEventListener(t, go, true));
+}
+// Some browsers (Safari especially) start or re-suspend the audio until a real tap; resume on any later tap,
+// and when the tab comes back into view.
+if (typeof window !== 'undefined') {
+  ['touchend', 'click', 'keydown'].forEach(t => window.addEventListener(t, () => { if (on && ctx && ctx.state !== 'running') { unlockIOS(); ctx.resume(); } }, true));
+  document.addEventListener('visibilitychange', () => { if (on && ctx && document.visibilityState === 'visible') ctx.resume(); });
 }
 
 // Battle effects: rattling dice, a drum for hits, a gong for the result. Silent when sound is off.

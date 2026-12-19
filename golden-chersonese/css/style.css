@@ -182,3 +182,12 @@ th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: v
 .sound-btn { position: fixed; top: 14px; right: 14px; z-index: 5; background: rgba(255,255,255,.9) !important; border: 1px solid #d9a21b !important; color: #1a1210; border-radius: 18px; padding: 6px 14px; font: 600 12.5px Inter, sans-serif; box-shadow: 0 4px 14px rgba(40,8,12,.25); }
 .sound-btn[aria-pressed="true"] { background: #a3161b !important; color: #fff; border-color: #a3161b !important; }
 #btn-sound2[aria-pressed="true"] { color: #E9D7A6; border-color: #A9802F; }
+
+/* faction shields on the map: grow when hovered or focused */
+.prov .em { transition: transform .16s ease; transform-box: fill-box; transform-origin: 50% 50%; }
+.prov:hover .em, .prov:focus .em { transform: scale(2.3); }
+.prov.home:hover .em, .prov.home:focus .em { transform: scale(1.8); }
+.prov.sel .em image { filter: drop-shadow(0 0 3px #E0B23A) drop-shadow(0 0 2px #E0B23A); }
+.prov.target .em image { filter: drop-shadow(0 0 2.5px #2F6B3A) drop-shadow(0 0 2.5px #2F6B3A); }
+.prov .em image { filter: drop-shadow(0 1.5px 1.5px rgba(40,12,16,.45)); }
+@media (prefers-reduced-motion: reduce) { .prov .em { transition: none; } }

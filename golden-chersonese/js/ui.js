@@ -115,14 +115,13 @@ function renderMap() {
   const P = [], R = []; const cur = viewer();
   const targets = new Set();
   if (cur && g.current() === cur && !cur.bot) g.naungOptions(cur).filter(o => o.afford).forEach(o => targets.add(o.j));
-  const lab = (n, x, y, text, size = 15, weight = 600) => { const [dx, dy, an] = LABEL[n] || [0, 30, 'middle']; return `<text x="${x + dx}" y="${y + dy}" text-anchor="${an}" font-family="Inter" font-weight="${weight}" font-size="${size}" fill="#2B1D12" paint-order="stroke" stroke="#F4ECDB" stroke-width="4" stroke-linejoin="round" pointer-events="none">${esc(text)}</text>`; };
+  const lab = (n, x, y, text, size = 15, weight = 600) => { const [dx, dy, an] = LABEL[n] || [0, 36, 'middle']; return `<text x="${x + dx}" y="${y + dy}" text-anchor="${an}" font-family="Inter" font-weight="${weight}" font-size="${size}" fill="#2B1D12" paint-order="stroke" stroke="#F4ECDB" stroke-width="4" stroke-linejoin="round" pointer-events="none">${esc(text)}</text>`; };
   for (const [h, d] of Object.entries(HOMES)) {
     const F = FACTIONS[d.faction]; const inGame = g.has(d.faction); const { x, y } = pos(h);
     R.push(`<path class="rg" data-n="${h}" d="${GEO.regions[h]}" fill="${inGame ? F.color : '#CFC4AC'}" fill-opacity="${inGame ? .78 : .6}" stroke="#4A3524" stroke-width="1.4"/>`);
-    P.push(`<g class="prov${sel === h ? ' sel' : ''}" data-n="${h}" tabindex="0" role="button" aria-label="${esc(F.homeName)} (home of ${d.faction})">
-      <rect class="pc" x="${x - 34}" y="${y - 17}" width="68" height="34" rx="7" fill="${inGame ? F.color : '#B9AD95'}" stroke="#2B1D12" stroke-width="2.5"/>
-      <text x="${x}" y="${y + 5}" text-anchor="middle" font-family="Cormorant Garamond" font-weight="700" font-size="17" fill="${inGame ? F.fg : '#2B1D12'}">${esc(d.faction)}</text>
-      ${h.toUpperCase() !== d.faction.toUpperCase() ? lab(h, x, y, F.homeName || h, 14, 700) : ''}</g>`);
+    P.push(`<g class="prov home${sel === h ? ' sel' : ''}" data-n="${h}" tabindex="0" role="button" aria-label="${esc(F.homeName)} (home of ${d.faction})">
+      <g class="em"><image href="img/emblems/${d.faction}.png" x="${x - 24}" y="${y - 29}" width="48" height="58" opacity="${inGame ? 1 : 0.55}"/></g>
+      ${lab(h, x, y + 12, F.homeName || h, 14, 700)}</g>`);
   }
   for (const [j, J] of Object.entries(JAJAHAN)) {
     const o = g.ownerOf(j); const inPlay = g.inPlay.has(j); const { x, y } = pos(j);
@@ -136,8 +135,8 @@ function renderMap() {
     if (nn) marks.push(`<text x="${x + 17}" y="${y + 22}" font-size="14" font-weight="700" fill="#2B1D12">N</text>`);
     if (J.entry) marks.push(`<text x="${x - 30}" y="${y + 6}" font-size="15" fill="#2D4A6B" font-weight="700">⚓</text>`);
     P.push(`<g class="prov${sel === j ? ' sel' : ''}${targets.has(j) ? ' target' : ''}" data-n="${esc(j)}" tabindex="0" role="button" aria-label="${esc(j)}${o ? ', held by ' + esc(o.faction) : ''}${dh ? ', Dahagi ' + dh : ''}">
-      <circle class="pc" cx="${x}" cy="${y}" r="17" fill="${fill}" stroke="#2B1D12" stroke-width="2" ${inPlay ? '' : 'stroke-dasharray="4 3"'}/>
-      <circle cx="${x}" cy="${y}" r="7.5" fill="${GOOD_COLOR[J.g]}" stroke="${o ? FACTIONS[o.faction].fg : '#2B1D12'}" stroke-width="1.5"/>
+      <g class="em"><image href="img/emblems/${o ? o.faction : 'none'}.png" x="${x - 15}" y="${y - 18}" width="30" height="36" opacity="${inPlay ? 1 : 0.45}"/>
+      <circle cx="${x + 13}" cy="${y - 15}" r="5.5" fill="${GOOD_COLOR[J.g]}" stroke="#F4ECDB" stroke-width="1.6"><title>${GOOD_NAME[J.g]}</title></circle></g>
       ${lab(j, x, y, j)}${marks.join('')}</g>`);
   }
   $('#regions').innerHTML = R.join('');
@@ -285,7 +284,7 @@ function renderSide() {
     const F = FACTIONS[v.faction]; const inc = g.income(v); const up = g.upkeep(v);
     const myTurn = c === v && !busy;
     const orangLaut = v.faction === 'Johore' && myTurn && !v.used.OrangLaut && Object.entries(v.trade).some(([, t]) => t === 1);
-    $('#player-panel').innerHTML = `<h3 style="color:${F.color === '#1F1F1F' ? '#2B1D12' : F.color}">${esc(v.name)} · ${v.faction}</h3>
+    $('#player-panel').innerHTML = `<h3 style="color:${F.color === '#1F1F1F' ? '#2B1D12' : F.color};display:flex;align-items:center;gap:8px"><img src="img/emblems/${v.faction}.png" alt="" width="26" height="31">${esc(v.name)} · ${v.faction}</h3>
       <div class="stats"><span class="chip">Daulat ${v.daulat}</span><span class="chip">Ringgit ${v.ring}</span><span class="chip">Laskar ${v.laskar.length}</span><span class="chip">Jajahan ${v.jaj.length}</span><span class="chip">Hand ${v.hand.length}</span></div>
       <div class="stats">${goodsChips(v.goods)}</div>
       <div class="small muted">Next Tadbir: +${inc.ring} Ringgit${GOODS.filter(k => inc.goods[k]).map(k => `, +${inc.goods[k]} ${GOOD_NAME[k]}`).join('')}${up.ring ? `, then pay ${up.ring} upkeep` : ''}. Storage limit ${g.storageCap(v)} per good.
@@ -325,7 +324,7 @@ function renderTab() {
   const v = viewer(); let h = '';
   if (tab === 'players') {
     h = `<table><thead><tr><th>Player</th><th>Daulat</th><th>Ringgit</th><th>Goods</th><th>Jajahan</th><th>Laskar</th><th>Trade</th><th>Hand</th></tr></thead><tbody>` +
-      g.players.map(p => `<tr><td><span class="chip"><i style="background:${FACTIONS[p.faction].color}"></i>${esc(p.name)}</span>${p.bot ? `<div class="small muted">${aiLabel(p)}</div>` : ''}</td>
+      g.players.map(p => `<tr><td><span class="chip"><img src="img/emblems/${p.faction}.png" alt="" width="16" height="19">${esc(p.name)}</span>${p.bot ? `<div class="small muted">${aiLabel(p)}</div>` : ''}</td>
         <td><strong>${p.daulat}</strong></td><td>${p.ring}</td><td class="small">${GOODS.filter(k => p.goods[k]).map(k => `${GOOD_NAME[k]} ${p.goods[k]}`).join(', ') || '—'}</td>
         <td class="small">${p.jaj.map(j => esc(j) + (g.dahagi[j] ? ` (D${g.dahagi[j]})` : '')).join(', ') || '—'}</td>
         <td class="small">${p.laskar.map(l => esc(l.name)).join(', ') || '—'}</td>
@@ -669,6 +668,7 @@ $('#btn-new').onclick = () => openModal('Start a new game?', '<p>The current gam
 $('#btn-help').onclick = () => { tips = true; render(); startCoach(INTRO_STEPS); };
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderTab(); });
 $('#map').addEventListener('click', e => { const n = e.target.closest('.prov')?.dataset.n || e.target.closest('.rg')?.dataset.n; if (n) showInfo(n); });
+$('#map').addEventListener('pointerover', e => { const g2 = e.target.closest('.prov'); if (g2 && g2.parentNode && g2.parentNode.lastChild !== g2) g2.parentNode.appendChild(g2); });
 $('#map').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.prov')) { e.preventDefault(); showInfo(e.target.closest('.prov').dataset.n); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').classList.contains('hidden') && $('#modal-actions').textContent.match(/Cancel|Close/)) closeModal(); });
 renderSeats();

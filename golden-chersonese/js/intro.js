@@ -1,6 +1,6 @@
 // Front-page backdrop in the manner of a Total War menu: dark silhouettes of a marching column
 // (Malay, Siamese and Dutch troops and a Siamese war elephant) against a smoky maroon sky, with a vignette.
-const W = 1600, H = 460;
+const W = 1600, H = 540;
 const SPEED = 66;            // local units per second
 const STEP = 1.2;            // seconds per stride cycle for people (matched to SPEED)
 
@@ -61,8 +61,7 @@ function siamese({ glaive = false, phase = 0 } = {}) {
     <path d="M-14 -151 C-18 -139 -15 -119 -11 -103 L12 -103 C15 -118 20 -136 15 -151 Q0 -157 -14 -151Z"/>
     <path d="M-13 -108 L15 -108 L22 -72 C14 -66 5 -68 0 -74 C-5 -68 -14 -66 -21 -72Z"/><path d="M-12 -110 h26 v5 h-26z"/>
     ${head()}
-    <path d="M-10 -176 C-12 -190 16 -192 15 -176 Z"/><path d="M-4 -188 C-2 -204 0 -214 3 -234 C6 -214 8 -204 10 -188Z"/><path d="M-7 -194 h18 l-2 4 h-14z"/><path d="M-5 -205 h14 l-1.5 3 h-11z"/>
-    <path d="M-12 -170 c-4 4 -4 10 -1 14 l3 -10z"/>
+    <path d="M-11 -175 C-12 -186 -6 -191 -3 -192 L-7 -195 L-1 -199 L-5 -203 L0 -207 L-2 -213 L3 -240 L8 -213 L6 -207 L11 -203 L7 -199 L13 -195 L9 -192 C12 -191 18 -186 16 -175 Z"/>
     <circle cx="-16" cy="-120" r="17"/>`;
   const weapon = glaive
     ? `<g transform="translate(6 0)"><rect x="26.8" y="-236" width="2.6" height="226"/><path d="M28 -236 C40 -246 46 -262 40 -282 C36 -268 30 -258 26 -250Z"/></g>`
@@ -79,8 +78,7 @@ function dutch({ pike = false, phase = 0 } = {}) {
     <path d="M-14 -100 h5 v9 h-5z M-6 -100 h5 v9 h-5z M2 -100 h5 v9 h-5z"/>
     ${head()}
     <path d="M-24 -178 C-14 -184 18 -184 30 -177 C24 -172 -16 -172 -24 -178Z"/><path d="M-9 -180 C-10 -196 13 -198 13 -180Z"/>
-    <path d="M10 -192 C18 -206 32 -206 38 -196 C30 -198 22 -196 14 -188Z"/>
-    <path d="M-12 -166 c-3 6 -2 12 1 15 l2 -12z"/>`;
+    <path d="M10 -192 C18 -206 32 -206 38 -196 C30 -198 22 -196 14 -188Z"/>`;
   const weapon = pike
     ? `${hold(33, -114)}<g transform="translate(7 0)"><rect x="24.8" y="-330" width="2.6" height="322"/><path d="M26 -348 l4 18 h-8z"/></g>`
     : `${limb(9, -146, 16, -124, 9, 7.5)}${limb(16, -124, 26, -118, 7.5, 6)}<circle cx="27" cy="-117" r="4.4"/>
@@ -120,9 +118,9 @@ const COLUMN = [['banner', 0, 0], ['malay', 64, .15], ['malay', 58, .35], ['mala
   ['elephant', 240, 0], ['siamese', 250, .25], ['siamese', 58, .6], ['pike', 150, .05], ['musket', 60, .3], ['musket', 56, .55], ['musket', 56, .8],
   ['malay', 150, .2], ['malay', 58, .45]];
 
-function procession(rowY, scale, offset, fill, opacity) {
+function procession(rowY, scale, offset, fill, opacity, spread = 1) {
   let x = 0; const parts = [];
-  for (const [k, gap, ph] of COLUMN) { x -= gap; parts.push(`<g transform="translate(${x} 0)">${FIG[k](ph)}</g>`); }
+  for (const [k, gap, ph] of COLUMN) { x -= gap * spread; parts.push(`<g transform="translate(${x} 0)">${FIG[k](ph)}</g>`); }
   const P = -x + 300; const span = W / scale; const copies = Math.ceil(span / P) + 2; const col = parts.join('');
   const reps = Array.from({ length: copies }, (_, i) => `<g transform="translate(${span + 260 - i * P} 0)">${col}</g>`).join('');
   return `<g fill="${fill}" opacity="${opacity}" transform="translate(0 ${rowY}) scale(${scale})"><g transform="translate(${-offset} 0)">
@@ -134,14 +132,14 @@ export function mountIntro(el) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   el.innerHTML = `
   <div class="smoke back">${Array.from({ length: 8 }, (_, i) => `<span style="--i:${i}"></span>`).join('')}</div>
-  <svg class="parade" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <svg class="parade" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g transform="translate(0 80)">
     <defs><radialGradient id="sunglow"><stop offset="0" stop-color="#f6dcc6" stop-opacity=".85"/><stop offset=".45" stop-color="#f0c8b0" stop-opacity=".35"/><stop offset="1" stop-color="#f0c8b0" stop-opacity="0"/></radialGradient></defs>
     <circle cx="1120" cy="250" r="260" fill="url(#sunglow)"/>
     <path d="M0 330 C180 300 320 318 480 306 C660 292 780 326 960 312 C1140 298 1290 322 1600 300 V460 H0Z" fill="#7d3540" opacity=".55"/>
-    ${procession(372, 0.52, 820, '#5a2129', 0.75)}
+    ${procession(378, 0.8, 900, '#5a2129', 0.7, 1.15)}
     <path d="M0 386 C240 374 460 392 700 384 C940 376 1160 396 1600 380 V460 H0Z" fill="#6e2b35"/>
-    ${procession(442, 0.86, 0, '#1f070b', 1)}
-    <path d="M0 438 C300 434 700 442 1000 437 C1250 433 1450 440 1600 436 V460 H0Z" fill="#26090e"/>
+    ${procession(452, 1.55, 0, '#1f070b', 1, 1.85)}
+    <path d="M0 438 C300 434 700 442 1000 437 C1250 433 1450 440 1600 436 V460 H0Z" fill="#26090e"/></g>
   </svg>
   <div class="smoke front">${Array.from({ length: 5 }, (_, i) => `<span style="--i:${i + 3}"></span>`).join('')}</div>
   <div class="vignette"></div>`;

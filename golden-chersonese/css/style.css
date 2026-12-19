@@ -24,7 +24,7 @@ select, input[type=text] { font: 13px var(--sans); padding: 6px 8px; border: 1px
 #setup { position: relative; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 40px 18px 46vh; overflow: hidden;
   background: linear-gradient(180deg, #c98a8c 0%, #bb7378 45%, #a85a62 100%); }
 .intro { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-.intro .parade { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46vh; min-height: 260px; }
+.intro .parade { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 70vh; min-height: 340px; }
 .intro .smoke { position: absolute; inset: 0; }
 .intro .smoke.front { opacity: .55; }
 .intro .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(40,8,12,0) 55%, rgba(40,8,12,.42) 85%, rgba(28,5,8,.7) 100%); }

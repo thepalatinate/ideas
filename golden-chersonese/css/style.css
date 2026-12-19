@@ -248,3 +248,6 @@ th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: v
 .b-foot .b-actions { margin-top: 0; }
 .modal-card.wide { width: min(1400px, 100%); }
 .trade-big svg { display: block; width: 100%; height: auto; }
+.b-repair { margin-top: 10px; padding: 10px 14px; border: 2px solid var(--gold); border-radius: 8px; background: #FFF6DE; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.b-rep-ctl { display: inline-flex; gap: 8px; margin-left: auto; }
+.b-repnote { margin: 8px 0 0; text-align: center; color: var(--muted); }

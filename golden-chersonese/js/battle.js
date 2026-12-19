@@ -196,6 +196,25 @@ export function showBattleScene(g, b, opt = {}, then = () => {}) {
     el.querySelector('.b-ring')?.classList.add('done');
     sound.sfx((r.win && !att.bot) || (!r.win && !def.bot) ? 'win' : 'lose');
     $('b-act').innerHTML = '<button class="primary" id="b-go">Continue</button>'; $('b-go').onclick = close; $('b-go').focus();
+    // Broken walls: a human defender who held can repair them right here; a computer defender's repair is reported.
+    if (!r.win && b.kind === 'tw' && b.broke) {
+      const d = g.decisions[0]; const open = (g.breach || {})[b.j] || 0;
+      if (d && d.type === 'repair' && d.j === b.j && d.player === def.idx && !def.bot) {
+        const max = Math.min(open, def.ring);
+        const rep = document.createElement('div'); rep.className = 'b-repair';
+        rep.innerHTML = `<strong>Repair the walls now?</strong> ${open} wall${s(open)} of ${esc(b.j)} ${open === 1 ? 'is' : 'are'} down until the next Tadbir. 1 Ringgit each; you have ${def.ring}.
+          <span class="b-rep-ctl"><select id="b-rep-n">${Array.from({ length: max + 1 }, (_, k) => `<option value="${max - k}">${max - k ? `Repair ${max - k} (${max - k} Ringgit)` : 'Leave them'}</option>`).join('')}</select><button class="primary" id="b-rep-go">Confirm</button></span>`;
+        res.after(rep);
+        $('b-go').disabled = true;
+        $('b-rep-go').onclick = () => { const n = +$('b-rep-n').value; g.resolveDecision(String(n)); rep.innerHTML = n ? `You repair ${n} wall${s(n)} of ${esc(b.j)} for ${n} Ringgit.${open - n ? ` ${open - n} stay${open - n === 1 ? 's' : ''} down until the next Tadbir.` : ''}` : `The walls of ${esc(b.j)} stay down until the next Tadbir.`; $('b-go').disabled = false; $('b-go').focus(); };
+        $('b-rep-go').focus();
+      } else if (def.bot) {
+        const fixed = b.broke - open;
+        const note = document.createElement('p'); note.className = 'small b-repnote';
+        note.textContent = fixed > 0 ? `${def.name} repairs ${fixed} wall${s(fixed)} at once${open ? `; ${open} stay${open === 1 ? 's' : ''} down until the next Tadbir` : ''}.` : `${def.name} leaves the broken walls of ${b.j} down until the next Tadbir.`;
+        res.after(note);
+      }
+    }
   };
   const skip = () => { clearTimeout(timer); while (i < r.rounds.length) { const R = r.rounds[i]; say(roundLine(b, i)); i++; if (i === r.rounds.length) { dice(R, false); showUnits(R.aU, R.dU, R.walls); } } end(); };
   const playAll = () => { $('b-act').innerHTML = '<button id="b-skip">Skip to result</button>'; $('b-skip').onclick = skip; const go = async () => { if (done) return; await step(true); if (!done && i < r.rounds.length) timer = setTimeout(go, 1100); }; go(); };

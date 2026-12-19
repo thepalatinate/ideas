@@ -6,7 +6,7 @@ import { mountIntro, stopIntro } from './intro.js';
 import * as sound from './audio.js';
 import { showBattleScene } from './battle.js';
 let autoNext = false;
-if (/[?&]test\b/.test(location.search)) window.__wotgc = { get g() { return g; }, tick: () => tick(), render: () => render() }; const autoPref = () => { try { return localStorage.getItem('wotgc-autobattle') === '1'; } catch { return false; } };
+if (/[?&]test\b/.test(location.search)) window.__wotgc = { get g() { return g; }, tick: () => tick(), render: () => render(), battle: (b, inst) => showBattle(b, tick, inst) }; const autoPref = () => { try { return localStorage.getItem('wotgc-autobattle') === '1'; } catch { return false; } };
 import {
   GOODS, GOOD_NAME, GOOD_COLOR, GOOD_EN, FACTIONS, FACTION_ORDER, PENINSULA_FACTIONS, HOMES, JAJAHAN, LAND, SEA, SEA_CURVE,
   NODES, nodeCost, nodeGives, EVENTS, MANDATS, MANDAT_ORDER, TARAF,
@@ -580,7 +580,7 @@ function showDecision(d) {
   const p = g.players[d.player];
   if (humans().length > 1) lastHuman = p.idx;
   const extra = d.odds ? `<p class="small">Attacker’s chance to win: <strong>${Math.round(d.odds.yes * 100)}%</strong> if you send the war party, <strong>${Math.round(d.odds.no * 100)}%</strong> if you don’t.</p>` : '';
-  openModal(`${p.name}: a choice`, `<p>${esc(d.text)}</p>${extra}`, d.options.map(([v, l]) => ({ label: l, primary: true, onClick: () => { closeModal(); const r = g.resolveDecision(v); if (r?.battle) return showBattle(r.battle, () => { if (g.phase === 'mandat') afterRoundStart(); else tick(); }); if (g.phase === 'mandat') afterRoundStart(); else tick(); } })));
+  openModal(`${p.name}: a choice`, `<p>${esc(d.text)}</p>${extra}`, d.options.map(([v, l]) => ({ label: l, primary: true, onClick: () => { closeModal(); const mid = g.phase === 'mandat'; const next = () => (!mid && g.phase === 'mandat' ? afterRoundStart() : tick()); const r = g.resolveDecision(v); if (r?.battle) return showBattle(r.battle, next); next(); } })));
 }
 function showHandoff(p) {
   render();

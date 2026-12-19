@@ -39,7 +39,7 @@ Twelve rounds in three Zaman. Each round: **Event**, then **Tadbir** (automatic 
 
 - Unique Laskar and Equipment abilities are mostly turned into stat bonuses (Attack, Defence, Morale). Unique Buildings give their Daulat, and a few give income or discounts.
 - Upkeep is paid automatically. If you can't pay army upkeep, your cheapest Laskar are disbanded.
-- Battles always run the full 4 rounds, with no extension or retreat. The defender always commits every ready Laskar.
+- Battles follow the hit-counting rules, including paid extension to Rounds 5 and 6, breaches and wall repair. The attacker can’t retreat in the middle of a battle.
 - Barter swaps 2 goods for 1 of any kind.
 - There is no save. Reloading the page ends the game.
 

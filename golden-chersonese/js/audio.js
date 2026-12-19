@@ -102,3 +102,21 @@ export function armAutostart(onChange) {
   const go = () => { window.removeEventListener('pointerdown', go); window.removeEventListener('keydown', go); if (!on) { play(); onChange?.(); } };
   window.addEventListener('pointerdown', go); window.addEventListener('keydown', go);
 }
+
+// Battle effects: rattling dice, a drum for hits, a gong for the result. Silent when sound is off.
+export function sfx(kind, n = 1) {
+  if (!on || !ctx) return;
+  const t = ctx.currentTime;
+  if (kind === 'dice') {
+    for (let k = 0; k < Math.min(10, 3 + n * 2); k++) {
+      const len = Math.floor(ctx.sampleRate * 0.03); const b = ctx.createBuffer(1, len, ctx.sampleRate); const d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+      const s = ctx.createBufferSource(); s.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = rnd(1800, 3400); f.Q.value = 2.5;
+      const g = ctx.createGain(); g.gain.value = rnd(0.25, 0.5); s.connect(f); f.connect(g); out(g, 0.9, 0.15); s.start(t + k * rnd(0.04, 0.07));
+    }
+  } else if (kind === 'hit') {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.25);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4); o.connect(g); out(g, 0.8, 0.3); o.start(t); o.stop(t + 0.45);
+  } else if (kind === 'win') gong(0.45, 82);
+  else if (kind === 'lose') gong(0.4, 52);
+}

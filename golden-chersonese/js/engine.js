@@ -34,6 +34,7 @@ export class Game {
     this.log = []; this.round = 0; this.phase = 'setup'; this.pass = 0; this.cursor = 0;
     this.first = 0; this.lasting = []; this.demand = {}; this.decisions = []; this.pending = null;
     this.flags = {}; this.lastBattle = null; this.winner = null;
+    this.opts = { hits: true, posts: true, ...(config.opts || {}) }; this.stats = { tw: 0, conquests: 0, razed: 0, captured: 0 }; this.truce = {};
     this.makeDeck();
     for (const p of this.players) for (let k = 0; k < 6; k++) this.drawTo(p);
     this.alam = []; for (let k = 0; k < 3; k++) { const c = this.draw(); if (c) this.alam.push(c); }
@@ -45,7 +46,7 @@ export class Game {
   clone(seed) {
     const c = Object.create(Game.prototype);
     for (const [k, v] of Object.entries(this)) { if (typeof v === 'function' || k === 'log') continue; c[k] = structuredClone(v); }
-    c.log = []; c.rand = mulberry32(seed); return c;
+    c.log = []; c.rand = mulberry32(seed); c.sim = true; return c;
   }
 
   // ---------- setup helpers ----------
@@ -123,7 +124,9 @@ export class Game {
       return true;
     });
   }
-  readyNaval(p) { return p.laskar.some(l => l.ready && l.naval && l.cur > 0); }
+  readyNaval(p) { return p.laskar.some(l => l.ready && l.naval && l.cur > 0 && !l.post); }
+  warParty(p) { return p.laskar.filter(l => !l.post); }
+  garrison(p, j) { return p.laskar.filter(l => l.post === j); }
   reach(p, j, forWar = false) {
     if (!this.inPlay.has(j)) return { ok: false, why: 'not in play' };
     if (this.ev(19)) {
@@ -240,6 +243,9 @@ export class Game {
     } else if (d.type === 'perak') {
       if (choice === 'pay' && p.ring >= 2) { p.ring -= 2; this.gain(p, 1, 'Event'); this.say(`${p.name} backs a claimant: pays 2 Ringgit, gains 1 Daulat.`); }
       else this.addToken(p, 'Perak');
+    } else if (d.type === 'answer') {
+      const w = this.warPending; this.warPending = null;
+      if (w) { const r = this.fight(this.players[w.att], w.target, w.party, choice === 'yes'); if (!this.decisions.length && this.phase === 'event') this.tadbirPhase(); return r; }
     } else if (d.type === 'pangkor') {
       p.pangkor = choice;
       if (choice === 'accept') { const k = Math.min(3, this.controlled(p).filter(j => JAJAHAN[j].r === 'P').length); this.gain(p, k, 'Event'); this.say(`${p.name} accepts a British Resident: +${k} Daulat, no wars this round.`); }
@@ -251,6 +257,7 @@ export class Game {
     const p = this.players[d.player];
     if (d.type === 'johorLama') return p.laskar.length > 1 ? 'laskar' : 'daulat';
     if (d.type === 'perak') return p.ring >= 4 ? 'pay' : 'token';
+    if (d.type === 'answer') { const w = this.warPending; return w && this.wouldAnswer(this.players[w.att], w.target, w.party) ? 'yes' : 'no'; }
     if (d.type === 'pangkor') return this.controlled(p).filter(j => JAJAHAN[j].r === 'P').length >= 2 ? 'accept' : 'refuse';
   }
   eventPhase() {
@@ -295,6 +302,7 @@ export class Game {
     this.say(`${p.name} loses ${j} to unrest: −2 Daulat, −2 goods.`, 'bad');
   }
   loseJaj(j) {
+    for (const q of this.players) for (const l of q.laskar) if (l.post === j) l.post = null;
     const o = this.ownerOf(j); if (o) o.jaj = o.jaj.filter(x => x !== j);
     delete this.owner[j]; delete this.dahagi[j]; delete this.naung[j];
   }
@@ -440,7 +448,7 @@ export class Game {
     if (p.used.Kerah) return [];
     const out = [];
     for (const c of p.hand) {
-      if (c.kind === 'L') { const k = this.laskarCost(p, c); out.push({ uid: c.uid, card: c, kind: 'laskar', cost: k.total, parts: k.parts, afford: p.ring >= k.total }); }
+      if (c.kind === 'L') { const k = this.laskarCost(p, c); const full = this.opts.armyCap && p.laskar.length >= this.opts.armyCap; out.push({ uid: c.uid, card: c, kind: 'laskar', cost: k.total, parts: k.parts, afford: !full && p.ring >= k.total, why: full ? `army limit of ${this.opts.armyCap} Laskar` : '' }); }
       if (c.kind === 'B' || c.kind === 'U') {
         const k = this.buildCost(p, c); const t = this.buildTargets(p, c);
         out.push({ uid: c.uid, card: c, kind: 'build', cost: k.total, kain: k.kain, parts: k.parts, targets: t, afford: p.ring >= k.total && p.goods.Kain >= k.kain && t.length > 0, why: !t.length ? (c.kind === 'U' ? 'not your faction' : 'no free Jajahan to build on') : '' });
@@ -520,6 +528,7 @@ export class Game {
   warCost(p, kind) {
     const parts = [['Declare war', this.event === 4 ? 2 : 1]]; if (this.event === 4) parts[0][0] += ' (Siege of Melaka)';
     let total = parts[0][1];
+    if (kind === 'tw' && this.opts.weary) { const n = (p.twz || {})[this.zaman()] || 0; if (n) { total += this.opts.weary * n; parts.push([`War weariness (${n} war${n > 1 ? 's' : ''} this Zaman)`, this.opts.weary * n]); } }
     if (this.event === 3 && p.faction === 'Acheh') { total = 0; parts.push(['Acehnese Assault', 'free']); }
     if (this.event === 7 && kind === 'tw' && this.isFirst(p, 'tw')) { total = 0; parts.push(['Iskandar Muda (first war)', 'free']); }
     if (this.event === 10 && kind === 'cw' && (p.faction === 'VOC' || (!this.has('VOC') && this.isFirst(p, 'cw')))) { total = 0; parts.push(['VOC Conquest', 'free']); }
@@ -529,10 +538,13 @@ export class Game {
     if (p.used.Gempur) return { tw: [], cw: [], pacify: [] };
     const noWar = this.event === 30 && p.pangkor === 'accept';
     const tw = [], cw = [], pacify = [];
-    const ready = p.laskar.filter(l => l.ready && l.cur > 0);
+    const ready = p.laskar.filter(l => l.ready && l.cur > 0 && !l.post);
     if (!noWar && ready.length) {
       const cost = this.warCost(p, 'tw');
+      const capped = this.opts.warCap && ((p.twz || {})[this.zaman()] || 0) >= this.opts.warCap;
       for (const j of this.inPlay) {
+        if (capped) break;
+        if (this.truce[j] > this.round) continue;
         const o = this.ownerOf(j); if (!o || o === p) continue;
         if (this.ev(16) && p.faction === 'Kedah' && o.jaj.includes('Pulau Pinang')) continue;
         const r = this.reach(p, j, true); if (!r.ok) continue;
@@ -546,18 +558,44 @@ export class Game {
   }
 
   // ---------- battle ----------
-  battleSetup(p, target, partyUids) {
+  // Who would defend: the garrison of the Jajahan; if it has none, the owner may answer with ready war-party Laskar.
+  responders(owner, j, max) {
+    if (!this.opts.posts) return [];
+    return owner.laskar.filter(l => !l.post && l.ready && l.cur > 0).sort((a, b) => (b.D + (b.equip?.dD || 0)) * 2 + b.cur - ((a.D + (a.equip?.dD || 0)) * 2 + a.cur)).slice(0, max);
+  }
+  canAnswer(owner, target) {
+    if (!this.opts.posts) return false;
+    if (target.kind !== 'cw' && this.garrison(owner, target.j).some(l => l.cur > 0)) return false;
+    return this.responders(owner, target.j, 3).length > 0;
+  }
+  // The owner's choice to answer with the war party (computer players and look-ahead copies decide at once).
+  wouldAnswer(p, target, partyUids) {
+    const st = this.battleSetup(p, target, partyUids, false);
+    if (!st.party.length) return false;
+    return this.winProb(st, 16) > 0.3;
+  }
+  battleSetup(p, target, partyUids, respond) {
     const cw = target.kind === 'cw';
     const j = cw ? null : target.j;
     const owner = cw ? this.players[target.owner] : this.ownerOf(j);
     const r = cw ? { ok: true, nonadj: false } : this.reach(p, j, true);
     const max = cw ? 3 : JAJAHAN[j].max;
-    let party = p.laskar.filter(l => partyUids.includes(l.uid) && l.ready && l.cur > 0).slice(0, max);
-    const defenders = owner.laskar.filter(l => l.ready && l.cur > 0);
-    let walls, ddef; const modsA = [], modsD = []; let pre = 0;
-    if (cw) { walls = 2; ddef = 1; }
+    const amax = this.opts.attCap ? Math.min(max, this.opts.attCap) : max;
+    let party = p.laskar.filter(l => partyUids.includes(l.uid) && l.ready && l.cur > 0 && !l.post).slice(0, amax);
+    let defenders, answered = false;
+    if (!this.opts.posts) defenders = owner.laskar.filter(l => l.ready && l.cur > 0);
     else {
-      const J = JAJAHAN[j]; walls = J.m; ddef = J.d + 1;
+      defenders = cw ? [] : this.garrison(owner, j).filter(l => l.cur > 0);
+      if (!defenders.length && this.canAnswer(owner, target)) {
+        if (respond === undefined) respond = this.wouldAnswer(p, target, partyUids);
+        if (respond) { defenders = this.responders(owner, j, max); answered = true; }
+      }
+    }
+    if (this.opts.defCap) defenders = defenders.slice(0, this.opts.defCap === 'sym' ? max : this.opts.defCap);
+    let walls, ddef; const modsA = [], modsD = []; let pre = 0;
+    if (cw) { walls = this.opts.cwWalls ?? 2; ddef = 1; }
+    else {
+      const J = JAJAHAN[j]; walls = J.m; ddef = J.d + (this.opts.garrison ?? 1) + (this.opts.devDef && (this.build[j] || this.taraf[j]) ? 1 : 0);
       if (['Kubu', 'Parit'].includes(this.build[j])) walls++;
       if (this.taraf[j] === 'Pagar') modsD.push(['Pagar', 1]);
       if (this.taraf[j] === 'Istana Hinggap' && j in this.dahagi) modsD.push(['Istana Hinggap', 1]);
@@ -565,8 +603,8 @@ export class Game {
       if (j === 'Pidie' && defenders.some(l => l.type === 'Infantry')) walls++;
       if (['Gayo', 'Jambi', 'Bengkulu', 'Thrang-Setul'].includes(j)) pre = 1;
       if (j === 'Aru' && r.nonadj) modsD.push(['Aru ability', 1]);
-      if (owner.faction === 'Siak' && !owner.used.Pertahanan && this.neighbours(j).some(n => owner.jaj.includes(n))) { modsD.push(['Pertahanan Bersekutu', 1]); owner.used.Pertahanan = true; }
-      else if (owner.faction === 'Kedah' && !owner.used.Benteng && this.neighbours(j).includes('KEDAH')) { modsD.push(['Benteng Utara', 1]); owner.used.Benteng = true; }
+      if (owner.faction === 'Siak' && !owner.used.Pertahanan && this.neighbours(j).some(n => owner.jaj.includes(n))) modsD.push(['Pertahanan Bersekutu', 1, 'Pertahanan']);
+      else if (owner.faction === 'Kedah' && !owner.used.Benteng && this.neighbours(j).includes('KEDAH')) modsD.push(['Benteng Utara', 1, 'Benteng']);
       if (['Inong Balee', 'Benteng Siak', 'Kota Kuala Muda', 'Middelburg', 'Phra Puttha Sihing'].some(u => this.hasUnique(owner, u))) modsD.push(['Unique Building', 1]);
       if (this.event === 3 && owner.faction === 'Johore') modsD.push(['Acehnese Assault', 1]);
       if (this.event === 12 && owner.faction === 'Johore') modsD.push(['Raja Kecil', 1]);
@@ -587,11 +625,12 @@ export class Game {
     } else if (this.event === 10 && p.faction === 'VOC') modsA.push(['VOC Conquest', 1]);
     if (this.event === 28) modsA.push(['Arms Market', 1]);
     if (r.nonadj && !party.some(l => l.naval)) {
-      const nav = p.laskar.find(l => l.naval && l.ready && l.cur > 0); if (nav) { party = party.slice(0, max - 1).concat([nav]); }
+      const nav = p.laskar.find(l => l.naval && l.ready && l.cur > 0 && !l.post); if (nav) { party = party.slice(0, max - 1).concat([nav]); }
     }
-    return { cw, j, node: target.node, owner, party, defenders, walls, ddef, modsA, modsD, pre, nonadj: r.nonadj, max };
+    return { cw, j, node: target.node, owner, party, defenders, answered, walls, ddef, modsA, modsD, pre, nonadj: r.nonadj, max };
   }
   rollBattle(st, sim = false, attacker = null) {
+    if (this.opts.hits) return this.rollHits(st, sim, attacker);
     const rand = this.rand;
     const ord = { Infantry: 0, Cavalry: 1, Artillery: 2 };
     const A = st.party.map(l => ({ l, type: l.type, cur: l.cur, a: l.A + (l.equip?.dA || 0), d: l.D + (l.equip?.dD || 0) })).sort((x, y) => ord[x.type] - ord[y.type]);
@@ -613,6 +652,36 @@ export class Game {
     }
     const am = sum(A.map(x => x.cur)), dm = sum(D.map(x => x.cur)) + walls;
     return { win: am > dm, rounds, A, D, walls, am, dm, mA, mD };
+  }
+  // Hit-counting battle: every die at or above the threshold is a hit; both sides strike each round;
+  // attacker hits break walls first (every round, or only the first round), then defenders' Morale.
+  // The attacker takes the target only by breaking all walls and every defender within the rounds allowed.
+  rollHits(st, sim = false, attacker = null) {
+    const rand = this.rand, o = this.opts;
+    const R = o.rounds || 4, aT = o.attHit || 5, dT = o.defHit || 5;
+    const ord = { Infantry: 0, Cavalry: 1, Artillery: 2 };
+    const mk = l => ({ l, type: l.type, cur: l.cur, a: l.A + (l.equip?.dA || 0), d: l.D + (l.equip?.dD || 0) });
+    const A = st.party.map(mk).sort((x, y) => ord[x.type] - ord[y.type]), D = st.defenders.map(mk).sort((x, y) => ord[x.type] - ord[y.type]);
+    const cap = n => Math.max(-2, Math.min(2, n)); const mA = cap(sum(st.modsA.map(m => m[1]))), mD = cap(sum(st.modsD.map(m => m[1])));
+    let walls = st.walls; const rounds = []; const d6 = () => 1 + Math.floor(rand() * 6);
+    if (st.pre && A.length) { A[0].cur -= st.pre; if (A[0].cur <= 0) A.shift(); }
+    let reroll = attacker && attacker.faction === 'VOC' && !attacker.used.Meriam;
+    const snap = S => S.map(x => ({ n: x.l.name, c: x.cur, t: x.type }));
+    const start = { a: snap(A), d: snap(D), walls };
+    for (let r = 1; r <= R; r++) {
+      if (!A.length || (!D.length && (walls <= 0 || (o.wallsFirst && r > 1)))) break;
+      const nA = Math.min(8, Math.max(0, sum(A.map(x => x.a)) + mA)), nD = Math.min(8, Math.max(1, sum(D.map(x => x.d)) + st.ddef + mD));
+      const ra = Array.from({ length: nA }, d6), rd = Array.from({ length: nD }, d6);
+      if (reroll && ra.length) { const i = ra.indexOf(Math.min(...ra)); if (ra[i] < aT) ra[i] = d6(); reroll = false; if (!sim) attacker.used.Meriam = true; }
+      let ah = ra.filter(x => x >= aT).length, dh = rd.filter(x => x >= dT).length; const hitsA = ah, hitsD = dh;
+      if (!o.wallsFirst || r === 1) while (ah > 0 && walls > 0) { walls--; ah--; }
+      while (ah > 0 && D.length) { D[0].cur--; ah--; if (D[0].cur <= 0) D.shift(); }
+      while (dh > 0 && A.length) { A[0].cur--; dh--; if (A[0].cur <= 0) A.shift(); }
+      rounds.push({ r, ra, rd, ta: hitsA, td: hitsD, out: `Attacker ${hitsA} hit${hitsA === 1 ? '' : 's'}, defender ${hitsD}`, aLeft: sum(A.map(x => x.cur)), dLeft: sum(D.map(x => x.cur)) + Math.max(0, walls), aU: snap(A), dU: snap(D), walls, aT, dT });
+    }
+    const wallsLeft = o.wallsFirst ? 0 : walls;
+    const win = A.length > 0 && D.length === 0 && wallsLeft <= 0;
+    return { win, rounds, start, A, D, walls, am: sum(A.map(x => x.cur)), dm: sum(D.map(x => x.cur)) + Math.max(0, wallsLeft), mA, mD, hits: true };
   }
   winProb(st, n = 40) {
     const save = this.rand; let w = 0; const r = mulberry32(Math.floor(save() * 1e9)); this.rand = r;
@@ -650,13 +719,29 @@ export class Game {
   do_kerah(p, a) {
     const o = this.kerahOptions(p).find(x => x.uid === a.uid); if (!o || !o.afford) return { ok: false, msg: o?.why || 'You can\u2019t afford that.' };
     const c = o.card; p.hand = p.hand.filter(x => x !== c); p.used.Kerah = true;
-    if (o.kind === 'laskar') this.field(p, c, o);
+    if (o.kind === 'laskar') this.field(p, c, o, a.post);
     else this.doBuild(p, c, a.target || o.targets[0], o);
     return { ok: true };
   }
-  field(p, c, o) {
+  postOk(p, j) { return !!j && this.opts.posts && p.jaj.includes(j) && this.garrison(p, j).length < 2; }
+  // Free action, once per round: move Laskar between garrisons and the war party.
+  do_deploy(p, a) {
+    if (!this.opts.posts) return { ok: false, msg: 'Garrisons are off in this game.' };
+    if (p.used.Deploy) return { ok: false, msg: 'You have already redeployed this round.' };
+    const next = new Map(p.laskar.map(l => [l.uid, l.post || null]));
+    for (const m of a.moves || []) if (next.has(m.uid)) next.set(m.uid, m.post || null);
+    const count = {};
+    for (const [, j] of next) if (j) { if (!p.jaj.includes(j)) return { ok: false, msg: `You don’t hold ${j}.` }; count[j] = (count[j] || 0) + 1; if (count[j] > 2) return { ok: false, msg: `At most 2 Laskar can garrison ${j}.` }; }
+    let n = 0; for (const l of p.laskar) { const j = next.get(l.uid); if ((l.post || null) !== j) { l.post = j; n++; } }
+    if (!n) return { ok: false, msg: 'Nothing moved.' };
+    p.used.Deploy = true;
+    const g = p.laskar.filter(l => l.post);
+    this.say(`${p.name} redeploys: ${g.length ? g.map(l => `${l.name} holds ${l.post}`).join(', ') : 'everyone joins the war party'}.`);
+    return { ok: true, keepTurn: true };
+  }
+  field(p, c, o, post) {
     const s = this.laskarStats(c.name); p.ring -= o.cost; this.markFirst(p, 'laskar');
-    p.laskar.push({ uid: this.uid++, name: c.name, type: s.type, cost: s.cost, mor: s.mor, A: s.A, D: s.D, naval: s.naval, unique: !!s.unique, faction: s.faction, cur: s.mor, ready: true, equip: null });
+    p.laskar.push({ uid: this.uid++, name: c.name, type: s.type, cost: s.cost, mor: s.mor, A: s.A, D: s.D, naval: s.naval, unique: !!s.unique, faction: s.faction, cur: s.mor, ready: true, equip: null, post: this.postOk(p, post) ? post : null });
     const own = s.unique && s.faction === p.faction;
     if (own) this.gain(p, 1, 'Unique Laskar');
     this.say(`${p.name} fields ${c.name} for ${o.cost} Ringgit${own ? ' (+1 Daulat)' : ''}.`);
@@ -744,6 +829,7 @@ export class Game {
     if (p.used.Jelajah) return [];
     const out = [];
     for (const c of this.alam) {
+      if (c.kind === 'L' && this.opts.armyCap && p.laskar.length >= this.opts.armyCap) { out.push({ uid: c.uid, card: c, afford: false, why: `army limit of ${this.opts.armyCap} Laskar` }); continue; }
       if (c.kind === 'L') { if (c.unique && c.faction !== p.faction) { out.push({ uid: c.uid, card: c, afford: false, why: `only ${c.faction} can take this Unique Laskar` }); continue; } const k = this.laskarCost(p, c); out.push({ uid: c.uid, card: c, cost: k.total, parts: k.parts, afford: p.ring >= k.total }); }
       else if (c.kind === 'E') { const k = this.equipCost(p, c); const own = !c.faction || c.faction === p.faction; const ok = own && p.laskar.some(l => !l.equip); out.push({ uid: c.uid, card: c, cost: k.total, parts: k.parts, afford: ok && p.ring >= k.total, why: !own ? `only ${c.faction} can take this Unique Equipment` : ok ? '' : 'needs a Laskar without Equipment' }); }
       else { const k = this.buildCost(p, c); const t = this.buildTargets(p, c); out.push({ uid: c.uid, card: c, cost: k.total, kain: k.kain, parts: k.parts, targets: t, afford: t.length > 0 && p.ring >= k.total && p.goods.Kain >= k.kain, why: t.length ? '' : c.kind === 'U' ? `only ${c.faction} can build this Unique Building` : 'nowhere to build it' }); }
@@ -755,7 +841,7 @@ export class Game {
     for (const pk of picks) {
       const o = this.jelajahOptions(p).find(x => x.uid === pk.uid); if (!o || !o.afford) continue;
       const c = o.card; this.alam = this.alam.filter(x => x !== c);
-      if (c.kind === 'L') this.field(p, c, o);
+      if (c.kind === 'L') this.field(p, c, o, pk.post);
       else if (c.kind === 'E') { const l = p.laskar.find(x => x.uid === pk.laskar) || p.laskar.find(x => !x.equip); const s = this.equipStats(c.name); p.ring -= o.cost; l.equip = { name: c.name, dA: s.dA, dD: s.dD, dM: s.dM }; l.cur += s.dM; this.markFirst(p, 'equip'); this.discard.push(c); this.say(`${p.name} takes ${c.name} from the Alam for ${l.name}.`); }
       else this.doBuild(p, c, pk.target || o.targets[0], o);
       n++;
@@ -766,18 +852,36 @@ export class Game {
   do_gempur(p, a) {
     const w = this.warOptions(p);
     if (a.kind === 'pacify') {
-      const l = p.laskar.find(x => x.ready && x.cur > 0); if (!l || !(a.j in this.dahagi) || p.ring < 2 || !this.goodsTotal(p)) return { ok: false, msg: 'Can\u2019t pacify.' };
+      const l = p.laskar.find(x => x.ready && x.cur > 0 && !x.post); if (!l || !(a.j in this.dahagi) || p.ring < 2 || !this.goodsTotal(p)) return { ok: false, msg: 'Can\u2019t pacify.' };
       p.ring -= 2; this.payGoods(p, 1); l.ready = false; delete this.dahagi[a.j]; p.used.Gempur = true;
       this.say(`${p.name} pacifies ${a.j}.`, 'good'); return { ok: true };
     }
     const o = a.kind === 'tw' ? w.tw.find(x => x.j === a.j) : w.cw.find(x => x.node === a.node && x.owner === a.owner);
     if (!o || !o.afford) return { ok: false, msg: 'You can\u2019t attack that.' };
-    const st = this.battleSetup(p, { kind: a.kind, j: a.j, node: a.node, owner: a.owner }, a.party || p.laskar.map(l => l.uid));
-    if (!st.party.length) return { ok: false, msg: 'Choose at least one ready Laskar.' };
+    const target = { kind: a.kind, j: a.j, node: a.node, owner: a.owner }, party = a.party || p.laskar.map(l => l.uid);
+    const st0 = this.battleSetup(p, target, party, false);
+    if (!st0.party.length) return { ok: false, msg: 'Choose at least one ready Laskar.' };
     p.ring -= o.cost; p.used.Gempur = true; this.markFirst(p, a.kind);
+    const owner = st0.owner;
+    if (this.canAnswer(owner, target) && !owner.bot && !this.sim && a.respond === undefined) {
+      const nm = a.kind === 'cw' ? `your Tier I in ${a.node}` : a.j;
+      this.warPending = { att: p.idx, target, party };
+      this.decisions.push({ player: owner.idx, type: 'answer', text: `${p.name} attacks ${nm}, which has no garrison. Send your war party to defend it? They will be spent for the round.`, options: [['yes', 'Send the war party'], ['no', 'Leave it to the walls']], odds: { yes: this.winProb(this.battleSetup(p, target, party, true), 200), no: this.winProb(st0, 200) } });
+      this.say(`${p.name} marches on ${nm}…`);
+      return { ok: true, pendingBattle: true };
+    }
+    return this.fight(p, target, party, a.respond);
+  }
+  fight(p, target, party, respond) {
+    const a = target;
+    const st = this.battleSetup(p, target, party, respond);
+    if (a.kind === 'tw') { this.stats.tw++; const z = this.zaman(); p.twz = p.twz || {}; p.twz[z] = (p.twz[z] || 0) + 1; }
     if (a.kind === 'tw' || a.kind === 'cw') { const tgtOwner = a.kind === 'cw' ? this.players[a.owner] : this.ownerOf(a.j); if (tgtOwner) tgtOwner.grudge[p.idx] = this.round + 2; }
     for (const m of st.modsA) if (m[2]) p.used[m[2]] = true;
+    for (const m of st.modsD) if (m[2]) st.owner.used[m[2]] = true;
+    const odds = !this.sim && this.players.some(q => !q.bot) ? this.winProb(st, 1000) : null;
     const res = this.rollBattle(st, false, p);
+    if (!st.cw) { const k = st.answered ? 'answered' : st.defenders.length ? 'garrisoned' : 'empty'; this.stats[k] = (this.stats[k] || 0) + 1; this.stats[k + 'Won'] = (this.stats[k + 'Won'] || 0) + (res.win ? 1 : 0); }
     // apply results
     const applyBack = (side, left) => { for (const x of side) x.l.cur = 0; for (const x of left) x.l.cur = x.cur; };
     applyBack(st.party.map(l => ({ l })), res.A); applyBack(st.defenders.map(l => ({ l })), res.D);
@@ -792,13 +896,16 @@ export class Game {
         this.nodes[st.node][1].push(p.idx); p.trade[st.node] = 1; this.gain(st.owner, -1, 'Lost battle');
         if (p.faction === 'VOC' && !p.used.Kontrak) { p.ring += 1; p.used.Kontrak = true; }
       } else {
+        if (this.build[st.j] || this.taraf[st.j]) { if (this.opts.raze) { this.stats.razed++; delete this.build[st.j]; if (this.opts.raze === 'all') delete this.taraf[st.j]; } else this.stats.captured++; }
+        this.stats.conquests++; if (this.opts.truce) this.truce[st.j] = this.round + this.opts.truce;
+        for (const l of this.garrison(st.owner, st.j)) this.removeLaskar(st.owner, l);
         this.loseJaj(st.j); this.gain(st.owner, -1, 'Lost battle');
         this.owner[st.j] = p.idx; p.jaj.push(st.j);
         if (st.nonadj && this.event !== 7) this.dahagi[st.j] = 2;
       }
       this.say(`${p.name} wins the battle for ${name}! (+2 Daulat)`, 'good');
     } else { this.gain(p, -1, 'Lost battle'); this.say(`${p.name}'s attack on ${name} fails (−1 Daulat).`, 'bad'); }
-    this.lastBattle = { attacker: p.idx, defender: st.owner.idx, target: name, res, st: { walls: st.walls, ddef: st.ddef, modsA: st.modsA, modsD: st.modsD, pre: st.pre, party: st.party.map(l => l.name), defenders: st.defenders.map(l => l.name) } };
+    this.lastBattle = { attacker: p.idx, defender: st.owner.idx, target: name, kind: target.kind, j: st.j, node: st.node, odds, res, st: { nonadj: st.nonadj,  answered: st.answered, garrisoned: !st.cw && !st.answered && st.defenders.length > 0, walls: st.walls, ddef: st.ddef, modsA: st.modsA, modsD: st.modsD, pre: st.pre, party: st.party.map(l => l.name), defenders: st.defenders.map(l => l.name) } };
     return { ok: true, battle: this.lastBattle };
   }
   do_orangLaut(p, a) {

@@ -196,9 +196,26 @@ export function botRencanaPlace(g, p, n) {
   return [...p.hand].sort((a, b) => keep(a) - keep(b)).slice(0, n).map(c => c.uid);
 }
 
+// Garrison plan: stance decides how much of the army stays home; border land with buildings comes first.
+const GARRISON_SHARE = { builder: 0.35, merchant: 0.4, conqueror: 0.25 };
+export function botDeployPlan(g, p, pr = profile(g, p)) {
+  if (!g.opts.posts || p.used.Deploy || p.laskar.length < 2) return null;
+  const threat = j => g.players.filter(q => q !== p && g.reach(q, j, true).ok).length;
+  const worth = j => jval(g, p, j) + (g.build[j] ? 1.5 : 0) + (g.taraf[j] ? 1 : 0);
+  const spots = p.jaj.map(j => [j, threat(j) ? worth(j) * (0.6 + 0.4 * threat(j)) : 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const share = (g.opts.gshare || GARRISON_SHARE)[pr.stance];
+  const n = Math.min(Math.round(p.laskar.length * share), spots.length * 2);
+  const keepers = [...p.laskar].filter(l => !l.naval).sort((a, b) => (b.D - b.A) - (a.D - a.A) || b.cur - a.cur).slice(0, n);
+  const want = new Map(p.laskar.map(l => [l.uid, null]));
+  let k = 0; for (let pass = 0; pass < 2; pass++) for (const [j] of spots) if (k < keepers.length) want.set(keepers[k++].uid, j);
+  const moves = p.laskar.filter(l => (l.post || null) !== want.get(l.uid)).map(l => ({ uid: l.uid, post: want.get(l.uid) }));
+  return moves.length ? { type: 'deploy', moves } : null;
+}
+
 // Play one bot turn (handles Rencana's follow-up placement)
 export function botTurn(g) {
   const p = g.current(); if (!p) return null;
+  const dp = botDeployPlan(g, p); if (dp) g.act(dp);
   const a = botAction(g, p);
   let r = g.act(a);
   if (!r.ok) r = g.act({ type: 'skip' });

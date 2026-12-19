@@ -23,7 +23,7 @@ export class Game {
     this.players = config.seats.map((s, i) => ({
       idx: i, faction: s.faction, name: s.name || s.faction, bot: !!s.bot,
       ring: 6, goods: EMPTY_GOODS(), daulat: 0, hand: [], laskar: [], jaj: [], trade: {},
-      wonder: false, uniques: [], tradeGood: {}, used: {}, firsts: {}, src: {}, pangkor: null,
+      wonder: false, uniques: [], tradeGood: {}, used: {}, firsts: {}, src: {}, pangkor: null, ai: s.ai || null, grudge: {},
     }));
     for (const p of this.players) for (const g of FACTIONS[p.faction].goods) p.goods[g] += 1;
     // seat compensation: 0,1,2,3 Daulat clockwise from first player (seat 0 starts)
@@ -39,6 +39,13 @@ export class Game {
     this.alam = []; for (let k = 0; k < 3; k++) { const c = this.draw(); if (c) this.alam.push(c); }
     this.makeEvents();
     this.say(`A new game begins with ${this.players.map(p => p.name + ' (' + p.faction + ')').join(', ')}.`, 'sys');
+  }
+
+  // Deep copy for AI look-ahead: no log, its own random stream.
+  clone(seed) {
+    const c = Object.create(Game.prototype);
+    for (const [k, v] of Object.entries(this)) { if (typeof v === 'function' || k === 'log') continue; c[k] = structuredClone(v); }
+    c.log = []; c.rand = mulberry32(seed); return c;
   }
 
   // ---------- setup helpers ----------
@@ -768,6 +775,7 @@ export class Game {
     const st = this.battleSetup(p, { kind: a.kind, j: a.j, node: a.node, owner: a.owner }, a.party || p.laskar.map(l => l.uid));
     if (!st.party.length) return { ok: false, msg: 'Choose at least one ready Laskar.' };
     p.ring -= o.cost; p.used.Gempur = true; this.markFirst(p, a.kind);
+    if (a.kind === 'tw' || a.kind === 'cw') { const tgtOwner = a.kind === 'cw' ? this.players[a.owner] : this.ownerOf(a.j); if (tgtOwner) tgtOwner.grudge[p.idx] = this.round + 2; }
     for (const m of st.modsA) if (m[2]) p.used[m[2]] = true;
     const res = this.rollBattle(st, false, p);
     // apply results

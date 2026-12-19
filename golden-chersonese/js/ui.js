@@ -1,6 +1,6 @@
 // War of the Golden Chersonese — browser interface
 import { Game } from './engine.js';
-import { botTurn, botRencanaPlace } from './bot.js';
+import { botTurn, botRencanaPlace, DIFFICULTY, STANCE, FACTION_STANCE } from './bot.js';
 import { GEO, TRADE_GEO } from './geo.js';
 import {
   GOODS, GOOD_NAME, GOOD_COLOR, GOOD_EN, FACTIONS, FACTION_ORDER, PENINSULA_FACTIONS, HOMES, JAJAHAN, LAND, SEA, SEA_CURVE,
@@ -13,7 +13,7 @@ const ROMAN = ['I', 'II', 'III'];
 const TYPE = { L: ['Laskar', '#8A2C22'], E: ['Equipment', '#2D4A6B'], B: ['Building', '#6B4A2B'], U: ['Unique Building', '#6B4A2B'] };
 const BOT_DELAY = 650;
 
-let g = null, tips = true, sel = null, tab = 'players', lastHuman = null, revealed = null, tadbirReport = null, busy = false, tutorialMode = false;
+let g = null, showStances = true, tips = true, sel = null, tab = 'players', lastHuman = null, revealed = null, tadbirReport = null, busy = false, tutorialMode = false;
 
 // ======================= SETUP =======================
 function seatRow(i, n) {
@@ -23,7 +23,18 @@ function seatRow(i, n) {
     <select class="s-fac" aria-label="Seat ${i + 1} faction">${opts}</select>
     <input type="text" class="s-name" aria-label="Seat ${i + 1} name" placeholder="Name">
     <select class="s-bot" aria-label="Seat ${i + 1} controller"><option value="0">Human</option><option value="1">Computer</option></select>
+    <div class="ai-row">
+      <label>Difficulty <select class="s-diff" aria-label="Seat ${i + 1} difficulty">${Object.entries(DIFFICULTY).map(([k, d]) => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${d.name} (${d.en})</option>`).join('')}</select></label>
+      <label>Stance <select class="s-stance" aria-label="Seat ${i + 1} stance"><option value="default">Faction default</option>${Object.entries(STANCE).map(([k, s]) => `<option value="${k}">${s.name} (${s.en})</option>`).join('')}<option value="random">Random</option></select></label>
+      <span class="s-hint small muted"></span>
+    </div>
   </div>`;
+}
+function seatHint(el) {
+  const bot = el.querySelector('.s-bot').value === '1'; el.querySelector('.ai-row').classList.toggle('hidden', !bot);
+  const v = el.querySelector('.s-stance').value, f = el.querySelector('.s-fac').value;
+  const k = v === 'default' ? FACTION_STANCE[f] : v;
+  el.querySelector('.s-hint').textContent = k === 'random' ? 'A stance is drawn at random and kept secret if stances are hidden.' : `${v === 'default' ? STANCE[k].name + ': ' : ''}${STANCE[k].blurb}`;
 }
 function renderSeats() {
   const n = +$('#num-players').value;
@@ -33,13 +44,19 @@ function renderSeats() {
     el.querySelector('.s-fac').value = defaults[i];
     el.querySelector('.s-bot').value = i === 0 ? '0' : '1';
     el.querySelector('.s-name').value = i === 0 ? 'You' : '';
+    el.querySelectorAll('select').forEach(s => s.addEventListener('change', () => seatHint(el)));
+    seatHint(el);
   });
 }
 function readSeats() {
-  const seats = [...document.querySelectorAll('.seat')].map(el => ({
-    faction: el.querySelector('.s-fac').value, bot: el.querySelector('.s-bot').value === '1',
-    name: el.querySelector('.s-name').value.trim(),
-  }));
+  const keys = Object.keys(STANCE);
+  const seats = [...document.querySelectorAll('.seat')].map(el => {
+    const faction = el.querySelector('.s-fac').value, bot = el.querySelector('.s-bot').value === '1';
+    let stance = el.querySelector('.s-stance').value;
+    if (stance === 'default') stance = FACTION_STANCE[faction];
+    if (stance === 'random') stance = keys[Math.floor(Math.random() * keys.length)];
+    return { faction, bot, name: el.querySelector('.s-name').value.trim(), ai: bot ? { diff: el.querySelector('.s-diff').value, stance } : null };
+  });
   const fs = seats.map(s => s.faction);
   if (new Set(fs).size !== fs.length) return 'Each seat needs a different faction.';
   if (fs.includes('Acheh') !== fs.includes('Siak')) return 'Acheh and Siak play together: pick both or neither.';
@@ -175,6 +192,11 @@ function breakdown(parts, unit) {
   return bits.join(' · ') + (nums.length > 1 ? ` = <strong>${tot} ${unit}</strong>` : '');
 }
 function goodsChips(goods) { return GOODS.map(k => `<span class="chip" title="${GOOD_EN[k]}"><i style="background:${GOOD_COLOR[k]}"></i>${GOOD_NAME[k]} ${goods[k]}</span>`).join(''); }
+function aiLabel(p) {
+  const d = DIFFICULTY[p.ai?.diff || 'normal']; const s = STANCE[p.ai?.stance || FACTION_STANCE[p.faction]];
+  const shifted = p.shift && p.shift.z === g.zaman() && showStances ? ' → turned Sang Saudagar (boxed in)' : '';
+  return `AI · ${d.name}${showStances ? ` · ${s.name}` : ' · stance hidden'}${shifted}`;
+}
 function cardHTML(c, extra = '') {
   const [tn, col] = TYPE[c.kind]; let body = '', stats = '';
   if (c.kind === 'L') { const s = g.laskarStats(c.name); stats = `<span>A ${s.A}</span><span>D ${s.D}</span><span>M ${s.mor}</span>`; body = `${s.type}${s.naval ? ' · Naval' : ''}. ${esc(s.text || '')}`; }
@@ -254,7 +276,7 @@ function renderSide() {
   else if (c) {
     const F = FACTIONS[c.faction]; ban.style.background = F.color; ban.style.color = F.fg;
     const order = g.passOrder().map(i => g.players[i].faction).join(' → ');
-    ban.innerHTML = `${c.bot ? esc(c.name) + ' is thinking…' : c.name === 'You' ? 'Your turn' : esc(c.name) + '’s turn'}<div class="small" style="font-family:var(--sans);opacity:.85">Pass ${g.pass + 1} of 3 · order: ${esc(order)}</div>`;
+    ban.innerHTML = `${c.bot ? esc(c.name) + ` is thinking…<span class="small" style="font-family:var(--sans);opacity:.85;margin-left:8px">${esc(aiLabel(c).replace('AI · ', ''))}</span>` : c.name === 'You' ? 'Your turn' : esc(c.name) + '’s turn'}<div class="small" style="font-family:var(--sans);opacity:.85">Pass ${g.pass + 1} of 3 · order: ${esc(order)}</div>`;
   }
   // player panel
   if (v) {
@@ -301,7 +323,7 @@ function renderTab() {
   const v = viewer(); let h = '';
   if (tab === 'players') {
     h = `<table><thead><tr><th>Player</th><th>Daulat</th><th>Ringgit</th><th>Goods</th><th>Jajahan</th><th>Laskar</th><th>Trade</th><th>Hand</th></tr></thead><tbody>` +
-      g.players.map(p => `<tr><td><span class="chip"><i style="background:${FACTIONS[p.faction].color}"></i>${esc(p.name)}</span>${p.bot ? ' <span class="muted small">AI</span>' : ''}</td>
+      g.players.map(p => `<tr><td><span class="chip"><i style="background:${FACTIONS[p.faction].color}"></i>${esc(p.name)}</span>${p.bot ? `<div class="small muted">${aiLabel(p)}</div>` : ''}</td>
         <td><strong>${p.daulat}</strong></td><td>${p.ring}</td><td class="small">${GOODS.filter(k => p.goods[k]).map(k => `${GOOD_NAME[k]} ${p.goods[k]}`).join(', ') || '—'}</td>
         <td class="small">${p.jaj.map(j => esc(j) + (g.dahagi[j] ? ` (D${g.dahagi[j]})` : '')).join(', ') || '—'}</td>
         <td class="small">${p.laskar.map(l => esc(l.name)).join(', ') || '—'}</td>
@@ -637,9 +659,9 @@ $('#coach-skip').onclick = () => { coachI = coachSteps.length; showCoach(); tips
 $('#num-players').onchange = renderSeats;
 $('#btn-start').onclick = () => {
   const s = readSeats(); if (typeof s === 'string') { $('#setup-error').textContent = s; return; }
-  tips = $('#opt-tutorial').checked; tutorialMode = false; startGame(s);
+  tips = $('#opt-tutorial').checked; showStances = $('#opt-stances').checked; tutorialMode = false; startGame(s);
 };
-$('#btn-tutorial-game').onclick = () => { tips = true; tutorialMode = true; startGame([{ faction: 'Kedah', name: 'You', bot: false }, { faction: 'VOC', name: 'VOC (AI)', bot: true }], 1511); };
+$('#btn-tutorial-game').onclick = () => { tips = true; tutorialMode = true; showStances = true; startGame([{ faction: 'Kedah', name: 'You', bot: false }, { faction: 'VOC', name: 'VOC (AI)', bot: true, ai: { diff: 'easy', stance: 'merchant' } }], 1511); };
 $('#btn-rules').onclick = $('#btn-rules2').onclick = () => openModal('How to play', RULES);
 $('#btn-new').onclick = () => openModal('Start a new game?', '<p>The current game will be lost.</p>', [{ label: 'Cancel' }, { label: 'New game', primary: true, onClick: () => location.reload() }]);
 $('#btn-help').onclick = () => { tips = true; render(); startCoach(INTRO_STEPS); };

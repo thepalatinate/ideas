@@ -138,3 +138,7 @@ th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: v
 }
 .layout > *, .map-wrap { min-width: 0; }
 .map { max-width: 100%; }
+
+.ai-row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding-top: 4px; border-top: 1px dashed var(--line); }
+.ai-row label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.ai-row .s-hint { flex-basis: 100%; }

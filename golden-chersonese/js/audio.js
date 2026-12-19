@@ -82,6 +82,22 @@ function serunai(level = 0.06) {
   reed.connect(rg); body.connect(bg); rg.connect(f1); bg.connect(f1); f1.connect(f2); f2.connect(lp); lp.connect(g); out(g, 0.4, 0.85);
   for (const o of [reed, body, vib, ns]) { o.start(t0); o.stop(end + 0.3); }
 }
+// Distant birds in place of the sea: short bulbul-like chirps and, now and then, a koel's rising "ku-oo".
+function voice(freqs, durs, level, pan) {
+  const t0 = ctx.currentTime + 0.02; const o = ctx.createOscillator(); o.type = 'sine';
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t0); const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (p) p.pan.value = pan;
+  let t = t0;
+  freqs.forEach(([f1, f2], i) => { const d = durs[i]; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + d * 0.25); g.gain.linearRampToValueAtTime(0, t + d); t += d + (i < freqs.length - 1 ? 0.06 : 0); });
+  o.connect(g); if (p) { g.connect(p); out(p, 0.25, 0.8); } else out(g, 0.25, 0.8); o.start(t0); o.stop(t + 0.1);
+}
+function birdChirp(level = 0.018) {
+  const base = rnd(2400, 3600), n = Math.floor(rnd(2, 5));
+  voice(Array.from({ length: n }, () => [base * rnd(0.9, 1.05), base * rnd(1.15, 1.35)]), Array.from({ length: n }, () => rnd(0.05, 0.09)), level, rnd(-0.8, 0.8));
+}
+function koel(level = 0.03) { // "ku-oo", repeated and rising
+  const pan = rnd(-0.6, 0.6); const base = rnd(640, 720); let delay = 0;
+  for (let k = 0; k < Math.floor(rnd(2, 4)); k++) { const b = base * (1 + k * 0.06); setTimeout(() => on && voice([[b, b * 1.02], [b * 1.32, b * 1.38]], [0.16, 0.38], level, pan), delay); delay += 900; }
+}
 function drum(level = 0.5, pitch = 90) { // gendang
   const t = ctx.currentTime; const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(pitch * 1.8, t); o.frequency.exponentialRampToValueAtTime(pitch, t + 0.12);
   const g = ctx.createGain(); g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.connect(g); out(g, 0.8, 0.25); o.start(t); o.stop(t + 0.55);
@@ -98,13 +114,15 @@ function start(m) {
   clear();
   if (m === 'menu') {
     drone([73.42, 110.0], 0.05, 520);
-    wind(0.01);
-    // no drums or gong: a slow drone, sea wind, a lone serunai and a few soft bonang notes
+    // no drums, gong or sea: a slow drone, distant birds, a lone serunai and a few soft bonang notes
+    every(6500, () => { if (Math.random() < 0.6) birdChirp(); }, 3000);
+    every(28000, () => koel(), 8000);
     every(20000, () => serunai(0.06), 4000);
     every(3400, () => { if (Math.random() < 0.25) bonang(pick(SCALE.slice(2, 8)), 0.05, 3); }, 900);
   } else {
     drone([73.42, 110.0, 146.83], 0.032, 380);
-    wind(0.016);
+    every(8000, () => { if (Math.random() < 0.5) birdChirp(0.014); }, 4000);
+    every(40000, () => koel(0.022), 12000);
     every(4200, () => { const n = Math.floor(rnd(1, 4)); let i = Math.floor(rnd(0, SCALE.length - 3)); for (let k = 0; k < n; k++) setTimeout(() => pluck(SCALE[Math.min(SCALE.length - 1, i + k)], 0.07), k * 260); }, 1800);
     every(23000, () => gong(0.18, 58), 6000);
   }

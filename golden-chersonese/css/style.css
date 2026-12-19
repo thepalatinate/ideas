@@ -26,6 +26,7 @@ select, input[type=text] { font: 13px var(--sans); padding: 6px 8px; border: 1px
 .intro { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 .intro .parade { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 70vh; min-height: 340px; }
 .intro .smoke { position: absolute; inset: 0; }
+.intro .giants { position: absolute; inset: 0; width: 100%; height: 100%; }
 .intro .smoke.front { opacity: .55; }
 .intro .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 45%, rgba(40,8,12,0) 55%, rgba(40,8,12,.42) 85%, rgba(28,5,8,.7) 100%); }
 .smoke span { position: absolute; width: 46vmax; height: 30vmax; border-radius: 50%;

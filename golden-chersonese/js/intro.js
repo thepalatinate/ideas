@@ -118,13 +118,64 @@ const COLUMN = [['banner', 0, 0], ['malay', 64, .15], ['malay', 58, .35], ['mala
   ['elephant', 240, 0], ['siamese', 250, .25], ['siamese', 58, .6], ['pike', 150, .05], ['musket', 60, .3], ['musket', 56, .55], ['musket', 56, .8],
   ['malay', 150, .2], ['malay', 58, .45]];
 
-function procession(rowY, scale, offset, fill, opacity, spread = 1) {
+function procession(rowY, scale, offset, fill, opacity, spread = 1, column = COLUMN, speed = SPEED, width = W) {
   let x = 0; const parts = [];
-  for (const [k, gap, ph] of COLUMN) { x -= gap * spread; parts.push(`<g transform="translate(${x} 0)">${FIG[k](ph)}</g>`); }
-  const P = -x + 300; const span = W / scale; const copies = Math.ceil(span / P) + 2; const col = parts.join('');
+  for (const [k, gap, ph] of column) { x -= gap * spread; parts.push(`<g transform="translate(${x} 0)">${FIG[k](ph)}</g>`); }
+  const P = -x + 300; const span = width / scale; const copies = Math.ceil(span / P) + 2; const col = parts.join('');
   const reps = Array.from({ length: copies }, (_, i) => `<g transform="translate(${span + 260 - i * P} 0)">${col}</g>`).join('');
   return `<g fill="${fill}" opacity="${opacity}" transform="translate(0 ${rowY}) scale(${scale})"><g transform="translate(${-offset} 0)">
-    <g><animateTransform attributeName="transform" type="translate" from="0 0" to="${P} 0" dur="${(P / SPEED).toFixed(1)}s" repeatCount="indefinite"/>${reps}</g></g></g>`;
+    <g><animateTransform attributeName="transform" type="translate" from="0 0" to="${P} 0" dur="${(P / speed).toFixed(1)}s" repeatCount="indefinite"/>${reps}</g></g></g>`;
+}
+
+// foreground rank: upper bodies drawn at full size, close to the viewer and cut off at the hips (y = 0)
+const HEAD = `M-44 -372 C-50 -420 -16 -446 14 -441 C50 -437 67 -411 65 -385 L69 -369 C72 -361 80 -352 85 -344 L73 -339 C75 -332 73 -327 69 -323 C71 -317 69 -311 61 -307 C49 -300 35 -302 27 -300 C25 -290 27 -280 31 -268`;
+const TRUNK = `C61 -254 92 -232 101 -202 C107 -160 99 -108 93 -50 L91 20 L-86 20 C-90 -60 -98 -140 -94 -190 C-88 -228 -72 -250 -42 -262 C-31 -280 -35 -300 -41 -320 C-47 -340 -45 -360 -44 -372Z`;
+const fist = (x, y, w = 34) => `<path d="M${x - w * 0.7} ${y - w * 0.55} C${x - w * 0.2} ${y - w * 0.9} ${x + w * 0.7} ${y - w * 0.8} ${x + w * 0.75} ${y - w * 0.1} C${x + w * 0.8} ${y + w * 0.6} ${x + w * 0.1} ${y + w * 0.85} ${x - w * 0.6} ${y + w * 0.55} C${x - w * 0.95} ${y + w * 0.3} ${x - w * 0.95} ${y - w * 0.3} ${x - w * 0.7} ${y - w * 0.55}Z"/>`;
+// near arm: shoulder → elbow → fist on the weapon
+const armTo = (hx, hy, sleeve = 1) => `${limb(34, -236, 58, -118, 56 * sleeve, 44 * sleeve)}${limb(58, -118, hx - 16, hy + 4, 44 * sleeve, 32)}${fist(hx, hy)}`;
+const breathe = inner => `<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -7;0 0;0 -7;0 0" keyTimes="0;.25;.5;.75;1" dur="${STEP}s" repeatCount="indefinite"/>
+  <g><animateTransform attributeName="transform" type="rotate" values="-0.8 0 0;0.8 0 0;-0.8 0 0" dur="${STEP * 2}s" repeatCount="indefinite"/>${inner}</g></g>`;
+const BUST = {
+  musket: () => breathe(`<path d="${HEAD} ${TRUNK}"/>
+    <path d="M-70 -276 C-40 -296 40 -298 78 -276 C60 -258 30 -250 8 -252 C-20 -250 -50 -258 -70 -276Z"/>
+    <path d="M-120 -398 C-60 -414 90 -416 150 -400 C120 -386 -80 -384 -120 -398Z"/><path d="M-42 -404 C-46 -456 -14 -480 22 -478 C58 -476 74 -450 70 -404Z"/>
+    <path d="M46 -470 C90 -520 150 -520 176 -486 C142 -500 96 -492 56 -456Z"/>
+    <g transform="rotate(-58 104 -196)"><path d="M70 -210 L150 -206 L156 -186 L74 -180Z"/><rect x="148" y="-205" width="760" height="15" rx="5"/></g>
+    ${armTo(104, -196, 1.05)}`),
+  pike: () => breathe(`<path d="${HEAD} ${TRUNK}"/>
+    <path d="M-70 -276 C-40 -296 40 -298 78 -276 C60 -258 30 -250 8 -252 C-20 -250 -50 -258 -70 -276Z"/>
+    <path d="M-120 -398 C-60 -414 90 -416 150 -400 C120 -386 -80 -384 -120 -398Z"/><path d="M-42 -404 C-46 -456 -14 -480 22 -478 C58 -476 74 -450 70 -404Z"/>
+    <path d="M46 -470 C90 -520 150 -520 176 -486 C142 -500 96 -492 56 -456Z"/>
+    <rect x="152" y="-980" width="13" height="1000"/><path d="M158 -1040 l12 58 h-24z"/>
+    ${armTo(158, -170, 1.05)}`),
+  malay: (banner = false) => breathe(`<path d="${HEAD} ${TRUNK}"/>
+    <path d="M-50 -392 C-60 -430 -20 -456 20 -452 C56 -448 74 -424 70 -398 C40 -402 -14 -402 -50 -392Z"/>
+    <path d="M30 -446 C52 -474 70 -500 92 -520 C88 -490 80 -458 66 -428Z"/>
+    <path d="M-92 -150 C-96 -110 -96 -60 -90 20 L-60 20 C-70 -40 -72 -100 -70 -150Z" opacity=".001"/>
+    <path d="M86 -60 c20 -14 30 -40 22 -66 l12 -4 c12 34 -2 66 -28 80z"/>
+    ${banner
+      ? `<g><animateTransform attributeName="transform" type="rotate" values="-1.5 160 -170;1.5 160 -170;-1.5 160 -170" dur="2.6s" repeatCount="indefinite"/><rect x="153" y="-940" width="14" height="960"/><circle cx="160" cy="-948" r="14"/>
+         <path d="M166 -924 C266 -904 336 -856 450 -868 C370 -810 352 -770 450 -716 C344 -726 262 -756 166 -748Z"><animate attributeName="d" dur="2.6s" repeatCount="indefinite" values="M166 -924 C266 -904 336 -856 450 -868 C370 -810 352 -770 450 -716 C344 -726 262 -756 166 -748Z;M166 -924 C266 -936 340 -880 450 -846 C374 -800 350 -760 450 -700 C344 -700 256 -736 166 -748Z;M166 -924 C266 -904 336 -856 450 -868 C370 -810 352 -770 450 -716 C344 -726 262 -756 166 -748Z"/></path></g>`
+      : `<rect x="154" y="-900" width="12" height="920"/><path d="M160 -1010 C182 -968 182 -930 160 -896 C138 -930 138 -968 160 -1010Z"/><path d="M152 -896 q-26 32 -10 66 q12 -34 26 -66z"/>`}
+    ${armTo(160, -170, 1.25)}`),
+  siamese: (glaive = false) => breathe(`<circle cx="-112" cy="-190" r="112"/><path d="${HEAD} ${TRUNK}"/>
+    <path d="M-50 -378 C-60 -428 -24 -456 16 -454 C56 -452 76 -426 70 -380 C72 -400 44 -410 14 -410 C-16 -410 -42 -400 -50 -378Z"/>
+    <path d="M-30 -446 L-46 -460 L-20 -476 L-34 -496 L-8 -510 L-20 -532 L2 -548 L-6 -574 L14 -700 L34 -574 L26 -548 L48 -532 L36 -510 L62 -496 L48 -476 L74 -460 L58 -446Z"/>
+    <path d="M-48 -384 C-70 -366 -74 -334 -66 -306 C-56 -330 -50 -350 -40 -366Z"/>
+    ${glaive
+      ? `<rect x="154" y="-880" width="12" height="900"/><path d="M160 -880 C212 -914 238 -980 212 -1060 C196 -1000 170 -960 148 -930Z"/>`
+      : `<rect x="154" y="-900" width="12" height="920"/><path d="M160 -1000 C180 -962 180 -930 160 -900 C140 -930 140 -962 160 -1000Z"/>`}
+    ${armTo(160, -170)}`),
+};
+const NEAR = [['musket', 0], ['malay', 640], ['glaive', 700], ['banner', 760], ['siamese', 660], ['pike', 720], ['malay', 700], ['musket', 680]];
+const NEAR_H = 900;
+function nearRank() {
+  let x = 0; const parts = [];
+  for (const [k, gap] of NEAR) { x -= gap; const f = k === 'banner' ? BUST.malay(true) : k === 'glaive' ? BUST.siamese(true) : k === 'siamese' ? BUST.siamese(false) : k === 'malay' ? BUST.malay(false) : BUST[k](); parts.push(`<g transform="translate(${x} 0)">${f}</g>`); }
+  const P = -x + 700; const copies = Math.ceil(W / 1.18 / P) + 2; const col = parts.join('');
+  const reps = Array.from({ length: copies }, (_, i) => `<g transform="translate(${W / 1.18 + 300 - i * P} 0)">${col}</g>`).join('');
+  return `<svg class="giants" viewBox="0 0 ${W} ${NEAR_H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g fill="#14050a" transform="translate(0 ${NEAR_H + 30}) scale(1.18)"><g><animateTransform attributeName="transform" type="translate" from="0 0" to="${P} 0" dur="${(P / 95).toFixed(1)}s" repeatCount="indefinite"/>${reps}</g></g></svg>`;
 }
 
 export function mountIntro(el) {
@@ -136,11 +187,12 @@ export function mountIntro(el) {
     <defs><radialGradient id="sunglow"><stop offset="0" stop-color="#f6dcc6" stop-opacity=".85"/><stop offset=".45" stop-color="#f0c8b0" stop-opacity=".35"/><stop offset="1" stop-color="#f0c8b0" stop-opacity="0"/></radialGradient></defs>
     <circle cx="1120" cy="250" r="260" fill="url(#sunglow)"/>
     <path d="M0 330 C180 300 320 318 480 306 C660 292 780 326 960 312 C1140 298 1290 322 1600 300 V460 H0Z" fill="#7d3540" opacity=".55"/>
-    ${procession(378, 0.8, 900, '#5a2129', 0.7, 1.15)}
+    ${procession(378, 0.7, 900, '#5a2129', 0.65, 1.1)}
     <path d="M0 386 C240 374 460 392 700 384 C940 376 1160 396 1600 380 V460 H0Z" fill="#6e2b35"/>
-    ${procession(452, 1.55, 0, '#1f070b', 1, 1.85)}
+    ${procession(452, 1.25, 0, '#2a0b11', 0.95, 1.5)}
     <path d="M0 438 C300 434 700 442 1000 437 C1250 433 1450 440 1600 436 V460 H0Z" fill="#26090e"/></g>
   </svg>
+  ${nearRank()}
   <div class="smoke front">${Array.from({ length: 5 }, (_, i) => `<span style="--i:${i + 3}"></span>`).join('')}</div>
   <div class="vignette"></div>`;
   if (reduce) el.querySelector('svg').pauseAnimations?.();

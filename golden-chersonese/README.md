@@ -56,3 +56,9 @@ tests/engine.test.mjs  plays 120 complete all-bot games and checks invariants
 ```
 
 Run the tests with `node tests/engine.test.mjs` (Node 18+).
+
+## Copyright
+
+© 2026 Sidi Muhammad Yusoff Azli Shah (The Palatine). All rights reserved.
+
+The rules, text, artwork, emblems and code in this folder may not be copied, modified, published or sold, in whole or in part, without the written permission of the author. See [LICENSE](LICENSE).

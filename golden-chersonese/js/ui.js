@@ -2,6 +2,7 @@
 import { Game } from './engine.js';
 import { botTurn, botRencanaPlace, DIFFICULTY, STANCE, FACTION_STANCE } from './bot.js';
 import { GEO, TRADE_GEO } from './geo.js';
+import { mountIntro, stopIntro } from './intro.js';
 import {
   GOODS, GOOD_NAME, GOOD_COLOR, GOOD_EN, FACTIONS, FACTION_ORDER, PENINSULA_FACTIONS, HOMES, JAJAHAN, LAND, SEA, SEA_CURVE,
   NODES, nodeCost, nodeGives, EVENTS, MANDATS, MANDAT_ORDER, TARAF,
@@ -68,7 +69,7 @@ function startGame(seats, seed) {
   const orig = g.tadbirPhase.bind(g);
   g.tadbirPhase = () => { tadbirReport = g.players.map(p => ({ inc: g.income(p), up: g.upkeep(p) })); orig(); };
   lastHuman = null; revealed = null; sel = null; tab = 'players';
-  $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden');
+  stopIntro($('#intro')); $('#setup').classList.add('hidden'); $('#game').classList.remove('hidden');
   buildMap(); render();
   if (tips) startCoach(INTRO_STEPS);
   tick();
@@ -670,3 +671,4 @@ $('#map').addEventListener('click', e => { const n = e.target.closest('.prov')?.
 $('#map').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.prov')) { e.preventDefault(); showInfo(e.target.closest('.prov').dataset.n); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').classList.contains('hidden') && $('#modal-actions').textContent.match(/Cancel|Close/)) closeModal(); });
 renderSeats();
+mountIntro($('#intro'));

@@ -123,7 +123,7 @@ function units(list0, now, cls) {
 function walls(n0, n) { return n0 ? `<li><span class="un">Walls</span><span class="pips w">${[...Array(n0)].map((_, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</span></li>` : ''; }
 
 export function showBattleScene(g, b, opt = {}, then = () => {}) {
-  const att = g.players[b.attacker], def = g.players[b.defender], r = b.res;
+  const att = g.players[b.attacker], def = g.players[b.defender]; let r = b.res;
   const A = ADJ[att.faction];
   const odds = b.odds ?? opt.odds;
   let el = document.getElementById('battle'); if (!el) { el = document.createElement('div'); el.id = 'battle'; document.body.appendChild(el); }
@@ -167,7 +167,23 @@ export function showBattleScene(g, b, opt = {}, then = () => {}) {
     const R = r.rounds[i]; await dice(R, roll);
     if (roll && (R.ta || R.td)) sound.sfx('hit');
     showUnits(R.aU, R.dU, R.walls); say(roundLine(b, i)); i++;
-    if (i >= r.rounds.length) finish(); else buttons();
+    if (i >= r.rounds.length) end(); else buttons();
+  };
+  const end = () => (b.awaitExtend ? offer() : finish());
+  // Past Round 4 the attacker may pay to fight on.
+  const offer = () => {
+    clearTimeout(timer); const x = b.ext; const last = r.rounds[r.rounds.length - 1];
+    const left = (last?.walls || 0) + (last?.dU || []).reduce((s2, u) => s2 + u.c, 0);
+    say(`<em>After Round ${x.next - 1} the defence still holds (${left} to break). Will you press on?</em>`);
+    const pickCard = x.cards ? `<label class="small">Discard <select id="b-card">${x.hand.map(c => `<option value="${c.uid}">${esc(c.name)}</option>`).join('')}</select></label>` : '';
+    $('b-act').innerHTML = `${pickCard}<button id="b-stop">Withdraw</button><button class="primary" id="b-ext">Fight Round ${x.next}: ${x.ring} Ringgit${x.cards ? ' + 1 card' : ''}</button>`;
+    $('b-stop').onclick = () => { const out = g.extendBattle(false); b = out.battle; r = b.res; finish(); };
+    $('b-ext').onclick = () => {
+      const out = g.extendBattle(true, $('b-card') ? +$('b-card').value : undefined); b = out.battle; r = b.res;
+      say(`${esc(att.name)} pay${att.name === 'You' ? '' : 's'} ${x.ring} Ringgit${x.cards ? ' and discard' + (att.name === 'You' ? '' : 's') + ' a card' : ''} to fight Round ${x.next}.`, 'b-intro');
+      if (i >= r.rounds.length) end(); else buttons();
+    };
+    $('b-ext').focus();
   };
   const finish = () => {
     if (done) return; done = true; clearInterval(timer);
@@ -177,14 +193,14 @@ export function showBattleScene(g, b, opt = {}, then = () => {}) {
     sound.sfx((r.win && !att.bot) || (!r.win && !def.bot) ? 'win' : 'lose');
     $('b-act').innerHTML = '<button class="primary" id="b-go">Continue</button>'; $('b-go').onclick = close; $('b-go').focus();
   };
-  const skip = () => { clearInterval(timer); while (i < r.rounds.length) { const R = r.rounds[i]; say(roundLine(b, i)); i++; if (i === r.rounds.length) { dice(R, false); showUnits(R.aU, R.dU, R.walls); } } finish(); };
-  const playAll = () => { $('b-act').innerHTML = '<button id="b-skip">Skip to result</button>'; $('b-skip').onclick = skip; const go = async () => { if (done) return; await step(true); if (!done) timer = setTimeout(go, 1100); }; go(); };
+  const skip = () => { clearTimeout(timer); while (i < r.rounds.length) { const R = r.rounds[i]; say(roundLine(b, i)); i++; if (i === r.rounds.length) { dice(R, false); showUnits(R.aU, R.dU, R.walls); } } end(); };
+  const playAll = () => { $('b-act').innerHTML = '<button id="b-skip">Skip to result</button>'; $('b-skip').onclick = skip; const go = async () => { if (done) return; await step(true); if (!done && i < r.rounds.length) timer = setTimeout(go, 1100); }; go(); };
   const buttons = () => {
     $('b-act').innerHTML = `<button id="b-skip">Auto-resolve</button><button id="b-all">Play all rounds</button><button class="primary" id="b-next">${i ? 'Next round' : 'Roll the dice'}</button>`;
     $('b-next').onclick = () => { $('b-act').querySelectorAll('button').forEach(x => (x.disabled = true)); step(true); };
     $('b-all').onclick = playAll; $('b-skip').onclick = skip; $('b-next').focus();
   };
   const close = () => { clearTimeout(timer); el.className = 'battle hidden'; el.innerHTML = ''; then(); };
-  if (!r.rounds.length) { finish(); return; }
+  if (!r.rounds.length) { end(); return; }
   if (opt.instant) skip(); else buttons();
 }

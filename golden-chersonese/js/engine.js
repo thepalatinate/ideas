@@ -629,8 +629,8 @@ export class Game {
     }
     return { cw, j, node: target.node, owner, party, defenders, answered, walls, ddef, modsA, modsD, pre, nonadj: r.nonadj, max };
   }
-  rollBattle(st, sim = false, attacker = null) {
-    if (this.opts.hits) return this.rollHits(st, sim, attacker);
+  rollBattle(st, sim = false, attacker = null, maxR) {
+    if (this.opts.hits) return this.rollHits(st, sim, attacker, maxR);
     const rand = this.rand;
     const ord = { Infantry: 0, Cavalry: 1, Artillery: 2 };
     const A = st.party.map(l => ({ l, type: l.type, cur: l.cur, a: l.A + (l.equip?.dA || 0), d: l.D + (l.equip?.dD || 0) })).sort((x, y) => ord[x.type] - ord[y.type]);
@@ -656,9 +656,9 @@ export class Game {
   // Hit-counting battle: every die at or above the threshold is a hit; both sides strike each round;
   // attacker hits break walls first (every round, or only the first round), then defenders' Morale.
   // The attacker takes the target only by breaking all walls and every defender within the rounds allowed.
-  rollHits(st, sim = false, attacker = null) {
+  rollHits(st, sim = false, attacker = null, maxR) {
     const rand = this.rand, o = this.opts;
-    const R = o.rounds || 4, aT = o.attHit || 5, dT = o.defHit || 5;
+    const R = maxR || o.rounds || 4, aT = o.attHit || 5, dT = o.defHit || 5;
     const ord = { Infantry: 0, Cavalry: 1, Artillery: 2 };
     const mk = l => ({ l, type: l.type, cur: l.cur, a: l.A + (l.equip?.dA || 0), d: l.D + (l.equip?.dD || 0) });
     const A = st.party.map(mk).sort((x, y) => ord[x.type] - ord[y.type]), D = st.defenders.map(mk).sort((x, y) => ord[x.type] - ord[y.type]);
@@ -666,7 +666,7 @@ export class Game {
     let walls = st.walls; const rounds = []; const d6 = () => 1 + Math.floor(rand() * 6);
     if (st.pre && A.length) { A[0].cur -= st.pre; if (A[0].cur <= 0) A.shift(); }
     let reroll = attacker && attacker.faction === 'VOC' && !attacker.used.Meriam;
-    const snap = S => S.map(x => ({ n: x.l.name, c: x.cur, t: x.type }));
+    const snap = S => S.map(x => ({ n: x.l.name, c: x.cur, t: x.type, u: x.l.uid }));
     const start = { a: snap(A), d: snap(D), walls };
     for (let r = 1; r <= R; r++) {
       if (!A.length || (!D.length && (walls <= 0 || (o.wallsFirst && r > 1)))) break;
@@ -677,7 +677,7 @@ export class Game {
       if (!o.wallsFirst || r === 1) while (ah > 0 && walls > 0) { walls--; ah--; }
       while (ah > 0 && D.length) { D[0].cur--; ah--; if (D[0].cur <= 0) D.shift(); }
       while (dh > 0 && A.length) { A[0].cur--; dh--; if (A[0].cur <= 0) A.shift(); }
-      rounds.push({ r, ra, rd, ta: hitsA, td: hitsD, out: `Attacker ${hitsA} hit${hitsA === 1 ? '' : 's'}, defender ${hitsD}`, aLeft: sum(A.map(x => x.cur)), dLeft: sum(D.map(x => x.cur)) + Math.max(0, walls), aU: snap(A), dU: snap(D), walls, aT, dT });
+      rounds.push({ r, nA, ra, rd, ta: hitsA, td: hitsD, out: `Attacker ${hitsA} hit${hitsA === 1 ? '' : 's'}, defender ${hitsD}`, aLeft: sum(A.map(x => x.cur)), dLeft: sum(D.map(x => x.cur)) + Math.max(0, walls), aU: snap(A), dU: snap(D), walls, aT, dT });
     }
     const wallsLeft = o.wallsFirst ? 0 : walls;
     const win = A.length > 0 && D.length === 0 && wallsLeft <= 0;
@@ -695,6 +695,7 @@ export class Game {
   act(a) {
     const p = this.current(); if (!p) return { ok: false, msg: 'Not in the Mandat phase.' };
     if (this.pending && a.type !== 'rencanaPlace') return { ok: false, msg: 'Finish placing cards in the Alam first.' };
+    if (this.battlePending) return { ok: false, msg: 'Finish the battle first.' };
     const r = this['do_' + a.type]?.(p, a);
     if (!r) return { ok: false, msg: 'Unknown action.' };
     if (r.ok && !r.keepTurn) this.advance();
@@ -880,11 +881,66 @@ export class Game {
     for (const m of st.modsA) if (m[2]) p.used[m[2]] = true;
     for (const m of st.modsD) if (m[2]) st.owner.used[m[2]] = true;
     const odds = !this.sim && this.players.some(q => !q.bot) ? this.winProb(st, 1000) : null;
-    const res = this.rollBattle(st, false, p);
+    const base = this.opts.rounds || 4;
+    const res = this.rollBattle(st, false, p, this.opts.hits ? 6 : undefined);
+    const ctx = { p, target, st, res, odds, k: this.opts.hits ? Math.min(base, res.rounds.length) : res.rounds.length, base };
+    if (this.opts.hits) {
+      while (this.canExtend(ctx)) {
+        if (!p.bot && !this.sim) { this.battlePending = ctx; return { ok: true, battle: this.battleView(ctx, true), awaitExtend: true }; }
+        if (!this.botExtends(ctx)) break;
+        this.payExtension(ctx);
+      }
+    }
+    return this.finishFight(ctx);
+  }
+  // State after k rounds of a hit-counting battle.
+  stageAt(res, k) {
+    const R = k ? res.rounds[k - 1] : { aU: res.start.a, dU: res.start.d, walls: res.start.walls };
+    const win = R.aU.length > 0 && R.dU.length === 0 && (this.opts.wallsFirst ? true : R.walls <= 0);
+    return { R, win, decided: win || !R.aU.length };
+  }
+  // Past Round 4 the attacker may pay to fight on: Round 5 costs 2 Ringgit; Round 6 costs 2 Ringgit and 1 card.
+  extCost(n) { return { ring: 2, cards: n >= 6 ? 1 : 0 }; }
+  canExtend(c) {
+    const n = c.k + 1; if (c.k < c.base || n > 6 || c.res.rounds.length < n || this.stageAt(c.res, c.k).decided) return false;
+    const cost = this.extCost(n); return c.p.ring >= cost.ring && c.p.hand.length >= cost.cards;
+  }
+  botExtends(c) {
+    const { R } = this.stageAt(c.res, c.k); const need = R.walls + sum(R.dU.map(u => u.c));
+    const exp = (c.res.rounds[c.k - 1]?.nA || 0) / 3; return need <= exp * (c.k + 1 >= 6 ? 1 : 1.3);
+  }
+  payExtension(c, cardUid) {
+    const n = c.k + 1, cost = this.extCost(n), p = c.p; p.ring -= cost.ring;
+    if (cost.cards) { const card = p.hand.find(x => x.uid === cardUid) || [...p.hand].sort((a, b) => (a.cost || 0) - (b.cost || 0))[0]; p.hand = p.hand.filter(x => x !== card); this.discard.push(card); }
+    c.k = n; this.say(`${p.name} presses the attack into Round ${n} (${cost.ring} Ringgit${cost.cards ? ' and 1 card' : ''}).`);
+  }
+  extendBattle(yes, cardUid) {
+    const c = this.battlePending; if (!c) return { ok: false, msg: 'No battle waiting.' };
+    if (yes && this.canExtend(c)) {
+      this.payExtension(c, cardUid);
+      if (this.canExtend(c)) return { ok: true, battle: this.battleView(c, true), awaitExtend: true };
+    }
+    this.battlePending = null; return this.finishFight(c);
+  }
+  battleView(c, waiting) {
+    const st = c.st, res = this.opts.hits ? { ...c.res, rounds: c.res.rounds.slice(0, c.k), win: this.stageAt(c.res, c.k).win } : c.res;
+    const nx = c.k + 1, cost = this.extCost(nx);
+    return { attacker: c.p.idx, defender: st.owner.idx, target: st.cw ? `${st.owner.name}'s Tier I in ${st.node}` : st.j, kind: c.target.kind, j: st.j, node: st.node, odds: c.odds, res, awaitExtend: waiting,
+      ext: waiting ? { next: nx, ring: cost.ring, cards: cost.cards, hand: c.p.hand.map(x => ({ uid: x.uid, name: x.name })) } : null, extended: c.k > c.base ? c.k - c.base : 0,
+      st: { nonadj: st.nonadj, answered: st.answered, garrisoned: !st.cw && !st.answered && st.defenders.length > 0, walls: st.walls, ddef: st.ddef, modsA: st.modsA, modsD: st.modsD, pre: st.pre, party: st.party.map(l => l.name), defenders: st.defenders.map(l => l.name) } };
+  }
+  finishFight(c) {
+    const { p, st, target } = c; let res = c.res;
+    if (this.opts.hits) {
+      const sg = this.stageAt(res, c.k); res = { ...res, rounds: res.rounds.slice(0, c.k), win: sg.win };
+      const left = new Map([...sg.R.aU, ...sg.R.dU].map(u => [u.u, u.c]));
+      for (const l of [...st.party, ...st.defenders]) l.cur = left.get(l.uid) || 0;
+    } else {
+      const applyBack = (side, left) => { for (const x of side) x.l.cur = 0; for (const x of left) x.l.cur = x.cur; };
+      applyBack(st.party.map(l => ({ l })), res.A); applyBack(st.defenders.map(l => ({ l })), res.D);
+    }
     if (!st.cw) { const k = st.answered ? 'answered' : st.defenders.length ? 'garrisoned' : 'empty'; this.stats[k] = (this.stats[k] || 0) + 1; this.stats[k + 'Won'] = (this.stats[k + 'Won'] || 0) + (res.win ? 1 : 0); }
-    // apply results
-    const applyBack = (side, left) => { for (const x of side) x.l.cur = 0; for (const x of left) x.l.cur = x.cur; };
-    applyBack(st.party.map(l => ({ l })), res.A); applyBack(st.defenders.map(l => ({ l })), res.D);
+    if (c.k > c.base) { this.stats.ext = (this.stats.ext || 0) + 1; this.stats.extWon = (this.stats.extWon || 0) + (res.win ? 1 : 0); }
     for (const l of st.party) { l.ready = false; if (l.cur <= 0) this.removeLaskar(p, l); }
     for (const l of st.defenders) { l.ready = false; if (l.cur <= 0) this.removeLaskar(st.owner, l); }
     if (this.event === 25 && !st.cw && JAJAHAN[st.j].g === 'Timah') p.ring = Math.max(0, p.ring - 1);
@@ -905,8 +961,7 @@ export class Game {
       }
       this.say(`${p.name} wins the battle for ${name}! (+2 Daulat)`, 'good');
     } else { this.gain(p, -1, 'Lost battle'); this.say(`${p.name}'s attack on ${name} fails (−1 Daulat).`, 'bad'); }
-    this.lastBattle = { attacker: p.idx, defender: st.owner.idx, target: name, kind: target.kind, j: st.j, node: st.node, odds, res, st: { nonadj: st.nonadj,  answered: st.answered, garrisoned: !st.cw && !st.answered && st.defenders.length > 0, walls: st.walls, ddef: st.ddef, modsA: st.modsA, modsD: st.modsD, pre: st.pre, party: st.party.map(l => l.name), defenders: st.defenders.map(l => l.name) } };
-    return { ok: true, battle: this.lastBattle };
+    this.lastBattle = { ...this.battleView(c, false), res }; return { ok: true, battle: this.lastBattle };
   }
   do_orangLaut(p, a) {
     if (p.faction !== 'Johore' || p.used.OrangLaut || !p.trade[a.from] || p.trade[a.from] !== 1 || p.trade[a.to] || this.nodes[a.to][1].length >= 2 || this.round < NODES[a.to].open || !this.goodsTotal(p)) return { ok: false, msg: 'Can\u2019t move that Trade Presence.' };

@@ -28,7 +28,7 @@ header p{margin:10px 0 0;max-width:68ch;font-size:16px}
 </style>
 <header><div class="wrap">
 <h1>Which antidepressant fits what matters to you?</h1>
-<p>Tap the outcomes you care about and the side effects you worry about, then set how much each matters. The 21 drugs are ranked using the 2018 Lancet network meta-analysis of acute depression trials (522 RCTs, about 116,000 adults) for benefit, and the 2025 Lancet network meta-analysis of physical side effects (151 trials and 17 FDA reports, about 58,500 people).</p>
+<p>Tap the outcomes you care about and the side effects you worry about, then set how much each matters. The 21 drugs are ranked using the 2018 Lancet network meta-analysis of acute depression trials (522 RCTs, about 116,000 adults) for benefit, the 2025 Lancet network meta-analysis of physical side effects, and three further reviews of sleep, nausea and sexual side effects.</p>
 </div></header>
 
 <style>
@@ -118,9 +118,11 @@ td.nm div{display:flex;align-items:baseline}
 <li>Circle shade shows the size of the effect against placebo, not the ranking. A drug that does no worse than placebo on a side effect (for example, weight loss or a lower heart rate) shows an empty circle, but still scores well for that column.</li>
 <li><b>Response</b> and <b>staying on treatment</b> come from Cipriani 2018 (Figure 3): odds of a ≥50% fall in depression score, and odds of stopping for any reason, at about 8 weeks. Circle size there is the number of trials of each drug in the review (Figure 1; sizes stop growing at 60).</li>
 <li>The <b>side-effect columns</b>* come from Pillinger 2025 (Figures 2 and 3): mean change against placebo after a median of 8 weeks. That review included trials in any psychiatric condition, not only depression. Circle size is the number of studies of each drug in that review across all outcomes.</li>
+<li>†<b>Sleepiness and insomnia</b> come from Zhou 2023 (<i>Sleep</i>; 21 antidepressants, over 160 trials per outcome), and <b>nausea</b> from Wen 2025 (<i>Translational Psychiatry</i>; same 21 drugs). Both are network meta-analyses of acute depression trials giving odds ratios against placebo. Circle size is fixed for these columns because per-drug trial counts weren't available to me. Nausea is blank for agomelatine, amitriptyline, milnacipran, mirtazapine and trazodone: the paper says none differed significantly from placebo, but their numbers are only in a figure I couldn't read. Zhou 2023 has a 2026 correction notice I couldn't check.</li>
+<li>‡<b>Sexual side effects</b> come from Serretti &amp; Chiesa 2009 (<i>J Clin Psychopharmacol</i>), as tabulated in Serretti's 2010 review. It is a standard meta-analysis, not a network one, and gives the percentage of people with new sexual dysfunction when asked directly (placebo 11.4%). Studies used different scales and some were open-label, so treat these as rough. Agomelatine, nefazodone, bupropion and mirtazapine did not differ significantly from placebo. Nine drugs in the grid have no value.</li>
 <li>Side-effect data are patchy. Cholesterol and glucose have values for only 7 and 9 of these drugs. Nefazodone has no side-effect data, and agomelatine, mirtazapine and trazodone are missing several columns. Missing values are left out of a drug's score, so it is neither rewarded nor penalised.</li>
 <li>QTc is shown as a standardised mean difference, as the paper reports it. The review found no antidepressant changed QTc to a clinically significant extent, but its QTc data were thin. This column does not replace the known QTc cautions for citalopram, escitalopram and tricyclics.</li>
-<li>Not included, because neither paper gives per-drug figures in its main text: sexual side effects, nausea, sleep problems, sedation, discontinuation symptoms, sodium, and dropouts due to side effects (Cipriani reports these in its appendix only; every drug had more such dropouts than placebo, with odds ratios from about 1.6 to 4.4, except agomelatine).</li>
+<li>Not included: discontinuation symptoms, sodium, and dropouts due to side effects (Cipriani reports these in its appendix only; every drug had more such dropouts than placebo, with odds ratios from about 1.6 to 4.4, except agomelatine).</li>
 <li>Pillinger's review also covers drugs outside the Cipriani network (nortriptyline, imipramine, maprotiline, doxepin, mianserin, moclobemide and others). They are left out here because they have no efficacy estimate in this set.</li>
 <li>Certainty of evidence is mostly moderate to very low (GRADE in Cipriani, CINeMA in Pillinger). Most Cipriani trials were industry-funded and short.</li>
 <li>These are averages from short trials of acute treatment. People respond differently, and long-term effects can differ.</li>
@@ -136,13 +138,13 @@ td.nm div{display:flex;align-items:baseline}
 <li><b>Little sign of harm</b> for citalopram and escitalopram on the measures available. No drug clearly changed QTc, sodium, potassium or kidney markers.</li>
 <li>Changes in depression did not track with metabolic changes.</li>
 </ul>
-<p>Sources: Cipriani A, Furukawa TA, Salanti G, et al. Comparative efficacy and acceptability of 21 antidepressant drugs for the acute treatment of adults with major depressive disorder: a systematic review and network meta-analysis. <i>Lancet</i> 2018; 391: 1357–66 (Figures 1 and 3). Side effects from Pillinger 2025 as above. Both are open access (CC BY 4.0). The method follows the idea of EBI-BD's preference tool but is a simpler, independent version; neither paper's authors made or checked it.</p>
+<p>Sources: Cipriani A, Furukawa TA, Salanti G, et al. Comparative efficacy and acceptability of 21 antidepressant drugs for the acute treatment of adults with major depressive disorder: a systematic review and network meta-analysis. <i>Lancet</i> 2018; 391: 1357–66 (Figures 1 and 3). Side effects from Pillinger 2025 as above (open access, CC BY 4.0); Zhou S, Li P, et al. <i>Sleep</i> 2023; 46: zsad177; Wen S, Yan Y, et al. <i>Transl Psychiatry</i> 2025; Serretti A, Chiesa A. <i>J Clin Psychopharmacol</i> 2009; 29: 259–66. The method follows the idea of EBI-BD's preference tool but is a simpler, independent version; neither paper's authors made or checked it.</p>
 </div></section>
 
 <script>
 {
 // g: ben = benefit, harm = side effect. up:1 means a higher value is better (response OR).
-const C18='Cipriani 2018, Lancet',P25='Pillinger 2025, Lancet';
+const C18='Cipriani 2018, Lancet',P25='Pillinger 2025, Lancet',Z23='Zhou 2023, Sleep',W25='Wen 2025, Transl Psychiatry',S09='Serretti 2009, J Clin Psychopharmacol';
 const O=[
  {k:'eff',t:'Response',s:'Response',g:'ben',u:'OR',log:1,up:1,d:'odds of ≥50% fall in depression score',src:C18},
  {k:'acc',t:'Staying on treatment',s:'Staying on',g:'ben',u:'OR',log:1,d:'odds of stopping for any reason',src:C18},
@@ -151,7 +153,11 @@ const O=[
  {k:'sbp',t:'Raised blood pressure',s:'Systolic BP*',g:'harm',u:'mmHg',log:0,d:'systolic',src:P25},
  {k:'chol',t:'Raised cholesterol',s:'Cholesterol*',g:'harm',u:'mmol/L',log:0,d:'total cholesterol',src:P25},
  {k:'glu',t:'Raised glucose',s:'Glucose*',g:'harm',u:'mmol/L',log:0,src:P25},
- {k:'qtc',t:'QTc prolongation',s:'QTc*',g:'harm',u:'SMD',log:0,src:P25}
+ {k:'qtc',t:'QTc prolongation',s:'QTc*',g:'harm',u:'SMD',log:0,src:P25},
+ {k:'som',t:'Sleepiness',s:'Sleepiness†',g:'harm',u:'OR',log:1,d:'odds of somnolence',src:Z23},
+ {k:'ins',t:'Insomnia',s:'Insomnia†',g:'harm',u:'OR',log:1,d:'odds of insomnia',src:Z23},
+ {k:'nau',t:'Nausea',s:'Nausea†',g:'harm',u:'OR',log:1,d:'odds of nausea or vomiting',src:W25},
+ {k:'sex',t:'Sexual side effects',s:'Sexual‡',g:'harm',u:'%',log:0,base:11.4,d:'% with treatment-emergent sexual dysfunction; placebo 11.4%',src:S09}
 ];
 const K=['eff','acc','wt','hr','sbp','chol','glu','qtc'];
 // [response OR, dropout OR, weight kg, HR bpm, SBP mmHg, cholesterol, glucose, QTc SMD, Cipriani trials, Pillinger studies]
@@ -178,18 +184,24 @@ const R={
 'Vilazodone':    [1.60,1.14,-0.24,-1.50,0.10,null,-0.13,-0.07,9,6],
 'Vortioxetine':  [1.66,1.01,-0.05,0.07,1.55,null,null,null,15,2]
 };
-const D=Object.entries(R).map(([n,a])=>{const o={name:n,tc:a[8],tp:a[9]};K.forEach((k,i)=>o[k]=a[i]);return o});
+// Zhou 2023 Tables 1-2: [somnolence OR, insomnia OR]
+const SL={'Agomelatine':[1.39,0.98],'Amitriptyline':[3.84,0.63],'Bupropion':[0.50,1.83],'Citalopram':[1.38,1.67],'Clomipramine':[6.39,2.11],'Desvenlafaxine':[2.03,2.12],'Duloxetine':[3.02,1.96],'Escitalopram':[2.87,1.37],'Fluoxetine':[2.14,1.65],'Fluvoxamine':[6.32,1.28],'Levomilnacipran':[0.78,1.42],'Milnacipran':[1.90,0.82],'Mirtazapine':[4.47,1.04],'Nefazodone':[2.37,1.01],'Paroxetine':[2.83,1.47],'Reboxetine':[1.26,3.47],'Sertraline':[2.25,1.67],'Trazodone':[4.64,0.80],'Venlafaxine':[2.04,1.77],'Vilazodone':[1.05,2.99],'Vortioxetine':[1.17,1.07]};
+// Wen 2025, nausea/vomiting OR (drugs not significant vs placebo are only in a figure image: left blank)
+const NA={'Duloxetine':4.38,'Levomilnacipran':3.82,'Vilazodone':3.65,'Vortioxetine':3.26,'Venlafaxine':3.16,'Fluvoxamine':3.03,'Sertraline':2.65,'Paroxetine':2.64,'Clomipramine':2.51,'Nefazodone':2.29,'Desvenlafaxine':2.23,'Citalopram':2.11,'Escitalopram':2.08,'Fluoxetine':1.86,'Bupropion':1.45,'Reboxetine':1.43};
+// Serretti 2009, % with treatment-emergent sexual dysfunction (placebo 11.4%), as tabulated in Serretti's 2010 review
+const SX={'Agomelatine':4,'Nefazodone':8,'Bupropion':10,'Mirtazapine':24,'Fluvoxamine':26,'Escitalopram':37,'Duloxetine':42,'Fluoxetine':70,'Paroxetine':71,'Citalopram':79,'Venlafaxine':80,'Sertraline':80};
+const D=Object.entries(R).map(([n,a])=>{const o={name:n,tc:a[8],tp:a[9]};K.forEach((k,i)=>o[k]=a[i]);o.som=SL[n]?.[0]??null;o.ins=SL[n]?.[1]??null;o.nau=NA[n]??null;o.sex=SX[n]??null;return o});
 
 const P={eff:3,acc:2,wt:2};
 const W=['','A little','Important','Very important'];
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state={sel:{...P},small:false};
-const trials=(o,d)=>o.src===C18?d.tc:d.tp;
+const trials=(o,d)=>o.src===C18?d.tc:o.src===P25?d.tp:null;
 const dia=(o,t)=>{const cap=o.src===C18?60:30;return t?Math.round(10+22*Math.sqrt(Math.min(t,cap)/cap)):20};
 
 // t: value on a scale where lower = better for benefits, higher = worse for harms
-const tr=(o,v)=>(o.log?Math.log(v):v)*(o.up?-1:1);
+const tr=(o,v)=>(o.log?Math.log(v):v-(o.base||0))*(o.up?-1:1);
 const range={},mag={};
 O.forEach(o=>{
  const t=D.map(d=>d[o.k]).filter(v=>v!=null).map(v=>tr(o,v));
@@ -198,7 +210,7 @@ O.forEach(o=>{
 });
 const sub=(o,v)=>{if(v==null)return null;const[a,b]=range[o.k];return b===a?1:(b-tr(o,v))/(b-a)};
 const shade=(o,v)=>{if(v==null)return null;const x=tr(o,v);return Math.max(0,Math.min(1,(o.g==='ben'?-x:x)/mag[o.k]))};
-const fmt=(o,v)=>{if(v==null)return 'no data';if(o.u==='OR'||o.u==='SMD')return o.u+' '+v.toFixed(2)+' vs placebo';return (v>0?'+':'')+v.toFixed(2)+' '+o.u+' vs placebo'};
+const fmt=(o,v)=>{if(v==null)return 'no data';if(o.u==='%')return v+'% (placebo '+o.base+'%)';if(o.u==='OR'||o.u==='SMD')return o.u+' '+v.toFixed(2)+' vs placebo';return (v>0?'+':'')+v.toFixed(2)+' '+o.u+' vs placebo'};
 const col=g=>g==='ben'?'var(--green)':'var(--red)';
 const fill=(g,x)=>`color-mix(in srgb, ${col(g)} ${Math.round(x*100)}%, transparent)`;
 

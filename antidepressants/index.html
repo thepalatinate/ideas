@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antidepressant preference tool</title>
+<meta name="claude:search" content="An interactive preference tool that ranks 21 antidepressants for acute major depression in adults. Users tap the outcomes they care about (response, staying on treatment) and the physical side effects they worry about (weight, heart rate, blood pressure, cholesterol, glucose, QTc), set how much each matters, and see a ranked grid of circles whose colour depth shows each drug's effect size. Efficacy data come from Cipriani 2018 (Lancet network meta-analysis) and side-effect data from Pillinger 2025 (Lancet network meta-analysis). Similar to a shared decision-making aid or heat-map table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mute:light-dark(#5a5f66,#9db3a6);--green:#00a862;--red:light-dark(#c8283c,#ff5a6e);--mist:light-dark(#eafaf2,#0f2419);--line:light-dark(#dfe5e1,#1f3a2b);--warn:light-dark(#a44a00,#ffb070)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+button:focus-visible,input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--green);color:#04150c;padding:28px 0 22px}
+header h1{font-size:clamp(30px,5vw,48px);font-weight:700}
+header p{margin:10px 0 0;max-width:68ch;font-size:16px}
+</style>
+<header><div class="wrap">
+<h1>Which antidepressant fits what matters to you?</h1>
+<p>Tap the outcomes you care about and the side effects you worry about, then set how much each matters. The 21 drugs are ranked using the 2018 Lancet network meta-analysis of acute depression trials (522 RCTs, about 116,000 adults) for benefit, and the 2025 Lancet network meta-analysis of physical side effects (151 trials and 17 FDA reports, about 58,500 people).</p>
+</div></header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;padding:24px 0 40px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--mist);border-radius:14px;padding:18px;align-self:start}
+.panel h3{font-size:18px;margin:16px 0 8px}
+.panel h3:first-of-type{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;min-height:44px;cursor:pointer}
+.chips button[aria-pressed=true]{color:#fff;border-color:transparent}
+.chips.ben button[aria-pressed=true]{background:var(--green)}
+.chips.harm button[aria-pressed=true]{background:var(--red)}
+.sliders{margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:6px 0;border-top:1px solid var(--line)}
+.row label{font-weight:600;font-size:15px}
+.row output{font-size:13px;color:var(--mute)}
+.row input{grid-column:1/-1;width:100%;accent-color:var(--green);height:32px}
+.sliders.harm input{accent-color:var(--red)}
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:14px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--green);flex:none}
+.empty{font-size:14px;color:var(--mute);margin:6px 0 0}
+</style>
+<div class="wrap"><main>
+<aside class="panel">
+<h3>What you want from treatment</h3>
+<div class="chips ben" id="c-ben"></div>
+<div class="sliders" id="s-ben"></div>
+<h3>Side effects you worry about</h3>
+<div class="chips harm" id="c-harm"></div>
+<div class="sliders harm" id="s-harm"></div>
+<label class="chk"><input type="checkbox" id="small"> Hide drugs with fewer than 10 trials in the 2018 review</label>
+</aside>
+
+<style>
+.res h2{font-size:clamp(22px,3vw,28px);margin-bottom:6px}
+.res .sub{color:var(--mute);font-size:14px;margin:0 0 10px;max-width:70ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-bottom:10px;align-items:center}
+.key span{display:flex;align-items:center;gap:6px}
+.ramp{display:inline-flex;gap:3px;align-items:center}
+.ramp i{width:14px;height:14px;border-radius:50%}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:0;text-align:center}
+thead th{vertical-align:bottom;padding:0 2px 8px;font-weight:600;font-size:12px;color:var(--mute)}
+thead th span{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block;white-space:nowrap;line-height:1.1}
+thead th.on{color:var(--ink)}
+thead th.ben.on span{border-left:3px solid var(--green);padding-left:2px}
+thead th.harm.on span{border-left:3px solid var(--red);padding-left:2px}
+th.nm,td.nm{text-align:start;position:sticky;left:0;background:var(--bg);z-index:1;padding-right:8px;min-width:9.5em}
+td.nm{font-weight:600;font-size:14px;line-height:1.2;padding-block:4px}
+td.nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+tbody td{border-top:1px solid var(--line)}
+tbody tr:first-child td.nm{color:var(--green)}
+td.c{position:relative}
+td.c button{width:38px;height:38px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;margin:auto}
+td.c i{display:block;width:var(--d);height:var(--d);border-radius:50%;border:1.5px solid var(--col);transition:transform .15s,box-shadow .15s}
+td.c.na i{border:1.5px dashed var(--line);--d:18px}
+td.c:hover,td.c:focus-within{z-index:2}
+td.c button:hover i,td.c button:focus-visible i,td.c button.act i{transform:scale(1.7);box-shadow:0 2px 10px #0004;opacity:1}
+#tip{position:fixed;z-index:9;pointer-events:none;max-width:270px;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;opacity:0;transition:opacity .12s}
+#tip.on{opacity:1}
+#tip b{font-weight:600}
+td.sc{font:700 16px "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums;padding-inline:8px;text-align:end}
+td.nm .rk{color:var(--mute);font-size:13px;font-weight:400;display:inline-block;width:1.7em;flex:none}
+td.nm div{display:flex;align-items:baseline}
+@media(max-width:600px){th.nm,td.nm{min-width:8.5em}}
+</style>
+<section class="res">
+<h2 id="top"></h2>
+<p class="sub">Each circle shows a drug's effect compared with placebo. The darker the circle, the bigger the effect, relative to the largest effect in that column. Green columns are benefits; red columns are side effects. The bigger the circle, the more trials behind the estimate. Only the outcomes you pick are shown. Hover over or tap a circle for its numbers.</p>
+<div class="key"><span><span class="ramp" id="kg"></span>bigger benefit</span><span><span class="ramp" id="kr"></span>bigger side effect</span><span><span class="ramp"><i style="width:8px;height:8px;border:1.5px solid var(--mute)"></i><i style="width:13px;height:13px;border:1.5px solid var(--mute)"></i><i style="width:18px;height:18px;border:1.5px solid var(--mute)"></i></span>more trials</span><span><i style="width:14px;height:14px;border-radius:50%;border:1.5px dashed var(--mute);display:inline-block"></i>no data</span></div>
+<div id="tip" role="status"></div>
+<div class="scroll"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+</section>
+</main></div>
+
+<style>
+.notes{background:var(--mist);padding:26px 0 34px;font-size:15px}
+.notes h2{font-size:22px;margin-bottom:10px}
+.notes p,.notes li{max-width:75ch}
+.notes ul{padding-left:1.2em}
+</style>
+<section class="notes"><div class="wrap">
+<h2>How the ranking works, and its limits</h2>
+<ul>
+<li>Only the outcomes you tap count towards the score. For each one, a drug's effect against placebo is placed on a 0–1 scale between the best and worst drug with data (odds ratios on a log scale). The score is the weighted average, ×100.</li>
+<li>Circle shade shows the size of the effect against placebo, not the ranking. A drug that does no worse than placebo on a side effect (for example, weight loss or a lower heart rate) shows an empty circle, but still scores well for that column.</li>
+<li><b>Response</b> and <b>staying on treatment</b> come from Cipriani 2018 (Figure 3): odds of a ≥50% fall in depression score, and odds of stopping for any reason, at about 8 weeks. Circle size there is the number of trials of each drug in the review (Figure 1; sizes stop growing at 60).</li>
+<li>The <b>side-effect columns</b>* come from Pillinger 2025 (Figures 2 and 3): mean change against placebo after a median of 8 weeks. That review included trials in any psychiatric condition, not only depression. Circle size is the number of studies of each drug in that review across all outcomes.</li>
+<li>Side-effect data are patchy. Cholesterol and glucose have values for only 7 and 9 of these drugs. Nefazodone has no side-effect data, and agomelatine, mirtazapine and trazodone are missing several columns. Missing values are left out of a drug's score, so it is neither rewarded nor penalised.</li>
+<li>QTc is shown as a standardised mean difference, as the paper reports it. The review found no antidepressant changed QTc to a clinically significant extent, but its QTc data were thin. This column does not replace the known QTc cautions for citalopram, escitalopram and tricyclics.</li>
+<li>Not included, because neither paper gives per-drug figures in its main text: sexual side effects, nausea, sleep problems, sedation, discontinuation symptoms, sodium, and dropouts due to side effects (Cipriani reports these in its appendix only; every drug had more such dropouts than placebo, with odds ratios from about 1.6 to 4.4, except agomelatine).</li>
+<li>Pillinger's review also covers drugs outside the Cipriani network (nortriptyline, imipramine, maprotiline, doxepin, mianserin, moclobemide and others). They are left out here because they have no efficacy estimate in this set.</li>
+<li>Certainty of evidence is mostly moderate to very low (GRADE in Cipriani, CINeMA in Pillinger). Most Cipriani trials were industry-funded and short.</li>
+<li>These are averages from short trials of acute treatment. People respond differently, and long-term effects can differ.</li>
+<li>This is a learning and discussion aid, not medical advice. Don't start, stop or switch a medication without your doctor.</li>
+</ul>
+<h2 style="margin-top:22px">What the side-effect review found</h2>
+<p>Pillinger T, Arumuham A, et al. The effects of antidepressants on cardiometabolic and other physiological parameters: a systematic review and network meta-analysis. <i>Lancet</i> 2025; 406: 2063–77. 30 antidepressants against placebo.</p>
+<ul>
+<li><b>Weight:</b> about a 4 kg spread, from agomelatine (−2.4 kg) to maprotiline (+1.8 kg). Amitriptyline, milnacipran, mianserin, fluvoxamine and mirtazapine caused gain; most SSRIs, SNRIs and bupropion caused slight loss.</li>
+<li><b>Heart rate:</b> over 21 beats per minute between fluvoxamine (−8) and nortriptyline (+14). Tricyclics, levomilnacipran and reboxetine raised it most.</li>
+<li><b>Blood pressure:</b> amitriptyline, venlafaxine, desvenlafaxine, duloxetine, levomilnacipran and fluoxetine raised systolic pressure. Higher baseline weight predicted bigger rises.</li>
+<li><b>Cholesterol and glucose:</b> paroxetine, duloxetine, desvenlafaxine and venlafaxine raised total cholesterol; duloxetine also raised glucose.</li>
+<li><b>Little sign of harm</b> for citalopram and escitalopram on the measures available. No drug clearly changed QTc, sodium, potassium or kidney markers.</li>
+<li>Changes in depression did not track with metabolic changes.</li>
+</ul>
+<p>Sources: Cipriani A, Furukawa TA, Salanti G, et al. Comparative efficacy and acceptability of 21 antidepressant drugs for the acute treatment of adults with major depressive disorder: a systematic review and network meta-analysis. <i>Lancet</i> 2018; 391: 1357–66 (Figures 1 and 3). Side effects from Pillinger 2025 as above. Both are open access (CC BY 4.0). The method follows the idea of EBI-BD's preference tool but is a simpler, independent version; neither paper's authors made or checked it.</p>
+</div></section>
+
+<script>
+{
+// g: ben = benefit, harm = side effect. up:1 means a higher value is better (response OR).
+const C18='Cipriani 2018, Lancet',P25='Pillinger 2025, Lancet';
+const O=[
+ {k:'eff',t:'Response',s:'Response',g:'ben',u:'OR',log:1,up:1,d:'odds of ≥50% fall in depression score',src:C18},
+ {k:'acc',t:'Staying on treatment',s:'Staying on',g:'ben',u:'OR',log:1,d:'odds of stopping for any reason',src:C18},
+ {k:'wt',t:'Weight gain',s:'Weight*',g:'harm',u:'kg',log:0,src:P25},
+ {k:'hr',t:'Faster heart rate',s:'Heart rate*',g:'harm',u:'bpm',log:0,src:P25},
+ {k:'sbp',t:'Raised blood pressure',s:'Systolic BP*',g:'harm',u:'mmHg',log:0,d:'systolic',src:P25},
+ {k:'chol',t:'Raised cholesterol',s:'Cholesterol*',g:'harm',u:'mmol/L',log:0,d:'total cholesterol',src:P25},
+ {k:'glu',t:'Raised glucose',s:'Glucose*',g:'harm',u:'mmol/L',log:0,src:P25},
+ {k:'qtc',t:'QTc prolongation',s:'QTc*',g:'harm',u:'SMD',log:0,src:P25}
+];
+const K=['eff','acc','wt','hr','sbp','chol','glu','qtc'];
+// [response OR, dropout OR, weight kg, HR bpm, SBP mmHg, cholesterol, glucose, QTc SMD, Cipriani trials, Pillinger studies]
+const R={
+'Agomelatine':   [1.65,0.84,-2.44,null,null,null,null,null,23,2],
+'Amitriptyline': [2.13,0.95,1.60,9.25,4.86,null,null,0.37,96,20],
+'Bupropion':     [1.58,0.96,-0.79,1.12,0.02,null,-0.08,0.11,33,3],
+'Citalopram':    [1.52,0.94,-0.65,-1.74,-1.01,-0.03,0.10,0.02,38,5],
+'Clomipramine':  [1.49,1.30,0.20,9.74,3.57,null,null,null,20,3],
+'Desvenlafaxine':[1.49,1.08,-0.63,3.51,1.93,0.27,null,0.05,9,11],
+'Duloxetine':    [1.85,1.09,-0.63,2.09,1.59,0.17,0.30,0.00,30,27],
+'Escitalopram':  [1.68,0.90,-0.19,-1.24,-0.35,0.13,-0.01,0.11,42,9],
+'Fluoxetine':    [1.52,0.88,-0.81,-1.12,2.94,null,null,0.12,117,32],
+'Fluvoxamine':   [1.69,1.10,0.96,-8.18,2.76,null,null,null,32,7],
+'Levomilnacipran':[1.59,1.19,-0.77,7.67,3.36,null,null,0.21,6,6],
+'Milnacipran':   [1.74,0.95,1.16,0.70,1.15,null,null,null,10,3],
+'Mirtazapine':   [1.89,0.99,0.87,null,null,null,null,null,34,10],
+'Nefazodone':    [1.67,0.93,null,null,null,null,null,null,21,null],
+'Paroxetine':    [1.75,0.95,-0.35,0.00,0.55,0.16,-0.10,-0.16,114,27],
+'Reboxetine':    [1.37,1.16,-0.09,5.77,1.14,-0.14,0.07,null,17,5],
+'Sertraline':    [1.67,0.96,-0.76,-2.15,1.16,null,-0.10,null,54,14],
+'Trazodone':     [1.51,1.15,0.53,null,-2.93,null,null,-0.59,26,4],
+'Venlafaxine':   [1.78,1.04,-0.74,2.38,2.78,0.22,-0.01,0.04,68,31],
+'Vilazodone':    [1.60,1.14,-0.24,-1.50,0.10,null,-0.13,-0.07,9,6],
+'Vortioxetine':  [1.66,1.01,-0.05,0.07,1.55,null,null,null,15,2]
+};
+const D=Object.entries(R).map(([n,a])=>{const o={name:n,tc:a[8],tp:a[9]};K.forEach((k,i)=>o[k]=a[i]);return o});
+
+const P={eff:3,acc:2,wt:2};
+const W=['','A little','Important','Very important'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state={sel:{...P},small:false};
+const trials=(o,d)=>o.src===C18?d.tc:d.tp;
+const dia=(o,t)=>{const cap=o.src===C18?60:30;return t?Math.round(10+22*Math.sqrt(Math.min(t,cap)/cap)):20};
+
+// t: value on a scale where lower = better for benefits, higher = worse for harms
+const tr=(o,v)=>(o.log?Math.log(v):v)*(o.up?-1:1);
+const range={},mag={};
+O.forEach(o=>{
+ const t=D.map(d=>d[o.k]).filter(v=>v!=null).map(v=>tr(o,v));
+ range[o.k]=[Math.min(...t),Math.max(...t)];
+ mag[o.k]=Math.max(...t.map(x=>o.g==='ben'?-x:x),1e-9);
+});
+const sub=(o,v)=>{if(v==null)return null;const[a,b]=range[o.k];return b===a?1:(b-tr(o,v))/(b-a)};
+const shade=(o,v)=>{if(v==null)return null;const x=tr(o,v);return Math.max(0,Math.min(1,(o.g==='ben'?-x:x)/mag[o.k]))};
+const fmt=(o,v)=>{if(v==null)return 'no data';if(o.u==='OR'||o.u==='SMD')return o.u+' '+v.toFixed(2)+' vs placebo';return (v>0?'+':'')+v.toFixed(2)+' '+o.u+' vs placebo'};
+const col=g=>g==='ben'?'var(--green)':'var(--red)';
+const fill=(g,x)=>`color-mix(in srgb, ${col(g)} ${Math.round(x*100)}%, transparent)`;
+
+['ben','harm'].forEach(g=>$('c-'+g).innerHTML=O.filter(o=>o.g===g).map(o=>`<button type="button" id="chip-${o.k}" data-k="${o.k}" aria-pressed="false">${o.t}</button>`).join(''));
+$('kg').innerHTML=[.15,.4,.7,1].map(x=>`<i style="background:${fill('ben',x)};border:1.5px solid var(--green)"></i>`).join('');
+$('kr').innerHTML=[.15,.4,.7,1].map(x=>`<i style="background:${fill('harm',x)};border:1.5px solid var(--red)"></i>`).join('');
+
+function controls(){
+ O.forEach(o=>$('chip-'+o.k).setAttribute('aria-pressed',o.k in state.sel));
+ ['ben','harm'].forEach(g=>{
+  const on=O.filter(o=>o.g===g&&o.k in state.sel);
+  $('s-'+g).innerHTML=on.length?on.map(o=>`<div class="row"><label for="w-${o.k}">${o.t}</label><output id="o-${o.k}">${W[state.sel[o.k]]}</output><input type="range" id="w-${o.k}" data-k="${o.k}" min="1" max="3" step="1" value="${state.sel[o.k]}" aria-valuetext="${W[state.sel[o.k]]}"></div>`).join(''):`<p class="empty">Tap one or more above.</p>`;
+ });
+ $('small').checked=state.small;
+}
+
+function table(){
+ const w=state.sel;
+ const rows=D.filter(d=>!state.small||d.tc>=10).map(d=>{let s=0,t=0;O.forEach(o=>{const x=sub(o,d[o.k]);if(x!=null&&w[o.k]){s+=x*w[o.k];t+=w[o.k]}});return{d,sc:t?Math.round(100*s/t):null}});
+ const any=Object.keys(w).length>0;
+ if(any)rows.sort((a,b)=>(b.sc??-1)-(a.sc??-1));
+ $('top').textContent=any?`Best fit for your choices: ${rows[0].d.name}`:'Tap what matters to rank the drugs';
+ const C=any?O.filter(o=>o.k in w):O;
+ $('th').innerHTML=`<tr><th class="nm"></th>${C.map(o=>`<th class="${o.g}${o.k in w?' on':''}" scope="col"><span>${o.s}</span></th>`).join('')}<th><span style="writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block">Score</span></th></tr>`;
+ $('tb').innerHTML=rows.map((r,i)=>{const d=r.d;
+  return `<tr><td class="nm"><div><span class="rk">${any?i+1:''}</span><span>${esc(d.name)}${(()=>{const m=C.filter(o=>o.k in w&&d[o.k]==null).length,n=[d.tc<10?`${d.tc} trials`:'',m?`no data for ${m} of your picks`:''].filter(Boolean).join(' · ');return n?`<small>${n}</small>`:''})()}</span></div></td>${C.map(o=>{const x=shade(o,d[o.k]);
+   if(x==null)return `<td class="c na"><button type="button" data-d="${esc(d.name)}" data-k="${o.k}" aria-label="${esc(d.name)}, ${o.t}: no data"><i></i></button></td>`;
+   return `<td class="c" style="--col:${col(o.g)};--d:${dia(o,trials(o,d))}px"><button type="button" data-d="${esc(d.name)}" data-k="${o.k}" aria-label="${esc(d.name)}, ${o.t}: ${esc(fmt(o,d[o.k]))}"><i style="background:${fill(o.g,x)}"></i></button></td>`}).join('')}<td class="sc">${r.sc??''}</td></tr>`}).join('');
+}
+function draw(){controls();table();save()}
+function save(){try{window.claude?.hot?.snapshot(()=>state)}catch(e){}}
+
+['ben','harm'].forEach(g=>{
+ $('c-'+g).addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;if(k in state.sel)delete state.sel[k];else state.sel[k]=2;draw()});
+ $('s-'+g).addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;state.sel[k]=+e.target.value;$('o-'+k).textContent=W[state.sel[k]];e.target.setAttribute('aria-valuetext',W[state.sel[k]]);table();save()});
+});
+$('small').addEventListener('change',e=>{state.small=e.target.checked;table();save()});
+const tip=$('tip');let cur=null;
+function show(b){if(cur&&cur!==b)cur.classList.remove('act');cur=b;b.classList.add('act');
+ const d=D.find(x=>x.name===b.dataset.d),o=O.find(x=>x.k===b.dataset.k),t=trials(o,d);
+ tip.innerHTML=`<b>${esc(d.name)}</b><br>${o.t}${o.d?` (${o.d})`:''}<br><b>${esc(fmt(o,d[o.k]))}</b>`+(t?`<br>${t} ${o.src===C18?'trials':'studies'} of this drug in the review`:'')+`<br>Source: ${o.src}`;
+ const r=b.getBoundingClientRect();tip.classList.add('on');
+ const tw=tip.offsetWidth,th=tip.offsetHeight;let x=r.left+r.width/2-tw/2;x=Math.max(8,Math.min(x,innerWidth-tw-8));
+ let y=r.top-th-10;if(y<8)y=r.bottom+10;tip.style.left=x+'px';tip.style.top=y+'px'}
+function hide(){tip.classList.remove('on');cur?.classList.remove('act');cur=null}
+$('tb').addEventListener('mouseover',e=>{const b=e.target.closest('button');if(b)show(b)});
+$('tb').addEventListener('mouseleave',hide);
+$('tb').addEventListener('focusin',e=>{const b=e.target.closest('button');if(b)show(b)});
+$('tb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b)});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tb'))hide()});
+addEventListener('scroll',hide,{passive:true});document.querySelector('.scroll').addEventListener('scroll',hide,{passive:true});
+
+const start=data=>{if(data&&data.sel)state={sel:data.sel,small:!!data.small};draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

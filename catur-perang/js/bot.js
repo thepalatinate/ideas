@@ -1,5 +1,5 @@
-// Computer player. Each order: look at every move and attack, score it, take the best.
-import { UNITS, TERRAIN, HOLD, W, H, near, dist, chance, near4, rng } from './engine.js';
+// Computer player. First it moves units one by one, each to where it can fight or stand best; then it picks its attacks.
+import { UNITS, TERRAIN, W, H, near, dist, chance, near4, rng, Y } from './engine.js';
 export const LEVELS = { muda: { ms: 'Raja Muda', en: 'Easy' }, sultan: { ms: 'Sultan', en: 'Normal' }, maharaja: { ms: 'Maharaja', en: 'Hard' } };
 const worth = (g, u) => UNITS[u.t].v / g.maxHp(u.s, u.t);
 const gain = (g, e, c) => c.exp * worth(g, e) * .75 + c.kill * UNITS[e.t].v * (e.t === 'raja' ? 3 : .6);
@@ -16,54 +16,56 @@ function threat(g, s, occ) {
   }
   return T;
 }
-function options(g, noise, rand, care = 1) {
-  const CENTRE = g.map.v;
-  const occ = g.occ(), me = g.side, foe = 1 - me, T = threat(g, foe, occ), king = g.units.find(u => u.s === foe && u.t === 'raja'), own = g.units.find(u => u.s === me && u.t === 'raja'), out = [];
-  const mine = g.army(me).length, theirs = g.army(foe).length, ahead = g.strength(me) - g.strength(foe), late = Math.max(0, g.round - 12) / 12;
-  const spot = (u, i, hp) => { // how good it is to be standing here
-    const t = Math.min(T[i], 3.5), w = worth(g, u); let v = -care * t * w * (u.t === 'raja' ? 1.5 : .42) - (t >= hp ? care * UNITS[u.t].v * (u.t === 'raja' ? .6 : .10) : 0);
-    if (u.t !== 'raja') { v -= dist(i, CENTRE) * (.34 + late * .3) + (king ? dist(i, king.i) * (.10 + (13 - theirs) * .03) : 0); if (UNITS[u.t].r) v += dist(i, CENTRE) < 2 ? -.5 : 0; }
-    else v -= Math.abs(dist(i, CENTRE) - 4) * .15;
-    if (i === CENTRE) v += 2.2 + g.hold[me] * 4; else if (g.hold[me] && u.i === CENTRE) v -= 3;
-    if (own && u !== own && dist(i, own.i) === 1 && u.t !== 'meriam') v += .12;
+// moves' worth of ground from every square to the king, for one kind of unit
+function road(g, u, goal) {
+  const D = new Float32Array(W * H).fill(60), q = [goal]; D[goal] = 0;
+  while (q.length) { let k = 0; for (let j = 1; j < q.length; j++) if (D[q[j]] < D[q[k]]) k = j; const c = q[k]; q[k] = q[q.length - 1]; q.pop(); for (const n of near4(c)) { const s = c === goal ? 1 : g.stepCost(u, n, c), d = D[c] + (s >= 99 ? 9 : s); if (d < D[n] - .001) { D[n] = d; q.push(n); } } }
+  return D;
+}
+function scorer(g, care) {
+  const roads = {}, way = u => roads[u.t] || (roads[u.t] = road(g, u, king.i));
+  const V = g.map.v, occ = g.occ(), me = g.side, foe = 1 - me, T = threat(g, foe, occ), king = g.units.find(u => u.s === foe && u.t === 'raja'), own = g.units.find(u => u.s === me && u.t === 'raja');
+  const edge = g.strength(me) - g.strength(foe), push = .34 + Math.min(.6, g.round * .035) + Math.max(0, edge) * .03, danger = own ? g.units.filter(u => u.s === foe && dist(u.i, own.i) <= 4).length : 0;
+  const bold = care * Math.max(.25, 1 - g.round * .03 - Math.max(0, edge) * .04);
+  const spot = (u, i) => { // how good it is to be standing here
+    const t = Math.min(T[i], 4), w = worth(g, u); let v = -(u.t === 'raja' ? care : bold) * t * w * (u.t === 'raja' ? 1.6 : .30) - (t >= u.hp ? (u.t === 'raja' ? care : bold) * UNITS[u.t].v * (u.t === 'raja' ? .8 : .07) : 0);
+    if (u.t === 'raja') return v + (g.units.filter(k => k.s === me && k !== u && near(k.i, i) === 1).length) * .25 - Math.abs(Y(i) - (me ? 0 : H - 1)) * .25;
+    if (king) v -= way(u)[i] * push * (u.t === 'meriam' ? .5 : UNITS[u.t].r && dist(i, king.i) <= 3 ? 0 : 1);
+    if (own && danger) v -= Math.max(0, dist(i, own.i) - 2) * .06 * Math.min(4, danger);
+    if (g.inLine(u, i)) v += .35; if (i === V && u.hp < g.maxHp(u.s, u.t)) v += 1.2; else if (i === V) v += .3;
     if (g.map.g[i] === 'sungai') v -= .6; return v;
   };
-  for (const u of g.army(me)) {
-    if (u.done) continue;
-    const R = u.moved ? new Map([[u.i, { steps: 0 }]]) : g.reach(u, occ), here = spot(u, u.i, u.hp);
-    for (const [i, r] of R) {
-      const base = spot(u, i, u.hp) - here, old = u.i, steps = u.moved || r.steps;
-      if (i !== u.i) out.push({ u, to: i, e: null, v: base });
-      for (const e of g.targets(u, i, steps > 0)) {
-        u.i = i; const o = g.odds(u, i, e, steps); u.i = old;
-        const a = chance(o.a, o.needA, e.hp), d = o.d ? chance(o.d, o.needD, u.hp) : { exp: 0, kill: 0 };
-        let v = base + gain(g, e, a) - gain(g, u, d) * (u.t === 'raja' ? 1.3 : .85) + (ahead > 0 ? .15 : 0);
-        if (e.i === CENTRE) v += a.kill * (2 + g.hold[foe] * 5) + g.hold[foe] * .8;
-        out.push({ u, to: i, e, v });
-      }
-    }
+  const fight = (u, i, e, steps) => { const old = u.i; u.i = i; const o = g.odds(u, i, e, steps); u.i = old; const a = chance(o.a, o.needA, e.hp), d = o.d ? chance(o.d, o.needD, u.hp) : { exp: 0, kill: 0 }; return gain(g, e, a) - gain(g, u, d) * (u.t === 'raja' ? 1.3 : .75) + (edge > 0 ? .15 : 0); };
+  return { spot, fight, occ };
+}
+function options(g, noise, rand, care = 1) {
+  const { spot, fight, occ } = scorer(g, care), out = [], n = () => noise ? (rand() - .5) * noise : 0;
+  if (g.phase === 'fight') { for (const u of g.army(g.side)) if (!u.done) for (const e of g.targets(u, u.i, !!u.moved)) out.push({ u, to: u.i, e, v: fight(u, u.i, e, u.moved || 0) + n() }); return out.sort((a, b) => b.v - a.v); }
+  for (const u of g.army(g.side)) {
+    if (u.done) continue; const list = [];
+    for (const [i, r] of g.reach(u, occ)) { let f = 0; for (const e of g.targets(u, i, r.steps > 0)) f = Math.max(f, fight(u, i, e, r.steps)); list.push({ u, to: i, e: null, v: spot(u, i) + f + n() }); }
+    const stay = list.find(o => o.to === u.i).v; for (const o of list) if (o.to !== u.i) { o.v -= stay; out.push(o); }
   }
-  if (noise) for (const o of out) o.v += (rand() - .5) * noise;
   return out.sort((a, b) => b.v - a.v);
 }
 export function play(g, o) { // carry out one option; returns what happened, for drawing
   const u = g.units.find(k => k.id === o.u.id), ev = { u: u.id };
-  if (o.to !== u.i) ev.move = g.move(u, o.to);
-  if (o.e) { const e = g.units.find(k => k.id === o.e.id); if (e) ev.fight = g.attack(u, e); }
-  if (!ev.fight) g.wait(u); return ev;
+  if (o.e) { const e = g.units.find(k => k.id === o.e.id); if (e) ev.fight = g.attack(u, e); } else ev.move = g.move(u, o.to); return ev;
 }
-const value = (g, s) => { if (g.over) return g.over.winner === s ? 200 : g.over.winner === null ? 0 : -200; let v = 0; for (const u of g.units) v += (u.s === s ? 1 : -1) * UNITS[u.t].v * (.4 + .6 * u.hp / g.maxHp(u.s, u.t)); const k = g.unitAt(g.map.v); if (k) v += (k.s === s ? 1 : -1) * (1.5 + 4 * g.hold[k.s]); return v; };
-function rest(g) { let n = 0; while (!g.over && g.left > 0 && n++ < 3) { const o = options(g, 0)[0]; if (!o || (o.v <= 0 && !o.e)) break; play(g, o); } if (!g.over) g.endTurn(); }
-// choose the next order, or null to end the turn
+const value = (g, s) => { if (g.over) return g.over.winner === s ? 200 : g.over.winner === null ? 0 : -200; let v = 0; for (const u of g.units) v += (u.s === s ? 1 : -1) * UNITS[u.t].v * (.4 + .6 * u.hp / g.maxHp(u.s, u.t)); return v; };
+function finishTurn(g, moves) { let n = 0; while (!g.over && g.phase === 'move' && n++ < moves) { const o = options(g, 0)[0]; if (!o || o.v <= .02) break; play(g, o); } g.toArms(); for (n = 0; !g.over && n < 14; n++) { const o = options(g, 0)[0]; if (!o || o.v <= -.1) break; play(g, o); } if (!g.over) g.endTurn(); }
+// the next move or attack, or null when this phase is finished
 export function choose(g, level = 'sultan', seed = 1) {
-  if (g.over || g.left <= 0) return null; const rand = rng(seed * 7919 + g.round * 131 + g.left * 17 + g.side);
-  if (level === 'muda') { const L = options(g, 7, rand, .15); return L[0] && L[0].v > -1 ? L[0] : null; }
-  const L = options(g, .15, rand); if (!L.length) return null;
+  if (g.over) return null; const rand = rng(seed * 7919 + g.round * 131 + g.left * 17 + g.side), fight = g.phase === 'fight';
+  if (level === 'muda') { const L = options(g, 5, rand, .15); return L[0] && L[0].v > (fight ? -1 : .5) ? L[0] : null; }
+  const L = options(g, .12, rand); if (!L.length) return null; const least = fight ? -.1 : .06;
   if (level === 'maharaja') {
-    const top = [], seen = {}; for (const o of L) { const k = o.u.id; if ((seen[k] = (seen[k] || 0) + 1) > 2) continue; top.push(o); if (top.length >= 7) break; }
+    const top = [], seen = {}; for (const o of L) { const k = o.u.id; if (o.v < -1 || (seen[k] = (seen[k] || 0) + 1) > 2) continue; top.push(o); if (top.length >= 5) break; }
     let best = null, bv = -1e9; const s = g.side;
-    for (const o of top) { let t = 0; const n = 8; for (let k = 0; k < n; k++) { const c = g.clone(1000 + k * 77 + g.round * 5); play(c, o); rest(c); rest(c); t += value(c, s); } t = t / n + o.v * .35; if (t > bv) { bv = t; best = o; } }
-    return best && (best.e || best.v > -1.5) ? best : null;
+    for (const o of [...top, null]) { let t = 0; const n = 5; for (let k = 0; k < n; k++) { const c = g.clone(1000 + k * 77 + g.round * 5); if (o) play(c, o); else if (!fight) c.toArms(); if (!(fight && !o)) finishTurn(c, 4); else c.endTurn(); if (!c.over) finishTurn(c, 5); t += value(c, s); } t = t / n + (o ? o.v * .5 : least * .5); if (t > bv) { bv = t; best = o; } }
+    return best;
   }
-  return L[0].v > .02 || L[0].e && L[0].v > -.3 ? L[0] : null;
+  return L[0].v > least ? L[0] : null;
 }
+// play a whole turn (for simulations)
+export function turn(g, level, seed) { for (let n = 0; n < 60 && !g.over; n++) { const o = choose(g, level, seed); if (o) play(g, o); else if (g.phase === 'move') g.toArms(); else break; } if (!g.over) g.endTurn(); }

@@ -24,7 +24,7 @@ function road(g, u, goal) {
 }
 function scorer(g, care) {
   const roads = {}, way = u => roads[u.t] || (roads[u.t] = road(g, u, king.i));
-  const V = g.map.v, occ = g.occ(), me = g.side, foe = 1 - me, T = threat(g, foe, occ), king = g.units.find(u => u.s === foe && u.t === 'raja'), own = g.units.find(u => u.s === me && u.t === 'raja');
+  const occ = g.occ(), me = g.side, foe = 1 - me, T = threat(g, foe, occ), king = g.units.find(u => u.s === foe && u.t === 'raja'), own = g.units.find(u => u.s === me && u.t === 'raja');
   const edge = g.strength(me) - g.strength(foe), push = .34 + Math.min(.6, g.round * .035) + Math.max(0, edge) * .03, danger = own ? g.units.filter(u => u.s === foe && dist(u.i, own.i) <= 4).length : 0;
   const bold = care * Math.max(.25, 1 - g.round * .03 - Math.max(0, edge) * .04);
   const spot = (u, i) => { // how good it is to be standing here
@@ -32,10 +32,14 @@ function scorer(g, care) {
     if (u.t === 'raja') return v + (g.units.filter(k => k.s === me && k !== u && near(k.i, i) === 1).length) * .25 - Math.abs(Y(i) - (me ? 0 : H - 1)) * .25;
     if (king) v -= way(u)[i] * push * (u.t === 'meriam' ? .5 : UNITS[u.t].r && dist(i, king.i) <= 3 ? 0 : 1);
     if (own && danger) v -= Math.max(0, dist(i, own.i) - 2) * .06 * Math.min(4, danger);
-    if (g.inLine(u, i)) v += .35; if (i === V && u.hp < g.maxHp(u.s, u.t)) v += 1.2; else if (i === V) v += .3;
+    if (g.inLine(u, i)) v += .35; if (g.map.g[i] === 'kampung') v += u.hp < g.maxHp(u.s, u.t) ? 1.2 : .1;
     if (g.map.g[i] === 'sungai') v -= .6; return v;
   };
-  const fight = (u, i, e, steps) => { const old = u.i; u.i = i; const o = g.odds(u, i, e, steps); u.i = old; const a = chance(o.a, o.needA, e.hp), d = o.d ? chance(o.d, o.needD, u.hp) : { exp: 0, kill: 0 }; return gain(g, e, a) - gain(g, u, d) * (u.t === 'raja' ? 1.3 : .75) + (edge > 0 ? .15 : 0); };
+  const hits = (n, need) => { const p = (7 - need) / 6; let D = [1]; for (let k = 0; k < n; k++) { const E = Array(D.length + 1).fill(0); D.forEach((v, j) => { E[j] += v * (1 - p); E[j + 1] += v * p; }); D = E; } return D; };
+  const fight = (u, i, e, steps) => {
+    const old = u.i; u.i = i; const o = g.odds(u, i, e, steps); let push = 0; // what falling back is worth: a trapped unit is lost
+    if (o.kind === 'melee') { const A = hits(o.a, o.needA), D = hits(o.d, o.needD), be = g.fallBack(e, i), bu = g.fallBack(u, e.i); let win = 0, lose = 0; A.forEach((p, a) => D.forEach((q, d) => { if (a > d && a < e.hp) win += p * q; if (d > a && d < u.hp) lose += p * q; })); push = win * (be === null ? worth(g, e) * e.hp * .8 : be === 'hold' ? 0 : .3) - lose * (bu === null ? worth(g, u) * u.hp * .7 : bu === 'hold' ? 0 : .2); }
+    u.i = old; const a = chance(o.a, o.needA, e.hp), d = o.d ? chance(o.d, o.needD, u.hp) : { exp: 0, kill: 0 }; return gain(g, e, a) - gain(g, u, d) * (u.t === 'raja' ? 1.3 : .75) + (edge > 0 ? .15 : 0) + push; };
   return { spot, fight, occ };
 }
 function options(g, noise, rand, care = 1) {

@@ -13,7 +13,7 @@ const button = (label, fn, cls = '', dis = false) => { const b = document.create
 // ---------- opening screen ----------
 function reland() { map = pickMap(opt.land, rng(newSeed())); V.clear(); V.setMap(map); }
 function menu() {
-  run++; phase = 'menu'; document.body.classList.remove('raise'); busy = false; g = null; sel = aim = null; undo = []; document.body.classList.add('menu'); store.set('catur-opt', opt); if (!map) reland(); V.turning(true);
+  run++; phase = 'menu'; S.setMood('menu'); document.body.classList.remove('raise'); busy = false; g = null; sel = aim = null; undo = []; document.body.classList.add('menu'); store.set('catur-opt', opt); if (!map) reland(); V.turning(true);
   const el = $('setup'), saved = store.get('catur-save'); el.innerHTML = '<h1>Catur Perang</h1><p class="lead">A small battle on new land every time.</p>';
   if (saved?.state?.units?.[0]?.home !== undefined && saved.state.map.vs && !saved.state.over) { const r = document.createElement('div'); r.className = 'row'; r.append(button(`Continue: ${saved.state.f[0]} against ${saved.state.f[1]}, round ${saved.state.round}`, () => resume(saved), 'go')); el.append(r); }
   queueMicrotask(preview); const h = t => { const e = document.createElement('h3'); e.textContent = t; el.append(e); };
@@ -30,7 +30,7 @@ function menu() {
 let framed = '';
 function preview() { if (phase !== 'menu') return; const w = innerWidth, h = innerHeight, b = $('setup').getBoundingClientRect(), k = [w, h, Math.round(b.top), Math.round(b.left)].join(); if (k === framed) return; framed = k; V.cover(w >= 900 ? { r: w - b.left } : { b: h - b.top }); V.frame(0, false, true); }
 addEventListener('resize', () => setTimeout(preview, 60));
-function enter() { framed = ''; V.cover({ t: 46 }); document.body.classList.remove('menu'); V.turning(false); }
+function enter() { S.setMood('battle'); framed = ''; V.cover({ t: 46 }); document.body.classList.remove('menu'); V.turning(false); }
 function start() { enter(); V.frame(0); if (opt.army === 'ready') return field([null, null]); raise(0, []); }
 // each player spends points in secret, after seeing the land
 function raise(s, chosen) {

@@ -1,5 +1,5 @@
 // Computer player. Each order: look at every move and attack, score it, take the best.
-import { UNITS, TERRAIN, CENTRE, HOLD, W, H, dist, chance, near4, rng } from './engine.js';
+import { UNITS, TERRAIN, HOLD, W, H, near, dist, chance, near4, rng } from './engine.js';
 export const LEVELS = { muda: { ms: 'Raja Muda', en: 'Easy' }, sultan: { ms: 'Sultan', en: 'Normal' }, maharaja: { ms: 'Maharaja', en: 'Hard' } };
 const worth = (g, u) => UNITS[u.t].v / g.maxHp(u.s, u.t);
 const gain = (g, e, c) => c.exp * worth(g, e) * .75 + c.kill * UNITS[e.t].v * (e.t === 'raja' ? 3 : .6);
@@ -9,14 +9,15 @@ function threat(g, s, occ) {
   for (const u of g.army(s)) {
     const U = UNITS[u.t], S = new Set();
     for (const i of g.reach(u, occ).keys()) {
-      if (u.t !== 'meriam') for (const n of near4(i)) S.add(n);
-      if (U.r && (u.t !== 'meriam' || i === u.i)) { const r = g.range(u, i); for (let j = 0; j < W * H; j++) { const d = dist(i, j); if (d <= r && d >= (U.min || 1) && !S.has(j) && !(g.map.g[j] === 'hutan' && d > 2) && g.sees(i, j)) S.add(j); } }
+      if (u.t !== 'meriam') for (let j = 0; j < W * H; j++) if (near(i, j) === 1) S.add(j);
+      if (U.r && (u.t !== 'meriam' || i === u.i)) { const r = g.range(u, i); for (let j = 0; j < W * H; j++) { const d = dist(i, j); if (d <= r && near(i, j) > 1 && !S.has(j) && !(g.map.g[j] === 'hutan' && d > 2) && g.sees(i, j)) S.add(j); } }
     }
     for (const i of S) T[i] += U.a * .5 * (TERRAIN[g.map.g[i]].hit === 5 && u.t !== 'meriam' ? .66 : 1);
   }
   return T;
 }
 function options(g, noise, rand, care = 1) {
+  const CENTRE = g.map.v;
   const occ = g.occ(), me = g.side, foe = 1 - me, T = threat(g, foe, occ), king = g.units.find(u => u.s === foe && u.t === 'raja'), own = g.units.find(u => u.s === me && u.t === 'raja'), out = [];
   const mine = g.army(me).length, theirs = g.army(foe).length, ahead = g.strength(me) - g.strength(foe), late = Math.max(0, g.round - 12) / 12;
   const spot = (u, i, hp) => { // how good it is to be standing here
@@ -28,7 +29,7 @@ function options(g, noise, rand, care = 1) {
     if (g.map.g[i] === 'sungai') v -= .6; return v;
   };
   for (const u of g.army(me)) {
-    if (u.done || (g.active !== null && g.active !== u.id)) continue;
+    if (u.done) continue;
     const R = u.moved ? new Map([[u.i, { steps: 0 }]]) : g.reach(u, occ), here = spot(u, u.i, u.hp);
     for (const [i, r] of R) {
       const base = spot(u, i, u.hp) - here, old = u.i, steps = u.moved || r.steps;
@@ -51,7 +52,7 @@ export function play(g, o) { // carry out one option; returns what happened, for
   if (o.e) { const e = g.units.find(k => k.id === o.e.id); if (e) ev.fight = g.attack(u, e); }
   if (!ev.fight) g.wait(u); return ev;
 }
-const value = (g, s) => { if (g.over) return g.over.winner === s ? 200 : g.over.winner === null ? 0 : -200; let v = 0; for (const u of g.units) v += (u.s === s ? 1 : -1) * UNITS[u.t].v * (.4 + .6 * u.hp / g.maxHp(u.s, u.t)); const k = g.unitAt(CENTRE); if (k) v += (k.s === s ? 1 : -1) * (1.5 + 4 * g.hold[k.s]); return v; };
+const value = (g, s) => { if (g.over) return g.over.winner === s ? 200 : g.over.winner === null ? 0 : -200; let v = 0; for (const u of g.units) v += (u.s === s ? 1 : -1) * UNITS[u.t].v * (.4 + .6 * u.hp / g.maxHp(u.s, u.t)); const k = g.unitAt(g.map.v); if (k) v += (k.s === s ? 1 : -1) * (1.5 + 4 * g.hold[k.s]); return v; };
 function rest(g) { let n = 0; while (!g.over && g.left > 0 && n++ < 3) { const o = options(g, 0)[0]; if (!o || (o.v <= 0 && !o.e)) break; play(g, o); } if (!g.over) g.endTurn(); }
 // choose the next order, or null to end the turn
 export function choose(g, level = 'sultan', seed = 1) {

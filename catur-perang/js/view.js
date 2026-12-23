@@ -1,6 +1,6 @@
 // The 3D board: land, water, trees, village, miniatures and their animations.
 import * as T from '../vendor/three.js';
-import { W, H, X, Y, CENTRE, FACTIONS, UNITS, rng, near4 } from './engine.js';
+import { W, H, X, Y, FACTIONS, UNITS, rng, near4 } from './engine.js';
 
 const HT = { padang: 0, bukit: .56, hutan: .03, paya: -.10, sungai: -.24, jambatan: -.24, kampung: .05 };
 const COL = { padang: [.40, .47, .20], bukit: [.52, .46, .22], hutan: [.17, .27, .10], paya: [.25, .27, .13], sungai: [.24, .22, .15], jambatan: [.27, .24, .16], kampung: [.55, .44, .27] };
@@ -122,7 +122,7 @@ function tween(d, f, e) { return new Promise(r => tweens.push({ t: 0, d, f, r, e
 
 // ---------- the land ----------
 export function setMap(m) {
-  map = m; if (land) { scene.remove(land); land.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); ground.geometry.dispose(); } land = new T.Group(); scene.add(land); treeData = []; treeMeshes = [];
+  const CENTRE = m.v;   map = m; if (land) { scene.remove(land); land.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); ground.geometry.dispose(); } land = new T.Group(); scene.add(land); treeData = []; treeMeshes = [];
   const Q = 10, nx = W * Q + 1, ny = H * Q + 1, P = new Float32Array(nx * ny * 3), C = new Float32Array(nx * ny * 3), U = new Float32Array(nx * ny * 2), I = [];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i, cx = i / Q, cy = j / Q, s = sample(cx, cy), n = vnoise(cx * 2.3 + 7, cy * 2.3), f = vnoise(cx * 7, cy * 7 + 40); let h = s.h + (n - .5) * .035 + s.m * (f - .5) * .15; if (s.h > .1) h += (f - .5) * .05 * (1 - Math.abs(s.h - .28) / .5);
@@ -139,7 +139,7 @@ export function setMap(m) {
     if (t === 'padang' && Y(i) > 1 && Y(i) < H - 2 && r() < .12) add('palm', i, (r() < .5 ? -1 : 1) * .40, -.38, .8 + r() * .3, r() * 6);
     if (t === 'sungai') { for (const n of near4(i)) if (m.g[n] !== 'sungai' && m.g[n] !== 'jambatan' && r() < .45) add('reed', i, (X(n) - X(i)) * .40 + (r() - .5) * .3 * (X(n) === X(i)), (Y(n) - Y(i)) * .40 + (r() - .5) * .3 * (Y(n) === Y(i)), .8 + r() * .5, r() * 6); }
     if (t === 'kampung') { add('hut', i, -.31, -.31, .95, .25); add('hut', i, .31, .31, .95, Math.PI + .25); add('hut', i, .33, -.30, .75, 1.3); add('palm', i, -.40, .36, .95, 1); }
-    if (t === 'jambatan') { const b = new T.Group(), w = std({ color: '#7a5732', roughness: .8 }); for (let k = 0; k < 13; k++) { const p = new T.Mesh(new T.BoxGeometry(.62, .03, .078), w); p.position.set((hash(k, i) - .5) * .02, .03, -.54 + k * .09); p.castShadow = p.receiveShadow = true; b.add(p); } for (const x of [-.31, .31]) { const p = new T.Mesh(new T.BoxGeometry(.03, .03, 1.16), w); p.position.set(x, .20, 0); p.castShadow = true; b.add(p); for (const z of [-.54, -.18, .18, .54]) { const q = new T.Mesh(new T.BoxGeometry(.04, .55, .04), w); q.position.set(x, -.06, z); q.castShadow = true; b.add(q); } } b.position.set(px(i), 0, pz(i)); land.add(b); }
+    if (t === 'jambatan') { const b = new T.Group(), w = std({ color: '#7a5732', roughness: .8 }); for (let k = 0; k < 13; k++) { const p = new T.Mesh(new T.BoxGeometry(.62, .03, .078), w); p.position.set((hash(k, i) - .5) * .02, .03, -.54 + k * .09); p.castShadow = p.receiveShadow = true; b.add(p); } for (const x of [-.31, .31]) { const p = new T.Mesh(new T.BoxGeometry(.03, .03, 1.16), w); p.position.set(x, .20, 0); p.castShadow = true; b.add(p); for (const z of [-.54, -.18, .18, .54]) { const q = new T.Mesh(new T.BoxGeometry(.04, .55, .04), w); q.position.set(x, -.06, z); q.castShadow = true; b.add(q); } } b.position.set(px(i), 0, pz(i)); const wet = n => m.g[n] === 'sungai'; if (Y(i) > 0 && Y(i) < H - 1 && (wet(i - W) || wet(i + W)) && !(X(i) > 0 && wet(i - 1)) && !(X(i) < W - 1 && wet(i + 1))) b.rotation.y = Math.PI / 2; land.add(b); }
   });
   for (const k in bag) { if (!bag[k].length) continue; const im = new T.InstancedMesh(G[k], std({ vertexColors: true, side: T.DoubleSide, roughness: .9 }), bag[k].length); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; land.add(im); treeMeshes.push(im); treeData.push(bag[k]); }
   // the village banner takes the holder's colour
@@ -179,7 +179,7 @@ export function sync(g) { // make the board match the game
   shade(g); plants(new Set(g.units.map(u => u.i)));
 }
 export function clear() { for (const m of men.values()) scene.remove(m.g); men.clear(); }
-export function shade(g) { for (const u of g.units) { const m = men.get(u.id); if (!m) continue; const c = u.done && u.s === g.side ? .42 : 1; m.mats[0].color.setScalar(c); m.mats[1].color.setScalar(c); } const k = g.unitAt(CENTRE); banner(k ? g.f[k.s] : null); }
+export function shade(g) { for (const u of g.units) { const m = men.get(u.id); if (!m) continue; const c = u.done && u.s === g.side ? .42 : 1; m.mats[0].color.setScalar(c); m.mats[1].color.setScalar(c); } const k = g.unitAt(g.map.v); banner(k ? g.f[k.s] : null); }
 export function lift(id) { for (const [k, m] of men) { m.up = k === id; m.g.scale.setScalar(k === id ? 1.10 : 1); } }
 
 export async function walk(g, u, path) {

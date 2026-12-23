@@ -1,0 +1,236 @@
+// Catur Perang: rules engine. No drawing here, so it also runs in Node for tests and simulation.
+export const W = 9, H = 11, LAST_ROUND = 25, HOLD = 4, ROUT = 3;
+export const at = (x, y) => y * W + x, X = i => i % W, Y = i => (i / W) | 0;
+export const CENTRE = at(4, 5);
+
+// cover: dice needed to hit a unit standing here (4+ is normal)
+export const TERRAIN = {
+  padang: { ms: 'Padang', en: 'Open ground', cost: 1, hit: 4, rule: 'Costs 1.', perk: 'Horsemen charge here: +2 dice if they start 2 or more squares from the target.' },
+  bukit: { ms: 'Bukit', en: 'Hill', cost: 2, hit: 5, rule: 'Costs 2.', perk: 'Cover: hit only on 5+. Shooters up here gain +1 range and see over everything.' },
+  hutan: { ms: 'Hutan', en: 'Forest', cost: 2, hit: 5, rule: 'Costs 2. No horsemen or cannon.', perk: 'Cover: hit only on 5+. Can’t be shot from more than 2 squares away. Ambush: +1 die when attacking out of it.' },
+  paya: { ms: 'Paya', en: 'Marsh', cost: 1, hit: 4, stop: true, rule: 'A unit must stop when it enters. No horsemen, elephant or cannon.', perk: 'Bogged down: anyone fighting hand to hand into it or out of it rolls 1 die fewer. No charges.' },
+  sungai: { ms: 'Sungai', en: 'River', cost: 2, hit: 3, rule: 'Costs 2 to enter. No horsemen or cannon.', perk: 'Drift: moving from river to river costs only 1. But exposed: hit on 3+.' },
+  jambatan: { ms: 'Jambatan', en: 'Bridge', cost: 1, hit: 4, rule: 'Costs 1. Everyone can cross.', perk: 'The only way over the river for horsemen and cannon.' },
+  kampung: { ms: 'Kampung', en: 'Village', cost: 1, hit: 5, rule: 'Costs 1. Always in the middle.', perk: `Cover: hit only on 5+. Hold it for ${HOLD} rounds to win.` },
+};
+const SEEOVER = { bukit: 1, hutan: 1, kampung: 1 }; // blocks line of sight
+
+export const UNITS = {
+  raja: { ms: 'Raja', en: 'King', m: 2, a: 2, d: 2, hp: 3, v: 26, perk: 'Daulat: friends beside him roll +1 die when they attack. Lose him and you lose.' },
+  hulubalang: { ms: 'Hulubalang', en: 'Champion', m: 2, a: 3, d: 3, hp: 3, v: 6, foot: 1, perk: 'Amuk: rolls +1 die when down to 1 strength.' },
+  perajurit: { ms: 'Perajurit', en: 'Spearman', m: 2, a: 2, d: 2, hp: 2, v: 3.5, foot: 1, perk: 'Barisan: +1 defence die beside another Perajurit. Cancels charges.' },
+  pemanah: { ms: 'Pemanah', en: 'Archer', m: 2, a: 2, d: 1, hp: 2, r: 3, v: 4, foot: 1, perk: 'Shoots up to 3 squares. He can move first, but then rolls 1 die fewer.' },
+  berkuda: { ms: 'Berkuda', en: 'Horseman', m: 4, a: 3, d: 1, hp: 2, v: 5, perk: 'Serbu: +2 dice against a target that was 2 or more squares away when he set off. Both must be on open ground.' },
+  gajah: { ms: 'Gajah', en: 'War elephant', m: 2, a: 4, d: 3, hp: 4, v: 8, perk: 'Rempuh: when it destroys a unit, it tramples into that square.' },
+  meriam: { ms: 'Meriam', en: 'Cannon', m: 1, a: 2, d: 1, hp: 2, r: 5, min: 2, v: 6, perk: 'Shoots 2 to 5 squares and ignores cover. Can’t move and shoot in the same order.' },
+};
+export const FACTIONS = {
+  Acheh: { color: '#2A2A2A', accent: '#C8352B', perk: 'Panglima', text: 'Hulubalang climb hills for 1 and go Amuk at 2 strength, not 1.' },
+  Siak: { color: '#D9A92B', accent: '#7A1F1A', perk: 'Orang Sungai', text: 'Foot soldiers enter rivers for 1 and take cover in them: hit on 5+, not 3+.' },
+  Kedah: { color: '#A8231F', accent: '#E2B33A', perk: 'Anak Bendang', text: 'Foot soldiers walk through marsh: no stopping, and no dice lost. Horsemen move 5.' },
+  Johore: { color: '#234C8F', accent: '#F0EBDD', perk: 'Anak Rimba', text: 'Foot soldiers enter forest for 1.' },
+  Feringgi: { color: '#E9E2D0', accent: '#A8231F', perk: 'Bedil', text: 'Up to three cannon, but no elephants.', names: { raja: 'Kapitan', pemanah: 'Istinggar', hulubalang: 'Soldado' } },
+  Ligor: { color: '#5A2E78', accent: '#D8A93A', perk: 'Gajah Perang', text: 'Up to two elephants, with 5 strength and 4 defence dice each.' },
+};
+export const nameOf = (f, t) => FACTIONS[f].names?.[t] || UNITS[t].ms;
+
+export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// ---------- random maps: turned half-way round they look the same, so neither side gets the better ground ----------
+export const LANDS = {
+  rawak: { ms: 'Rawak', en: 'Anything' }, lembah: { ms: 'Lembah', en: 'River valley' }, bukit: { ms: 'Tanah Tinggi', en: 'Highlands' },
+  rimba: { ms: 'Rimba', en: 'Deep forest' }, paya: { ms: 'Tanah Paya', en: 'Marshland' },
+};
+const MIX = { lembah: [6, 7, 5, 1], bukit: [14, 6, 4, .5], rimba: [6, 15, 4, .6], paya: [4, 6, 13, .7] };
+export function makeMap(land, seed) {
+  const r = rng(seed), ks = Object.keys(MIX);
+  if (!MIX[land]) land = ks[Math.floor(r() * ks.length)];
+  const [nb, nh, np, river] = MIX[land];
+  for (let tries = 0; tries < 200; tries++) {
+    const g = Array(W * H).fill('padang'), put = (i, t) => { g[i] = t; g[W * H - 1 - i] = t; };
+    if (r() < river) {
+      // a river from the left edge to the village, mirrored to the right edge
+      let y = 3 + Math.floor(r() * 5), x = 0; const path = [];
+      while (x < 4) { path.push(at(x, y)); if (y !== 5 && (r() < .45 || 4 - x <= 1)) y += Math.sign(5 - y); else if (r() < .22 && y > 3 && y < 7 && x < 2) y += r() < .5 ? 1 : -1; else x++; }
+      for (const i of path) put(i, 'sungai');
+      const flat = path.filter(i => X(i) > 0 && X(i) < 3 && g[i - W] !== 'sungai' && g[i + W] !== 'sungai'); if (!flat.length) continue;
+      put(flat[Math.floor(r() * flat.length)], 'jambatan');
+    }
+    const blob = (t, n) => { // grow patches rather than scatter single squares
+      let guard = 0; while (n > 0 && guard++ < 300) {
+        let i = at(Math.floor(r() * W), 2 + Math.floor(r() * 7)); let len = 1 + Math.floor(r() * 3);
+        while (len-- > 0 && n > 0) {
+          if (g[i] === 'padang' && i !== CENTRE) { put(i, t); n -= 1; }
+          const o = [i - 1, i + 1, i - W, i + W][Math.floor(r() * 4)]; if (Y(o) < 2 || Y(o) > 8 || Math.abs(X(o) - X(i)) > 1) break; i = o;
+        }
+      }
+    };
+    const v = n => Math.max(1, Math.round(n / 2 * (.75 + r() * .5)));
+    blob('bukit', v(nb)); blob('hutan', v(nh)); blob('paya', v(np)); g[CENTRE] = 'kampung';
+    // cannon and horsemen must have a way to the village
+    const seen = new Set([at(4, 9)]), q = [at(4, 9)];
+    while (q.length) for (const n of near4(q.pop())) if (!seen.has(n) && !['hutan', 'paya', 'sungai'].includes(g[n])) { seen.add(n); q.push(n); }
+    if (seen.has(CENTRE) && g.filter(t => t === 'padang').length > 52) return { land, seed, g };
+  }
+  return makeMap(land, seed + 1);
+}
+export function near4(i) { const o = []; if (X(i) > 0) o.push(i - 1); if (X(i) < W - 1) o.push(i + 1); if (i >= W) o.push(i - W); if (i < W * (H - 1)) o.push(i + W); return o; }
+const beside = (a, b) => a !== b && Math.abs(X(a) - X(b)) <= 1 && Math.abs(Y(a) - Y(b)) <= 1;
+export const dist = (a, b) => Math.abs(X(a) - X(b)) + Math.abs(Y(a) - Y(b));
+
+// ---------- raising an army: points to spend, and a limit on each kind of unit ----------
+export const POINTS = 40, COST = { perajurit: 2, pemanah: 4, berkuda: 3, hulubalang: 3, meriam: 6, gajah: 5 };
+const LIMIT = { perajurit: 6, pemanah: 3, berkuda: 3, hulubalang: 3, meriam: 2, gajah: 1 }, OWN = { Ligor: { gajah: 2 }, Feringgi: { gajah: 0, meriam: 3 } };
+export const limitOf = (f, t) => OWN[f]?.[t] ?? LIMIT[t];
+export const costOf = a => Object.keys(COST).reduce((n, t) => n + COST[t] * (a[t] || 0), 0);
+export const legal = (f, a) => !!a && Object.keys(a).every(t => t in COST && Number.isInteger(a[t]) && a[t] >= 0 && a[t] <= limitOf(f, t)) && costOf(a) <= POINTS;
+export const standard = f => ({ perajurit: 4, pemanah: 2, berkuda: 2, hulubalang: 2, meriam: f === 'Feringgi' ? 2 : 1, gajah: f === 'Feringgi' ? 0 : 1 });
+// a computer general's army: random, but it leans towards units that suit the land
+export function muster(f, map, r) {
+  const n = t => map.g.filter(x => x === t).length / (W * H), rough = n('hutan') + n('paya') + n('sungai'), hill = n('bukit'), w = { perajurit: 1.5 + rough * 2, pemanah: 1 + hill * 2, berkuda: Math.max(.2, 1.5 - rough * 3 - hill * 2), hulubalang: 1.2 + rough * 2, meriam: Math.max(.2, 1 + hill - rough * 1.5), gajah: 1.2 }, a = { perajurit: 2, pemanah: 1, berkuda: 0, hulubalang: 1, meriam: 0, gajah: 0 };
+  for (;;) { const can = Object.keys(COST).filter(t => (a[t] || 0) < limitOf(f, t) && costOf(a) + COST[t] <= POINTS); if (!can.length) return a; let k = r() * can.reduce((x, t) => x + w[t], 0), t = can[0]; for (t of can) if ((k -= w[t]) <= 0) break; a[t]++; }
+}
+// where each unit starts: [unit, x, row], row 0 is the front. Shooters go behind, and whatever doesn't fit in front joins them.
+const MID = [4, 2, 6, 3, 5, 0, 8, 1, 7], WING = [0, 8, 1, 7, 2, 6, 3, 5, 4];
+export function deploy(a) {
+  const front = Array(W).fill(null), back = Array(W).fill(null); back[4] = 'raja';
+  const put = (t, order, row, other) => { let x = order.find(k => !row[k]); if (x === undefined) { row = other; x = order.find(k => !row[k]); } row[x] = t; };
+  for (const [t, order, row, other] of [['gajah', MID, front, back], ['berkuda', WING, front, back], ['hulubalang', [2, 6, 4, 3, 5, 1, 7, 0, 8], front, back], ['perajurit', [3, 5, 1, 7, 4, 2, 6, 0, 8], front, back], ['meriam', [3, 5, 1, 7, 2, 6, 0, 8, 4], back, front], ['pemanah', [2, 6, 5, 3, 7, 1, 0, 8, 4], back, front]]) for (let k = 0; k < (a[t] || 0); k++) put(t, order, row, other);
+  return [...front.map((t, x) => [t, x, 0]), ...back.map((t, x) => [t, x, 1])].filter(q => q[0]);
+}
+
+export class Game {
+  constructor(o = {}) {
+    if (o.state) { Object.assign(this, o.state); this.reseed(); return; }
+    this.map = o.map || makeMap(o.land || 'rawak', o.seed ?? 1);
+    this.f = o.factions || ['Kedah', 'Feringgi']; this.units = []; this.round = 1; this.side = 0;  this.hold = [0, 0]; this.over = null; this.active = null; this.dice = o.seed ?? 1; this.reseed();
+    for (const s of [0, 1]) {
+      const a = o.armies?.[s] && (o.free || legal(this.f[s], o.armies[s])) ? o.armies[s] : standard(this.f[s]);
+      for (const [t, x, row] of deploy(a)) { const i = at(x, 9 + row); this.units.push({ id: this.units.length, s, t, i: s ? W * H - 1 - i : i, hp: this.maxHp(s, t), done: false }); }
+    }
+    for (const u of this.units) u.home = u.i;
+    this.left = this.army(0).length; // every unit may act once a turn
+  }
+  reseed() { Object.defineProperty(this, 'rand', { value: rng((this.dice = (this.dice * 48271 + 11) % 2147483647)), writable: true, enumerable: false, configurable: true }); }
+  clone(seed) { const c = Object.create(Game.prototype); Object.assign(c, this); c.units = this.units.map(u => ({ ...u })); c.hold = [...this.hold]; c.dice = seed ?? this.dice; c.reseed(); return c; }
+  save() { return JSON.parse(JSON.stringify(this)); }
+  maxHp(s, t) { return UNITS[t].hp + (t === 'gajah' && this.f[s] === 'Ligor' ? 1 : 0); }
+  moves(u) { return UNITS[u.t].m + (u.t === 'berkuda' && this.f[u.s] === 'Kedah' ? 1 : 0); }
+  amuk(u) { return u.t === 'hulubalang' && u.hp <= (this.f[u.s] === 'Acheh' ? 2 : 1); }
+  terr(i) { return this.map.g[i]; }
+  unitAt(i) { return this.units.find(u => u.i === i); }
+  occ() { const o = new Array(W * H).fill(null); for (const u of this.units) o[u.i] = u; return o; }
+  army(s) { return this.units.filter(u => u.s === s); }
+  swap(a, b) { [a.i, b.i] = [b.i, a.i]; a.home = a.i; b.home = b.i; }
+
+  stepCost(u, from, to) {
+    const t = this.terr(to), T = TERRAIN[t], f = this.f[u.s], foot = UNITS[u.t].foot || u.t === 'raja';
+    if ((u.t === 'berkuda' || u.t === 'meriam') && (t === 'hutan' || t === 'paya' || t === 'sungai')) return 99;
+    if (u.t === 'gajah' && t === 'paya') return 99;
+    if (t === 'sungai') return this.terr(from) === 'sungai' || (f === 'Siak' && foot) ? 1 : 2;
+    if (t === 'hutan' && f === 'Johore' && foot) return 1;
+    if (t === 'bukit' && u.t === 'hulubalang' && f === 'Acheh') return 1;
+    return T.cost;
+  }
+  stops(u, i) { return this.terr(i) === 'paya' && !(this.f[u.s] === 'Kedah' && (UNITS[u.t].foot || u.t === 'raja')); }
+  // squares u can reach: Map(square -> {cost, prev, steps}); friends can be passed, enemies can't. A unit can always manage one step.
+  reach(u, occ = this.occ()) {
+    const best = new Map([[u.i, { cost: 0, prev: null, steps: 0 }]]), q = [u.i], mv = this.moves(u);
+    while (q.length) {
+      let k = 0; for (let j = 1; j < q.length; j++) if (best.get(q[j]).cost < best.get(q[k]).cost) k = j;
+      const c = q.splice(k, 1)[0], b = best.get(c); if (b.cost && this.stops(u, c)) continue;
+      for (const n of near4(c)) {
+        if (occ[n] && occ[n].s !== u.s) continue; const s = this.stepCost(u, c, n); if (s >= 99) continue;
+        const cost = b.cost + s; if (cost > mv && b.steps) continue; const o = best.get(n);
+        if (!o || cost < o.cost) { best.set(n, { cost, prev: c, steps: b.steps + 1 }); if (!q.includes(n)) q.push(n); }
+      }
+    }
+    for (const i of [...best.keys()]) if (i !== u.i && occ[i]) best.delete(i) ;
+    return best;
+  }
+  path(u, to, occ = this.occ()) { // rebuild with friends kept in the tree
+    const saved = this.units, best = new Map([[u.i, { cost: 0, prev: null, steps: 0 }]]), q = [u.i], mv = this.moves(u);
+    while (q.length) { let k = 0; for (let j = 1; j < q.length; j++) if (best.get(q[j]).cost < best.get(q[k]).cost) k = j; const c = q.splice(k, 1)[0], b = best.get(c); if (b.cost && this.stops(u, c)) continue; for (const n of near4(c)) { if (occ[n] && occ[n].s !== u.s) continue; const s = this.stepCost(u, c, n); if (s >= 99) continue; const cost = b.cost + s; if (cost > mv && b.steps) continue; const o = best.get(n); if (!o || cost < o.cost) { best.set(n, { cost, prev: c, steps: b.steps + 1 }); if (!q.includes(n)) q.push(n); } } }
+    const p = []; for (let i = to; i !== null && i !== undefined; i = best.get(i)?.prev) p.unshift(i); return p;
+  }
+  range(u, i = u.i) { const r = UNITS[u.t].r; return r ? r + (this.terr(i) === 'bukit' ? 1 : 0) : 0; }
+  sees(a, b) {
+    if (this.terr(a) === 'bukit') return true;
+    const dx = X(b) - X(a), dy = Y(b) - Y(a), n = Math.max(Math.abs(dx), Math.abs(dy)) * 2;
+    for (let k = 1; k < n; k++) { const i = at(Math.round(X(a) + dx * k / n), Math.round(Y(a) + dy * k / n)); if (i !== a && i !== b && SEEOVER[this.terr(i)]) return false; }
+    return true;
+  }
+  // can u hit enemy e while standing on `from`? returns 'melee', 'shoot' or null
+  canHit(u, from, e, moved) {
+    const d = dist(from, e.i), U = UNITS[u.t];
+    if (d === 1 && u.t !== 'meriam') return 'melee';
+    if (!U.r || d > this.range(u, from) || d < (U.min || 1)) return null;
+    if (u.t === 'meriam' && moved) return null;
+    if (this.terr(e.i) === 'hutan' && d > 2) return null;
+    return this.sees(from, e.i) ? 'shoot' : null;
+  }
+  targets(u, from = u.i, moved = false) { return this.units.filter(e => e.s !== u.s && this.canHit(u, from, e, moved)); }
+  // dice for both sides, with the reasons
+  odds(u, from, e, steps = 0) {
+    const kind = this.canHit(u, from, e, steps > 0) || 'melee', A = UNITS[u.t], D = UNITS[e.t], ta = this.terr(from), td = this.terr(e.i), fa = this.f[u.s], fd = this.f[e.s];
+    let a = A.a, d = kind === 'melee' ? D.d : 0; const why = [], whyD = [];
+    if (this.units.some(k => k.s === u.s && k.t === 'raja' && k !== u && beside(k.i, from))) { a++; why.push('Daulat +1'); }
+    if (this.amuk(u)) { a++; why.push('Amuk +1'); }
+    if (ta === 'hutan') { a++; why.push('Ambush +1'); }
+    if (kind === 'shoot' && steps) { a--; why.push('Moved −1'); }
+    if (kind === 'melee') {
+      if (e.t === 'gajah' && fd === 'Ligor') d++;
+      const open = t => t === 'padang' || t === 'jambatan';
+      if (u.t === 'berkuda' && steps && dist(u.home, e.i) >= 2 && open(ta) && open(td) && e.t !== 'perajurit') { a += 2; why.push('Charge +2'); }
+      if (this.amuk(e)) { d++; whyD.push('Amuk +1'); }
+      if (e.t === 'perajurit' && this.units.some(k => k !== e && k.s === e.s && k.t === 'perajurit' && beside(k.i, e.i))) { d++; whyD.push('Barisan +1'); }
+      const bog = (q, f) => !(f === 'Kedah' && (UNITS[q.t].foot || q.t === 'raja'));
+      if (ta === 'paya' || td === 'paya') { if (bog(u, fa)) { a--; why.push('Marsh −1'); } if (bog(e, fd)) { d--; whyD.push('Marsh −1'); } }
+    }
+    const hitOn = (q, t) => t === 'sungai' && this.f[q.s] === 'Siak' && (UNITS[q.t].foot || q.t === 'raja') ? 5 : TERRAIN[t].hit;
+    let needA = hitOn(e, td); if (u.t === 'meriam' && needA > 4) { needA = 4; why.push('Ignores cover'); }
+    return { kind, a: Math.max(1, a), d: kind === 'melee' ? Math.max(1, d) : 0, needA, needD: hitOn(u, ta), why, whyD };
+  }
+  // ---- orders: move, then attack, by one unit, is one order
+  move(u, to) {
+    if (this.over || u.s !== this.side || u.done || (this.active !== null && this.active !== u.id) || u.moved) return null;
+    const occ = this.occ(), R = this.reach(u, occ), r = R.get(to); if (!r || to === u.i) return null;
+    const path = this.path(u, to, occ); u.i = to; u.moved = r.steps; this.active = u.id; return { path };
+  }
+  attack(u, e) {
+    if (this.over || u.s !== this.side || u.done || (this.active !== null && this.active !== u.id)) return null;
+    if (!this.canHit(u, u.i, e, !!u.moved)) return null;
+    const o = this.odds(u, u.i, e, u.moved || 0), roll = n => Array.from({ length: n }, () => 1 + Math.floor(this.rand() * 6));
+    const ra = roll(o.a), rd = roll(o.d), ha = ra.filter(v => v >= o.needA).length, hd = rd.filter(v => v >= o.needD).length;
+    const res = { ...o, ra, rd, ha, hd, u: u.id, e: e.id, from: u.i, to: e.i }; e.hp -= ha; u.hp -= hd;
+    res.eDead = e.hp <= 0; res.uDead = u.hp <= 0; this.units = this.units.filter(k => k.hp > 0);
+    if (res.eDead && !res.uDead && u.t === 'gajah' && o.kind === 'melee' && this.stepCost(u, u.i, e.i) < 99) { u.i = e.i; res.trample = true; }
+    this.finish(u); this.check(); return res;
+  }
+  finish(u) { u.done = true; this.active = null; this.left--; }
+  wait(u) { if (this.active === u.id) { this.finish(u); this.check(); } }
+  strength(s) { return this.army(s).reduce((t, u) => t + u.hp, 0); }
+  check() {
+    if (this.over) return;
+    const dead = [0, 1].map(s => !this.army(s).some(u => u.t === 'raja')), few = [0, 1].map(s => this.army(s).length <= ROUT);
+    const end = (w, how) => { this.over = { winner: w, how }; };
+    if (dead[0] && dead[1]) end(null, 'raja'); else if (dead[0] || dead[1]) end(dead[0] ? 1 : 0, 'raja');
+    else if (few[0] || few[1]) end(few[0] && few[1] ? null : few[0] ? 1 : 0, 'rout');
+  }
+  endTurn() {
+    if (this.over) return; const u = this.unitAt(CENTRE);
+    // the village counts at the end of the other side's turn: you must still be there after they have had their say
+    const other = 1 - this.side; if (u && u.s === other) this.hold[other]++; else this.hold[other] = 0; if (!u || u.s !== this.side) this.hold[this.side] = 0;
+    if (this.hold[other] >= HOLD) { this.over = { winner: other, how: 'kampung' }; return; }
+    this.side = other; this.left = this.army(other).length; this.active = null; for (const k of this.units) { k.done = false; k.moved = 0; k.home = k.i; }
+    if (this.side === 0 && ++this.round > LAST_ROUND) { this.round = LAST_ROUND; const [a, b] = [this.strength(0), this.strength(1)]; this.over = { winner: a === b ? null : a > b ? 0 : 1, how: 'time' }; }
+  }
+}
+// chance table for n dice hitting on `need`+ against hp: { exp: expected strength lost, kill }
+const memo = {};
+export function chance(n, need, hp) {
+  const key = n * 1000 + need * 100 + hp; if (memo[key]) return memo[key];
+  const p = (7 - need) / 6; let exp = 0, kill = 0, c = 1;
+  for (let k = 0; k <= n; k++) { const pr = c * p ** k * (1 - p) ** (n - k); exp += pr * Math.min(k, hp); if (k >= hp) kill += pr; c = c * (n - k) / (k + 1); }
+  return memo[key] = { exp, kill };
+}

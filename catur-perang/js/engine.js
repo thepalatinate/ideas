@@ -120,7 +120,7 @@ export class Game {
   constructor(o = {}) {
     if (o.state) { Object.assign(this, o.state); this.reseed(); return; }
     this.map = o.map || makeMap(o.land || 'rawak', o.seed ?? 1);
-    this.f = o.factions || ['Kedah', 'Feringgi']; this.units = []; this.round = 1; this.side = 0; this.phase = 'move'; this.over = null; this.dice = o.seed ?? 1; this.reseed();
+    this.f = o.factions || ['Kedah', 'Feringgi']; this.units = []; this.round = 1; this.side = this.first = 0; this.phase = 'move'; this.over = null; this.dice = o.seed ?? 1; this.reseed();
     for (const s of [0, 1]) {
       const a = o.armies?.[s] && (o.free || legal(this.f[s], o.armies[s])) ? o.armies[s] : standard(this.f[s]);
       for (const [t, x, row] of deploy(a)) { const i = at(x, 9 + row); this.units.push({ id: this.units.length, s, t, i: s ? W * H - 1 - i : i, hp: this.maxHp(s, t), done: false }); }
@@ -128,6 +128,7 @@ export class Game {
     for (const u of this.units) u.home = u.i;
     this.left = this.army(0).length; // units that can still move (or, in the attack phase, still attack)
   }
+  begin(first) { this.side = this.first = first; this.left = this.army(first).length; } // who won the opening roll
   reseed() { Object.defineProperty(this, 'rand', { value: rng((this.dice = (this.dice * 48271 + 11) % 2147483647)), writable: true, enumerable: false, configurable: true }); }
   clone(seed) { const c = Object.create(Game.prototype); Object.assign(c, this); c.units = this.units.map(u => ({ ...u })); c.dice = seed ?? this.dice; c.reseed(); return c; }
   save() { return JSON.parse(JSON.stringify(this)); }
@@ -261,7 +262,7 @@ export class Game {
     if (this.over) return; this.side = 1 - this.side; this.phase = 'move'; this.left = this.army(this.side).length;
     for (const k of this.units) { k.done = false; k.moved = 0; k.hit = 0; k.home = k.i; }
     for (const u of this.army(this.side)) if (this.map.g[u.i] === 'kampung') u.hp = Math.min(this.maxHp(u.s, u.t), u.hp + 1);
-    if (this.side === 0 && ++this.round > LAST_ROUND) { this.round = LAST_ROUND; const [a, b] = [this.strength(0), this.strength(1)]; this.over = { winner: a === b ? null : a > b ? 0 : 1, how: 'time' }; }
+    if (this.side === (this.first || 0) && ++this.round > LAST_ROUND) { this.round = LAST_ROUND; const [a, b] = [this.strength(0), this.strength(1)]; this.over = { winner: a === b ? null : a > b ? 0 : 1, how: 'time' }; }
   }
 }
 // chance table for n dice hitting on `need`+ against hp: { exp: expected strength lost, kill }

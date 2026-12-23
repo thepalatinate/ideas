@@ -36,3 +36,9 @@ test('the loser of a fight falls back, holds on a friend, or is lost if trapped'
   assert.equal(g.fallBack(e, u.i), at(5, 4)); for (const x of [4, 5, 6]) g.map.g[at(x, 4)] = 'sungai'; assert.equal(g.fallBack(e, u.i), null); f.i = at(5, 4); assert.equal(g.fallBack(e, u.i), 'hold'); f.i = at(0, 0);
   g.phase = 'fight'; let k = 0; g.rand = () => k++ < 3 ? .99 : 0; g.army(0)[0].done = false; g.units.push({ id: 90, s: 0, t: 'raja', i: at(0, 10), hp: 3 }, { id: 91, s: 1, t: 'raja', i: at(11, 0), hp: 3 }); e.hp = 9; const r = g.attack(u, e); assert.equal(r.trapped, e.id); assert.ok(r.eDead);
 });
+test('either side can win the opening roll; a round is one turn each', () => { const g = new Game({ land: 'rawak', seed: 4 }); g.begin(1); assert.equal(g.side, 1); assert.equal(g.left, g.army(1).length); g.endTurn(); assert.equal(g.round, 1); assert.equal(g.side, 0); g.endTurn(); assert.equal(g.round, 2); });
+test('online: real states pass the check and tampered ones do not', async () => {
+  const N = await import('../js/net.js'), g = new Game({ land: 'rawak', seed: 9, factions: ['Siak', 'Ligor'] }), s = g.save(); assert.deepEqual(new Game({ state: N.readState(s) }).units.map(u => u.i), g.units.map(u => u.i));
+  for (const bad of [{ f: ['<img src=x onerror=alert(1)>', 'Siak'] }, { f: ['constructor', 'Siak'] }, { round: '<b>' }, { units: [{ ...s.units[0], t: '__proto__' }] }, { units: [s.units[0], s.units[0]] }, { map: { ...s.map, g: ['x'] } }]) assert.equal(N.readState({ ...s, ...bad }), null);
+  assert.equal(N.okArmy('Siak', { gajah: 9 }), false); assert.equal(N.okArmy('Siak', { perajurit: 6 }), true); assert.equal(N.cleanCode('ab-c123'), 'ABC123');
+});

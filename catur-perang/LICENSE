@@ -5,3 +5,4 @@ You may play the game on its official page. You may not copy, change, republish 
 the rules text, artwork, miniatures or code without written permission from the owner.
 
 vendor/three.js is the three.js library, under the MIT licence in vendor/three.LICENSE.
+vendor/peerjs.js is the PeerJS library, under the MIT licence in vendor/peerjs.LICENSE.

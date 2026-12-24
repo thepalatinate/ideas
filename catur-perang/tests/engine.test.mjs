@@ -42,3 +42,8 @@ test('online: real states pass the check and tampered ones do not', async () => 
   for (const bad of [{ f: ['<img src=x onerror=alert(1)>', 'Siak'] }, { f: ['constructor', 'Siak'] }, { round: '<b>' }, { units: [{ ...s.units[0], t: '__proto__' }] }, { units: [s.units[0], s.units[0]] }, { map: { ...s.map, g: ['x'] } }]) assert.equal(N.readState({ ...s, ...bad }), null);
   assert.equal(N.okArmy('Siak', { gajah: 9 }), false); assert.equal(N.okArmy('Siak', { perajurit: 6 }), true); assert.equal(N.cleanCode('ab-c123'), 'ABC123');
 });
+test('a horseman who wins a charge may ride away, but never to beside an enemy', () => {
+  const g = new Game({ map: { g: Array(W * H).fill('padang'), vs: [at(11, 9)] }, factions: ['Acheh', 'Siak'] }), h = g.army(0).find(k => k.t === 'berkuda'), e = g.army(1).find(k => k.t === 'pemanah'), x = g.army(1).find(k => k.t === 'perajurit'), kings = g.units.filter(k => k.t === 'raja'); g.units = [h, e, x, ...kings]; kings[0].i = at(0, 10); kings[1].i = at(11, 0); h.i = h.home = at(5, 8); e.i = at(5, 5); x.i = at(8, 6);
+  assert.ok(g.move(h, at(5, 6))); g.toArms(); g.rand = () => .99; e.hp = 3; let k = 0; g.rand = () => k++ < 5 ? .99 : 0; const r = g.attack(h, e); assert.ok(r.ride && r.eDead); const to = g.rides(h); assert.ok(to.includes(at(5, 8)) && !to.includes(at(7, 6)) && !to.includes(at(5, 9)));
+  assert.equal(g.ride(h, at(7, 6)), null); assert.ok(g.ride(h, at(5, 8)).path); assert.equal(h.i, at(5, 8)); assert.equal(g.ride(h, at(5, 7)), null);
+});

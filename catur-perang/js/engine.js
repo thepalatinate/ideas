@@ -20,7 +20,7 @@ export const UNITS = {
   hulubalang: { ms: 'Hulubalang', en: 'Champion', m: 2, a: 3, d: 3, hp: 3, v: 6, foot: 1, perk: 'Amuk: rolls +1 die when down to 1 strength.' },
   perajurit: { ms: 'Perajurit', en: 'Spearman', m: 2, a: 2, d: 2, hp: 2, v: 3.5, foot: 1, perk: 'Tombak: +1 die more when he defends in a line. Cancels charges.' },
   pemanah: { ms: 'Pemanah', en: 'Archer', m: 2, a: 2, d: 1, hp: 2, r: 3, v: 4, foot: 1, perk: 'Shoots up to 3 squares. He can move first, but then rolls 1 die fewer.' },
-  berkuda: { ms: 'Berkuda', en: 'Horseman', m: 4, a: 3, d: 1, hp: 2, v: 5, perk: 'Serbu: +2 dice against a target that was 2 or more squares away at the start of your turn. Both must be on open ground.' },
+  berkuda: { ms: 'Berkuda', en: 'Horseman', m: 4, a: 3, d: 1, hp: 2, v: 5, perk: 'Serbu: +2 dice against a target that was 2 or more squares away at the start of your turn. Both must be on open ground. If he wins a charge, he may ride away up to 2 squares, but not to a square next to an enemy.' },
   gajah: { ms: 'Gajah', en: 'War elephant', m: 2, a: 4, d: 3, hp: 4, v: 8, perk: 'Rempuh: when it destroys a unit, it tramples into that square.' },
   meriam: { ms: 'Meriam', en: 'Cannon', m: 1, a: 2, d: 1, hp: 2, r: 5, min: 2, v: 6, perk: 'Shoots 2 to 5 squares and ignores cover. Can’t move and shoot in the same turn.' },
 };
@@ -133,7 +133,7 @@ export class Game {
   clone(seed) { const c = Object.create(Game.prototype); Object.assign(c, this); c.units = this.units.map(u => ({ ...u })); c.dice = seed ?? this.dice; c.reseed(); return c; }
   save() { return JSON.parse(JSON.stringify(this)); }
   maxHp(s, t) { return UNITS[t].hp + (t === 'gajah' && this.f[s] === 'Ligor' ? 1 : 0); }
-  moves(u) { return UNITS[u.t].m + (u.t === 'berkuda' && this.f[u.s] === 'Kedah' ? 1 : 0); }
+  moves(u) { if (this.riding === u.id) return 2; return UNITS[u.t].m + (u.t === 'berkuda' && this.f[u.s] === 'Kedah' ? 1 : 0); }
   amuk(u) { return u.t === 'hulubalang' && u.hp <= (this.f[u.s] === 'Acheh' ? 2 : 1); }
   terr(i) { return this.map.g[i]; }
   unitAt(i) { return this.units.find(u => u.i === i); }
@@ -237,6 +237,9 @@ export class Game {
     const A = hits(o.a, o.needA), D = hits(o.d, o.needD), melee = o.kind === 'melee', old = u.i; u.i = from; const te = melee && this.fallBack(e, from) === null, tu = melee && this.fallBack(u, e.i) === null; u.i = old; let kill = 0, lose = 0;
     A.forEach((p, a) => D.forEach((q, d) => { if (a >= e.hp || (te && a > d)) kill += p * q; if (d >= u.hp || (tu && d > a)) lose += p * q; })); return { kill, lose, te, tu };
   }
+  // a horseman who has won his charge may ride away at once: open squares with no enemy beside them
+  rides(u) { if (this.riding !== u.id) return []; const foes = this.army(1 - u.s); return [...this.reach(u).keys()].filter(i => i !== u.i && !foes.some(e => near(e.i, i) === 1)); }
+  ride(u, to) { if (this.riding !== u.id) return null; if (to === u.i) { this.riding = null; return { path: null }; } if (!this.rides(u).includes(to)) return null; const path = this.path(u, to); u.i = to; this.riding = null; return { path }; }
   attack(u, e) {
     if (this.over || this.phase !== 'fight' || u.s !== this.side || u.done) return null;
     if (!this.canHit(u, u.i, e, !!u.moved)) return null;
@@ -249,7 +252,9 @@ export class Game {
     }
     res.eDead = e.hp <= 0; res.uDead = u.hp <= 0; this.units = this.units.filter(k => k.hp > 0);
     if ((res.eDead || res.back?.id === e.id) && !res.uDead && u.t === 'gajah' && o.kind === 'melee' && this.stepCost(u, u.i, res.to) < 99) { u.i = res.to; res.trample = true; }
-    u.hit = 1; u.done = true; this.ready(); this.check(); return res;
+    u.hit = 1; u.done = true; this.ready(); this.check(); this.riding = null;
+    if (!this.over && u.t === 'berkuda' && !res.uDead && ha > hd && o.why.includes('Charge +2')) { this.riding = u.id; if (this.rides(u).length) res.ride = true; else this.riding = null; }
+    return res;
   }
   finish(u) { u.done = true; this.left--; }
   strength(s) { return this.army(s).reduce((t, u) => t + u.hp, 0); }
@@ -259,7 +264,7 @@ export class Game {
     else { const n = [0, 1].map(s => this.army(s).length === 1); if (n[0] || n[1]) this.over = { winner: n[0] && n[1] ? null : n[0] ? 1 : 0, how: 'alone' }; } // a king with no army left surrenders
   }
   endTurn() {
-    if (this.over) return; this.side = 1 - this.side; this.phase = 'move'; this.left = this.army(this.side).length;
+    if (this.over) return; this.side = 1 - this.side; this.phase = 'move'; this.riding = null; this.left = this.army(this.side).length;
     for (const k of this.units) { k.done = false; k.moved = 0; k.hit = 0; k.home = k.i; }
     for (const u of this.army(this.side)) if (this.map.g[u.i] === 'kampung') u.hp = Math.min(this.maxHp(u.s, u.t), u.hp + 1);
     if (this.side === (this.first || 0) && ++this.round > LAST_ROUND) { this.round = LAST_ROUND; const [a, b] = [this.strength(0), this.strength(1)]; this.over = { winner: a === b ? null : a > b ? 0 : 1, how: 'time' }; }

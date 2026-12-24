@@ -82,6 +82,7 @@ async function computer() {
     const o = choose(g, opt.mode, tag * 31 + 7); if (me !== run) return; if (!o) { if (g.phase === 'fight') break; await Promise.all(walks); if (me !== run) return; g.toArms(); V.shade(g); if (!g.left) break; draw(); await wait(300); continue; }
     const u = g.units.find(k => k.id === o.u.id);
     if (o.e) { const foe = g.units.find(k => k.id === o.e.id); V.lift(u.id); V.marks({ me: [u.i], hit: [foe.i] }); await wait(420); if (me !== run) return; const ev = play(g, o); await battle(ev.fight); V.lift(null); V.marks({}); }
+    else if (o.ride) { const ev = play(g, o); if (ev.move?.path) { S.play('step'); await V.walk(g, u, ev.move.path); } }
     else { const ev = play(g, o); S.play('step'); walks.push(V.walk(g, u, ev.move.path)); await wait(170); }
     if (me !== run) return; V.shade(g); status(); if (g.over) return finish();
   }
@@ -101,8 +102,9 @@ function select(u) { sel = u; aim = null; peek = null; V.lift(u ? u.id : null); 
 async function doMove(to) { const u = sel, was = g.save(), r = g.move(u, to); if (!r) return; undo.push(was); tell({ k: 'move', u: u.id, path: r.path }); busy = true; aim = null; V.marks({}); S.play('step'); await V.walk(g, u, r.path); busy = false; V.shade(g); sel = null; V.lift(null); keep(); draw(); }
 function toArms() { undo.push(g.save()); g.toArms(); tell({ k: 'arms' }); sel = null; V.lift(null); V.shade(g); if (!g.left) { undo = []; return endTurn(); } keep(); draw(); }
 async function doAttack() {
-  const { e } = aim, u = sel; aim = null; busy = true; V.marks({}); draw(); undo = []; const res = g.attack(u, e); if (res) { tell({ k: 'hit', res }); await battle(res); } busy = false; sel = null; V.lift(null); V.shade(g); if (g.over) return finish(); keep(); draw();
+  const { e } = aim, u = sel; aim = null; busy = true; V.marks({}); draw(); undo = []; const res = g.attack(u, e); if (res) { tell({ k: 'hit', res }); await battle(res); } busy = false; sel = null; V.lift(null); V.shade(g); if (g.over) return finish(); keep(); if (g.riding != null) return select(u); draw();
 }
+async function doRide(to) { const u = sel, r = g.ride(u, to); if (!r) return; tell({ k: 'ride', u: u.id, path: r.path }); sel = null; V.lift(null); if (r.path) { busy = true; V.marks({}); S.play('step'); await V.walk(g, u, r.path); busy = false; } V.shade(g); keep(); draw(); }
 function takeBack() { if (!undo.length) return; g = new Game({ state: undo.pop() }); g.tag = ++tag; tell({ k: 'back' }); V.sync(g); sel = null; V.lift(null); draw(); }
 const PIP = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const die = (v, c = '') => `<div class="d ${c}">${[...Array(9)].map((_, k) => `<i${PIP[v].includes(k) ? ' class="on"' : ''}></i>`).join('')}</div>`;
@@ -117,6 +119,7 @@ let names = {}; const learn = () => { if (g) for (const u of g.units) names[u.id
 function tap({ unit, square }) {
   if (busy || !g || phase === 'menu' || phase === 'raise' || phase === 'roll' || g.over) return; const u = unit !== null ? g.units.find(k => k.id === unit) : square !== null ? g.unitAt(square) : null;
   if (phase === 'arrange' && N?.placed) return; if (phase === 'arrange') { const to = u ? u.i : square; if (!sel) return u && u.s === g.arr ? select(u) : null; if (u === sel) return select(null); if (to !== null && g.place(sel, to)) { V.sync(g); S.play('step'); } return select(null); }
+  if (g.riding != null) { if (human(g.side)) { sel = g.units.find(k => k.id === g.riding); if (!u && square !== null && g.rides(sel).includes(square)) doRide(square); } return; }
   if (!human(g.side)) return; const sq = u ? u.i : square; if (sq === null) return;
   if (u && u.s === g.side) { return select(sel === u ? null : u); }
   if (g.phase === 'fight' && u && sel && !sel.done && g.targets(sel, sel.i, !!sel.moved).includes(u)) { if (aim && aim.e === u) return doAttack(); aim = { e: u, o: g.odds(sel, sel.i, u, sel.moved || 0) }; peek = null; return draw(); }
@@ -146,6 +149,7 @@ function draw() {
     add(`<div class="vs"><div><strong>${nm(sel)}</strong>${die_(o.a)}, hits on ${o.needA}+<small>${o.why.join(' · ') || '&nbsp;'}</small></div><div><strong>${nm(e)}</strong>${o.d ? `${die_(o.d)}, hits on ${o.needD}+` : 'Can’t strike back'}<small>${[`On ${ground}`, ...o.whyD].join(' · ')}</small></div></div><p>Destroys it: <b>${pct(F.kill)}</b>${o.d ? ` · You lose the unit: <b>${pct(F.lose)}</b>` : ''}</p>${F.te ? '<p>It is trapped: if it loses, it is destroyed.</p>' : ''}${F.tu ? '<p>Your unit has no way back: if it loses, it is destroyed.</p>' : ''}`);
     row.append(button('Attack', doAttack, 'go'), button('Cancel', () => { aim = null; draw(); })); p.append(row); return;
   }
+  if (g.riding != null) { const h = sel = g.units.find(k => k.id === g.riding); V.lift(h.id); V.marks({ me: [h.i], go: g.rides(h) }); add('<h2>Ride away</h2><p>The charge won. Tap a green square to ride up to 2 squares away, or stay.</p>'); row.append(button('Stay here', () => doRide(h.i), 'go')); p.append(row); return; }
   const mv = g.phase === 'move', n = g.left, some = `${n} unit${n === 1 ? '' : 's'}`;
   if (peek?.unit) add(unitCard(peek.unit)); else if (peek?.sq !== undefined) add(terrainCard(peek.sq)); else if (sel) { add(unitCard(sel)); if (sel.done) add(`<p class="soft">${mv ? 'Has moved. It can attack once everyone has moved.' : sel.hit ? 'Has attacked.' : 'No enemy in reach.'}</p>`); }
   else add(mv ? `<h2>1. Move <small>${n ? some + ' still can' : 'everyone has moved'}</small></h2><p>${n ? 'Tap a unit, then a green square. Get two units beside the same enemy for a flank bonus.' : 'Now attack.'}</p>` : `<h2>2. Attack <small>${n ? some + ' can attack' : 'no attacks left'}</small></h2><p>${n ? 'Tap a unit on an orange square, then a red enemy. You don’t have to attack.' : 'End your turn.'}</p>`);
@@ -215,7 +219,7 @@ async function hear(m) {
   if (m.k === 'sync') { if (!Number.isInteger(m.n) || m.n <= N.n) return; const was = phase; N.show = null; map = st.map; g = new Game({ state: st }); g.tag = ++tag; N.n = m.n; fx = [...st.f]; if (was !== 'play') { document.body.classList.remove('raise', 'menu'); enter(); } phase = 'play'; busy = false; return turn(true); }
   if (!g || phase !== 'play' || human(g.side) || !Number.isInteger(m.n)) return; if (m.n !== N.n + 1) { if (m.n > N.n) send({ k: 'ask' }); return; }
   N.n = m.n; const here = run; busy = true;
-  if (m.k === 'move') { const path = Net.readPath(m.path), u = g.units.find(k => k.id === m.u); take(st); if (path && u) { S.play('step'); await V.walk(g, u, path); } }
+  if (m.k === 'move' || m.k === 'ride') { const path = Net.readPath(m.path), u = g.units.find(k => k.id === m.u); take(st); if (path && u) { S.play('step'); await V.walk(g, u, path); } }
   else if (m.k === 'hit') { const res = Net.readFight(m.res), u = res && g.units.find(k => k.id === res.u), e = res && g.units.find(k => k.id === res.e); if (u && e) { V.lift(u.id); V.marks({ me: [u.i], hit: [e.i] }); await wait(380); } take(st); if (u && e) await battle(res); V.lift(null); V.marks({}); }
   else { take(st); if (m.k === 'back') V.sync(g); }
   if (here !== run) return; busy = false; V.shade(g); saveRoom(); if (m.k === 'end' || g.over) return g.over ? finish() : turn(); draw();
@@ -236,7 +240,7 @@ function rules() {
   <h3>Who goes first</h3><p>When both armies are in place, each side rolls one die. The higher roll moves first. Ties roll again.</p>
   <h3>Your turn</h3><ol><li><b>Move.</b> Each of your units may move once, in any order.</li><li><b>Attack.</b> When everyone is in place, each unit may attack once. You never have to attack.</li></ol><p>Then the enemy does the same.</p><p>Units move up, down, left or right, not diagonally. They can pass friends but not enemies. A unit can always move at least 1 square, unless it is barred from that ground.</p>
   <h3>Attacking</h3><ol><li>Fight an enemy on any of the 8 squares around you, diagonals too, or shoot one within range.</li><li>Roll your attack dice. On open ground, every 4, 5 or 6 is a hit. Cover makes it 5+; a river makes it 3+.</li><li>In hand-to-hand fighting the defender rolls defence dice at the same time and can hurt you. Nobody strikes back at a shot.</li><li>Each hit takes 1 strength. At 0 the unit is gone.</li></ol><p>Hills, forest and the village block shots, unless the shooter is on a hill.</p>
-  <h3>Falling back</h3><p>In hand-to-hand fighting, the side that took more hits falls back 1 square, away from the enemy. If the hits are equal, nobody moves.</p><ul><li>If a friend is standing behind, the unit holds its ground.</li><li>If there is no way out (board edge, enemies, or ground it can’t enter), the unit is destroyed.</li><li>A Raja never falls back.</li></ul>
+  <h3>Falling back</h3><p>In hand-to-hand fighting, the side that took more hits falls back 1 square, away from the enemy. If the hits are equal, nobody moves.</p><ul><li>If a friend is standing behind, the unit holds its ground.</li><li>If there is no way out (board edge, enemies, or ground it can’t enter), the unit is destroyed.</li><li>A horseman who wins a charge may ride away at once, up to 2 squares, but not to a square next to an enemy.</li><li>A Raja never falls back.</li></ul>
   <h3>Line and flank</h3><p>These count in hand-to-hand fighting only.</p><ul><li><b>Line (+1 die).</b> Two or more foot soldiers side by side in the same row have higher morale. Each rolls 1 more die, attacking or defending.</li><li><b>Flank (+1 die).</b> Another of your units is also next to the enemy you attack, diagonals too. A cannon doesn’t count.</li><li><b>Both sides (+2 dice).</b> Your other unit stands on the exact opposite side of that enemy. This replaces the +1.</li></ul>
   <h3>The land</h3><table><tr><th>Ground</th><th>Moving</th><th>Perk</th></tr>${tr}</table>
   <h3>The units</h3><table><tr><th>Unit</th><th>Mov</th><th>Att</th><th>Def</th><th>Str</th><th>Perk</th></tr>${un}</table>

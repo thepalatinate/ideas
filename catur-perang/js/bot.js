@@ -44,6 +44,7 @@ function scorer(g, care) {
 }
 function options(g, noise, rand, care = 1) {
   const { spot, fight, occ } = scorer(g, care), out = [], n = () => noise ? (rand() - .5) * noise : 0;
+  if (g.riding != null) { const u = g.units.find(k => k.id === g.riding); if (u) return [u.i, ...g.rides(u)].map(i => ({ u, to: i, e: null, ride: true, v: spot(u, i) })).sort((a, b) => b.v - a.v); }
   if (g.phase === 'fight') { for (const u of g.army(g.side)) if (!u.done) for (const e of g.targets(u, u.i, !!u.moved)) out.push({ u, to: u.i, e, v: fight(u, u.i, e, u.moved || 0) + n() }); return out.sort((a, b) => b.v - a.v); }
   for (const u of g.army(g.side)) {
     if (u.done) continue; const list = [];
@@ -54,13 +55,14 @@ function options(g, noise, rand, care = 1) {
 }
 export function play(g, o) { // carry out one option; returns what happened, for drawing
   const u = g.units.find(k => k.id === o.u.id), ev = { u: u.id };
+  if (o.ride) { ev.move = g.ride(u, o.to); return ev; }
   if (o.e) { const e = g.units.find(k => k.id === o.e.id); if (e) ev.fight = g.attack(u, e); } else ev.move = g.move(u, o.to); return ev;
 }
 const value = (g, s) => { if (g.over) return g.over.winner === s ? 200 : g.over.winner === null ? 0 : -200; let v = 0; for (const u of g.units) v += (u.s === s ? 1 : -1) * UNITS[u.t].v * (.4 + .6 * u.hp / g.maxHp(u.s, u.t)); return v; };
-function finishTurn(g, moves) { let n = 0; while (!g.over && g.phase === 'move' && n++ < moves) { const o = options(g, 0)[0]; if (!o || o.v <= .02) break; play(g, o); } g.toArms(); for (n = 0; !g.over && n < 14; n++) { const o = options(g, 0)[0]; if (!o || o.v <= -.1) break; play(g, o); } if (!g.over) g.endTurn(); }
+function finishTurn(g, moves) { let n = 0; while (!g.over && g.phase === 'move' && n++ < moves) { const o = options(g, 0)[0]; if (!o || o.v <= .02) break; play(g, o); } g.toArms(); for (n = 0; !g.over && n < 14; n++) { const o = options(g, 0)[0]; if (!o || (o.v <= -.1 && !o.ride)) break; play(g, o); } if (!g.over) g.endTurn(); }
 // the next move or attack, or null when this phase is finished
 export function choose(g, level = 'sultan', seed = 1) {
-  if (g.over) return null; const rand = rng(seed * 7919 + g.round * 131 + g.left * 17 + g.side), fight = g.phase === 'fight';
+  if (g.over) return null; if (g.riding != null) return options(g, 0)[0]; const rand = rng(seed * 7919 + g.round * 131 + g.left * 17 + g.side), fight = g.phase === 'fight';
   if (level === 'muda') { const L = options(g, 5, rand, .15); return L[0] && L[0].v > (fight ? -1 : .5) ? L[0] : null; }
   const L = options(g, .12, rand); if (!L.length) return null; const least = fight ? -.1 : .06;
   if (level === 'maharaja') {

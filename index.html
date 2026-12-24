@@ -393,6 +393,9 @@ html.anim .bk.in .desc{opacity:1;transform:none}
 .pick .pc{aspect-ratio:550/853;border-radius:3px;overflow:hidden;background:#2a1a16}
 .pick .pc img{width:100%;height:100%;object-fit:cover;display:block}
 .pick .tc{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:14px 12px;color:#fff3dc;font:600 clamp(15px,1.6vw,19px)/1.15 Cormorant,serif}
+.cover .tc{height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:9% 9% 8%;color:#fff3dc;font:600 clamp(24px,3.4vw,34px)/1.12 Cormorant,serif;box-shadow:inset 0 0 0 7px #0000,inset 0 0 0 8px #ffe2b055}
+.cover .tc span{display:block;padding-top:14%;border-top:1px solid #ffe2b077}
+.cover .tc small{font:500 11px Inter,sans-serif;letter-spacing:.14em;color:#ffe2b0}
 .pick .tc small{font:500 11px Inter,sans-serif;letter-spacing:.08em;color:#ffe2b0}
 .pick .nm{font:600 16px/1.25 Cormorant,serif;font-size:19px}
 .pick .pr{font:500 13px Inter,sans-serif;color:var(--soft)}
@@ -645,7 +648,15 @@ const books=[
   facts:["English","40 pages","PDF"],parts:["Complimentary with every Psyche Set"],
   d:["Between the village and the forest lies the territory of the tiger. Across the Malay Archipelago, the tiger occupies a liminal space between the cultivated world and the wild, and so between the known and the unknown.",
   "In this study, a psychiatrist reads the weretiger lore of Nusantara (the protective *harimau jadian* and the feared *harimau belian*) alongside clinical therianthropy, cultural psychiatry and Jungian thought.",
-  "Drawing on philosophy from Heraclitus to Heidegger, colonial and diasporic accounts of the weretiger, and contemporary case literature, the book argues that the transformation of a person into an animal is, at its core, an image of change: a threshold on the journey towards individuation, or a regression away from it."]}
+  "Drawing on philosophy from Heraclitus to Heidegger, colonial and diasporic accounts of the weretiger, and contemporary case literature, the book argues that the transformation of a person into an animal is, at its core, an image of change: a threshold on the journey towards individuation, or a regression away from it."]},
+ {id:"es",bonus:true,free:"with every purchase of Wacana Psikologi",t:"The Endless Shore",sub:"Fundamentals in Dream Interpretation",col:"#14213d",
+  facts:["English","PDF"],parts:["Complimentary with every purchase of Wacana Psikologi"],
+  d:["*The Endless Shore* sets out the fundamentals of dream interpretation from the standpoint of Jungian psychology.",
+  "It is the original English of the author’s chapter on dreams in *Wacana Psikologi: Psike dan Realiti*."]},
+ {id:"ttt",bonus:true,free:"with every purchase of Wacana Psikologi",t:"To the Things Themselves",sub:"Preliminary Remarks on Phenomenological Psychiatry",col:"#5b1a2a",
+  facts:["English","PDF"],parts:["Complimentary with every purchase of Wacana Psikologi"],
+  d:["*To the Things Themselves* offers preliminary remarks on phenomenological psychiatry: a more holistic way of understanding mental illness, seen from the phenomenological side.",
+  "It is the original English of the author’s chapter in *Wacana Psikologi: Psike dan Realiti*."]}
 ];
 const P={main:42,mainR:45,aod:15,aodR:18,post:8};
 const PKGS=[
@@ -668,7 +679,7 @@ br.innerHTML=books.filter(b=>b.d).map((b,i)=>`<article class="bk${i%2?" rev":""}
   <div class="facts">${b.facts.map((f,j)=>j?`<span>${esc(f)}</span>`:`<b>${esc(f)}</b>`).join("")}</div>
   ${b.parts?`<ul class="parts">${b.parts.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
   ${b.d.map(x=>`<p>${fmtB(x)}</p>`).join("")}
-  ${b.bonus?`<div class="price"><strong>Free</strong><s style="text-decoration:none">with every Psyche Set, from RM55</s></div>`:`<div class="price"><strong>${RM(b.main?P.main:P.aod)}</strong><s>Retail ${RM(b.main?P.mainR:P.aodR)}</s></div>`}
+  ${b.bonus?`<div class="price"><strong>Free</strong><s style="text-decoration:none">${esc(b.free||"with every Psyche Set, from RM55")}</s></div>`:`<div class="price"><strong>${RM(b.main?P.main:P.aod)}</strong><s>Retail ${RM(b.main?P.mainR:P.aodR)}</s></div>`}
  </div></article>`).join("");
 try{
  if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window){
@@ -717,6 +728,7 @@ function render(){
   <p class="line">${cur.names.map(esc).join(" · ")}</p>
   <p class="line save">Retail <s>${RM(cur.retail)}</s> · <b>${RM(cur.retail-cur.p)} off in total</b></p>
   ${cur.k&&cur.k!=="ind"?`<p class="line bonus">+ <em>The Were-Tigers of Nusantara</em> (40-page PDF), free</p>`:""}
+  ${sel.has("wps")?`<p class="line bonus">+ <em>The Endless Shore</em> and <em>To the Things Themselves</em> (PDF), free with <em>Wacana Psikologi</em></p>`:""}
   <p class="line">+ ${RM(P.post)} postage to Peninsular Malaysia · Sabah, Sarawak and overseas confirmed later</p>
   ${cur.up?`<div class="up">${cur.up.t}${cur.up.add?`<br><button type="button" data-add="${cur.up.add}">Add it</button>`:""}</div>`:""}`;
 }
@@ -748,7 +760,7 @@ F.addEventListener("submit",async e=>{
  const pk=cur.k&&cur.k!=="ind"?PKGS.find(x=>x.k===cur.k).n:"Individual";
  const data={_subject:`New book order: ${pk} (${RM(cur.p)}) from ${v("o-name")}`,_template:"table",_captcha:"false",
   Name:v("o-name"),Phone:v("o-phone"),Email:v("o-email"),Address:v("o-addr"),Postcode:v("o-post"),State:state,
-  Books:cur.names.join("; "),Package:pk,"Price (books)":RM(cur.p),Bonus:(cur.k&&cur.k!=="ind")?"The Were-Tigers of Nusantara (PDF)":"None",
+  Books:cur.names.join("; "),Package:pk,"Price (books)":RM(cur.p),Bonus:[(cur.k&&cur.k!=="ind")?"The Were-Tigers of Nusantara (PDF)":"",sel.has("wps")?"The Endless Shore (PDF); To the Things Themselves (PDF)":""].filter(Boolean).join("; ")||"None",
   Postage:pen?RM(P.post)+" (Peninsular)":"To be confirmed",Total:pen?RM(cur.p+P.post):RM(cur.p)+" + postage to confirm",Note:v("o-note")||"-"};
  const btn=document.getElementById("o-send");btn.disabled=true;btn.textContent="Sending…";
  try{

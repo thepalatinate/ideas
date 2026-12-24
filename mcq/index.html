@@ -43,6 +43,7 @@ button:hover,.file:hover{border-color:var(--green)}
 #msg:empty{display:none}#msg{padding:10px 14px;border:1px solid var(--line);border-radius:8px;margin:14px 0}
 .foot{margin-top:28px}
 @media(max-width:620px){.decks thead{display:none}.decks tr{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;padding:16px 0;border-bottom:1px solid var(--line)}.decks td{padding:0;border:0;text-align:left!important}.decks td:first-child,.decks td:last-child{grid-column:1/-1}.decks td[data-l]::before{content:attr(data-l);display:block;font-size:14px;color:var(--mute)}.decks td:last-child{margin-top:8px}.decks td:last-child button{width:100%}.stem{font-size:19px}}
+.links{font-size:15px;margin-top:4px}.links a{color:var(--green);margin-right:12px}
 </style>
 </head>
 <body>
@@ -50,7 +51,7 @@ button:hover,.file:hover{border-color:var(--green)}
 <script>
 "use strict";
 const KEY="palatinate-mcq-v1",$app=document.getElementById("app");
-let S={decks:[],attempts:{},open:{},shuffle:false},canSave=true,note="",run=null,expanded={};
+let S={decks:[],attempts:{},open:{},shuffle:false},canSave=true,note="",run=null,away=false,expanded={};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.decks))S=Object.assign(S,s)}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));canSave=true}catch(e){canSave=false}}
 function h(tag,props,...kids){const e=document.createElement(tag);for(const k in props||{}){if(k==="class")e.className=props[k];else if(k.startsWith("on"))e[k]=props[k];else if(k in e&&k!=="list")e[k]=props[k];else e.setAttribute(k,props[k])}
@@ -64,26 +65,39 @@ function show(...k){$app.replaceChildren(...k.flat().filter(x=>x!=null&&x!==fals
 function validDeck(d){return d&&typeof d.id==="string"&&typeof d.title==="string"&&Array.isArray(d.questions)&&d.questions.length>0&&d.questions.every(q=>typeof q.id==="string"&&typeof q.q==="string"&&Array.isArray(q.options)&&q.options.length>1&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length&&Array.isArray(q.why)&&q.why.length===q.options.length)}
 async function addFile(ev){
  const f=ev.target.files[0];if(!f)return;
- try{const j=JSON.parse(await f.text());
+ try{note=merge(JSON.parse(await f.text()))}
+ catch(e){note="That file isn't a question bank file, so nothing was changed. Choose the .json file."}
+ home()}
+function merge(j){
   if(j.type!=="mcq-bank"||!Array.isArray(j.decks)||!j.decks.every(validDeck))throw 0;
   for(const d of j.decks){const i=S.decks.findIndex(x=>x.id===d.id);
    if(i<0)S.decks.push(d);else{if(JSON.stringify(S.decks[i])!==JSON.stringify(d))delete S.open[d.id];S.decks[i]=d}}
   let n=0;for(const id in j.attempts||{}){const have=S.attempts[id]||(S.attempts[id]=[]);
    for(const a of Array.isArray(j.attempts[id])?j.attempts[id]:[])if(a&&Number.isFinite(a.at)&&Number.isFinite(a.score)&&a.total>0&&!have.some(x=>x.at===a.at)){have.push({at:a.at,score:a.score,total:a.total,wrong:Array.isArray(a.wrong)?a.wrong:[]});n++}
    have.sort((a,b)=>a.at-b.at)}
-  save();note=j.decks.length+(j.decks.length===1?" set":" sets")+" added"+(n?", with "+n+" past attempt"+(n===1?"":"s"):"")+".";
- }catch(e){note="That file isn't a question bank file, so nothing was changed. Choose the .json file."}
- home()}
+  save();return j.decks.length+(j.decks.length===1?" set":" sets")+" added"+(n?", with "+n+" past attempt"+(n===1?"":"s"):"")+"."}
+// The questions are encrypted in bank.enc. The key comes from the personal link (#k=...) and is remembered in this browser.
+async function unlock(){
+ const m=location.hash.match(/^#k=([\w-]+)$/),k=m?m[1]:S.key;if(!k)return;
+ try{const r=await fetch("bank.enc",{cache:"no-cache"});if(!r.ok)throw 0;
+  const b=new Uint8Array(await r.arrayBuffer()),raw=Uint8Array.from(atob(k.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  const j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(0,12)},key,b.slice(12))));
+  if(away)return;
+  const before=JSON.stringify(S.decks);S.key=k;merge(j);if(JSON.stringify(S.decks)!==before)home();
+ }catch(e){if(m&&!S.decks.length){note="The questions didn't load. Check your connection and that you opened the whole link, then reload.";home()}}}
+addEventListener("hashchange",unlock);
+const link=(u,t)=>/^https:\/\//.test(u||"")?h("a",{href:u,target:"_blank",rel:"noopener"},t):null;
 function backup(){const b=new Blob([JSON.stringify({type:"mcq-bank",version:1,decks:S.decks,attempts:S.attempts},null,1)],{type:"application/json"});
  const a=h("a",{href:URL.createObjectURL(b),download:"mcq-bank-backup.json"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 const fileBtn=(t,c)=>h("label",{class:"file "+(c||"")},t,h("input",{type:"file",accept:".json,application/json",onchange:addFile}));
 
 function home(){
- run=null;const m=note;note="";
+ away=false; run=null;const m=note;note="";
  const kids=[h("h1",{},"MCQ question bank"),h("div",{id:"msg",role:"status"},m||(canSave?"":"This browser isn't saving your marks. Use Back up before you close the page."))];
- if(!S.decks.length){show(...kids,h("p",{},"No questions on this device yet. Add your question bank file once and it stays in this browser."),h("p",{},fileBtn("Add question file","go")));return}
+ if(!S.decks.length){show(...kids,h("p",{},"The questions are locked. Open your personal link once to load them in this browser."),h("p",{},fileBtn("Add a question file instead")));return}
  const body=S.decks.map(d=>{const t=tries(d),o=S.open[d.id],all=expanded[d.id]||t.length<=5,list=all?t:t.slice(-5);
-  return h("tr",{},h("td",{},h("h2",{},d.title),h("div",{class:"mute"},[d.subject,d.questions.length+" questions"].filter(Boolean).join(", "))),
+  return h("tr",{},h("td",{},h("h2",{},d.title),h("div",{class:"mute"},[d.subject,d.questions.length+" questions"].filter(Boolean).join(", ")),h("div",{class:"links"},(d.files||[]).map(f=>link(f.url,f.title)))),
    h("td",{class:"num","data-l":"Trials"},String(t.length)),
    h("td",{class:"num","data-l":"Marks"},t.length?h("ol",{class:"marks"},list.map(a=>h("li",{title:day(a.at)},"Trial "+(t.indexOf(a)+1)+": ",h("strong",{},a.score+"/"+a.total)," ("+pct(a.score,a.total)+")"))):h("span",{class:"mute"},"Not tried yet"),
     t.length>5&&h("button",{class:"more",onclick(){expanded[d.id]=!all;home()}},all?"Show last 5":"Show all "+t.length)),
@@ -98,6 +112,7 @@ function start(d){const ids=d.questions.map(q=>q.id);S.open[d.id]={order:S.shuff
 function resume(d){const o=S.open[d.id];run={d,order:o.order,picks:o.picks,review:false};const i=o.order.findIndex(x=>!(x in o.picks));run.i=i<0?o.order.length-1:i;ask()}
 function review(d,ids){run={d,order:ids,picks:{},review:true,i:0};ask()}
 function ask(){
+ away=true;
  const {d,order,picks,i}=run,q=d.questions.find(x=>x.id===order[i]),done=q.id in picks,p=picks[q.id];
  const par=q.follows&&order[i-1]!==q.follows&&d.questions.find(x=>x.id===q.follows);
  const right=order.filter(x=>x in picks&&picks[x]===d.questions.find(y=>y.id===x).answer).length;
@@ -108,7 +123,7 @@ function ask(){
  show(h("div",{class:"row",style:"justify-content:space-between"},h("button",{onclick:home},"Back to list"),h("span",{class:"mute num"},(run.review?"Reviewing mistakes: ":"")+"Question "+(i+1)+" of "+order.length+", "+right+" correct")),
   h("div",{class:"bar"},h("i",{style:"width:"+100*(i+(done?1:0))/order.length+"%"})),
   h("div",{class:"mute"},d.title),par&&h("p",{class:"ctx"},"Case: "+(par.context||par.q)),h("div",{class:"stem",id:"stem",tabIndex:-1},q.q),...opts,
-  done&&h("div",{role:"status"},h("p",{class:"verdict"},p===q.answer?"Correct":"Not correct. The answer is "+"ABCDEFGH"[q.answer]+"."),q.source&&h("p",{class:"mute"},"Source: "+q.source)),
+  done&&h("div",{role:"status"},h("p",{class:"verdict"},p===q.answer?"Correct":"Not correct. The answer is "+"ABCDEFGH"[q.answer]+"."),q.source&&h("p",{class:"mute"},"Source: "+q.source),q.url&&h("p",{class:"links"},link(q.url,"Open this question's document in Drive"))),
   done&&h("p",{},h("button",{class:"go",id:"next",onclick:next},last?"See marks":"Next question")))}
 function pick(k){const q=run.order[run.i];if(q in run.picks)return;run.picks[q]=k;if(!run.review)save();const y=scrollY;ask();scrollTo(0,y);document.getElementById("next").focus({preventScroll:true})}
 function next(){if(!(run.order[run.i] in run.picks))return;if(run.i<run.order.length-1){run.i++;ask();document.getElementById("stem").focus({preventScroll:true})}else finish()}
@@ -121,7 +136,7 @@ function finish(){
   wrong.length>0&&h("h2",{class:"foot"},"Questions to revise"),
   wrong.map(x=>{const q=Q(x);return h("div",{class:"miss"},h("div",{},q.q),h("strong",{},"ABCDEFGH"[q.answer]+". "+q.options[q.answer]),h("div",{class:"mute"},rich(q.why[q.answer])))}))}
 addEventListener("keydown",e=>{if(!run||e.ctrlKey||e.metaKey||e.altKey)return;const k="abcdefgh".indexOf(e.key.toLowerCase()),n=k>=0&&e.key.length===1?k:+e.key>=1?+e.key-1:-1;const o=document.querySelectorAll(".opt")[n];if(o&&!o.disabled){e.preventDefault();pick(n)}});
-home();
+home();unlock();
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Game, makeMap, pickMap, LANDS, W, H, at, FACTIONS, chance, near4, dist, POINTS, costOf, limitOf, legal, standard, muster, rng } from '../js/engine.js'; import { choose, play, turn } from '../js/bot.js';
+import { Game, makeMap, pickMap, LANDS, W, H, at, FACTIONS, chance, near4, dist, POINTS, costOf, limitOf, legal, standard, muster, rng } from '../js/engine.js'; import { setBoard, BIG, SMALL } from '../js/engine.js'; import { SCENARIOS, stage } from '../js/scenarios.js'; import { choose, play, turn } from '../js/bot.js';
 const names = Object.keys(FACTIONS);
 test('land is fair, varied and always passable for cannon and horse', () => {
   for (const land in LANDS) for (let s = 1; s < 60; s++) { const m = s % 2 ? makeMap(land, s) : pickMap(land, rng(s)), g = m.g; assert.equal(g.length, W * H); assert.ok(m.vs.length >= 3 && m.vs.every(i => g[i] === 'kampung')); assert.equal(g.filter(t => t === 'kampung').length, m.vs.length); for (let x = 0; x < W * 2; x++) assert.ok(g[x] === 'padang' && g[g.length - 1 - x] === 'padang');
@@ -20,7 +20,7 @@ test('units can be placed anywhere in the first two rows, and nowhere else', () 
 test('the king falls, or surrenders when he is alone', () => { for (const lone of [0, 1]) { const g = new Game({ land: 'rawak', seed: 2 }); g.units = g.units.filter(u => u.s === 0 || (lone ? u.t === 'raja' : u.t !== 'raja')); g.check(); assert.equal(g.over.winner, 0); assert.equal(g.over.how, lone ? 'alone' : 'raja'); } });
 test('armies keep to the points and faction limits', () => {
   for (const f of names) { assert.ok(legal(f, standard(f)), f); for (let s = 1; s < 80; s++) { const a = muster(f, makeMap('rawak', s), rng(s)); assert.ok(legal(f, a)); assert.ok(costOf(a) <= POINTS); const g = new Game({ seed: s, factions: [f, names.find(n => n !== f)], armies: [a, null] }), me = g.army(0); assert.equal(me.length, 1 + Object.values(a).reduce((x, y) => x + y)); assert.equal(new Set(me.map(u => u.i)).size, me.length); assert.ok(me.every(u => u.i >= W * 9)); } }
-  assert.equal(limitOf('Ligor', 'gajah'), 2); assert.equal(limitOf('Feringgi', 'gajah'), 0); assert.equal(limitOf('Feringgi', 'meriam'), 3); assert.ok(!legal('Siak', { gajah: 2 })); assert.ok(!legal('Siak', { perajurit: 6, pemanah: 3, berkuda: 3, hulubalang: 3 }));
+  assert.equal(limitOf('Ligor', 'gajah'), 2); assert.equal(limitOf('Feringgi', 'gajah'), 0); assert.equal(limitOf('Feringgi', 'meriam'), 3); assert.ok(!legal('Siak', { gajah: 2 })); assert.ok(!legal('Siak', { perajurit: 6, pemanah: 3, berkuda: 3, hulubalang: 3 })); assert.ok(!legal('Siak', { kerahan: 4 }));
 });
 test('a horseman charges a target 2 squares away, not one beside him', () => {
   const g = new Game({ map: { g: Array(W * H).fill('padang'), v: at(8, 5) }, factions: ['Acheh', 'Siak'] }), u = g.units.find(k => k.s === 0 && k.t === 'berkuda'), e = g.units.find(k => k.s === 1 && k.t === 'pemanah'); g.units = [u, e]; u.i = u.home = at(0, 5); e.i = at(2, 5);
@@ -46,4 +46,16 @@ test('a horseman who wins a charge may ride away, but never to beside an enemy',
   const g = new Game({ map: { g: Array(W * H).fill('padang'), vs: [at(11, 9)] }, factions: ['Acheh', 'Siak'] }), h = g.army(0).find(k => k.t === 'berkuda'), e = g.army(1).find(k => k.t === 'pemanah'), x = g.army(1).find(k => k.t === 'perajurit'), kings = g.units.filter(k => k.t === 'raja'); g.units = [h, e, x, ...kings]; kings[0].i = at(0, 10); kings[1].i = at(11, 0); h.i = h.home = at(5, 8); e.i = at(5, 5); x.i = at(8, 6);
   assert.ok(g.move(h, at(5, 6))); g.toArms(); g.rand = () => .99; e.hp = 3; let k = 0; g.rand = () => k++ < 5 ? .99 : 0; const r = g.attack(h, e); assert.ok(r.ride && r.eDead); const to = g.rides(h); assert.ok(to.includes(at(5, 8)) && !to.includes(at(7, 6)) && !to.includes(at(5, 9)));
   assert.equal(g.ride(h, at(7, 6)), null); assert.ok(g.ride(h, at(5, 8)).path); assert.equal(h.i, at(5, 8)); assert.equal(g.ride(h, at(5, 7)), null);
+});
+test('Kerahan: full dice after moving, hard to shoot, no line', () => {
+  const g = new Game({ map: { g: Array(W * H).fill('padang'), vs: [at(11, 9)] }, factions: ['Acheh', 'Siak'], armies: [{ kerahan: 2, perajurit: 2 }, { pemanah: 1, perajurit: 2 }] }), [k, k2] = g.army(0).filter(u => u.t === 'kerahan'), e = g.army(1).find(u => u.t === 'pemanah'); g.units = [k, k2, e]; k.i = at(4, 6); k2.i = at(5, 6); e.i = at(4, 4);
+  assert.ok(!g.inLine(k)); assert.deepEqual([g.odds(k, k.i, e, 2).a, g.odds(k, k.i, e, 2).needA], [1, 4]); assert.equal(g.odds(e, e.i, k).needA, 5);
+});
+test('grand battle: 30 wide, 90 points, doubled limits, and it finishes', () => {
+  setBoard(BIG); assert.equal(limitOf('Ligor', 'gajah'), 4); assert.equal(POINTS, 90); for (const f of names) assert.ok(legal(f, standard(f)), f); const m = pickMap('rawak', rng(3)); assert.equal(m.g.length, 330); const g = new Game({ map: m, seed: 3, factions: ['Siak', 'Ligor'], armies: [muster('Siak', m, rng(1)), null] }); assert.equal(new Set(g.units.map(u => u.i)).size, g.units.length);
+  const h = new Game({ state: JSON.parse(JSON.stringify(g.save())) }); assert.equal(W, 30); while (!h.over) turn(h, 'muda', 2); assert.ok(h.over); setBoard(SMALL);
+});
+test('scenarios start legally, finish, and keep to their own rules', () => {
+  for (const sc of SCENARIOS) { const st = stage(sc), g = new Game({ ...st, seed: 5 }); assert.equal(st.map.g.length, 132); assert.equal(g.units.filter(u => u.t === 'raja').length, 2); for (const u of g.units) assert.ok(g.stepCost(u, u.i, u.i) < 99, sc.id + ' ' + u.t); g.begin(sc.first); let k = 0; while (!g.over && k++ < 80) { turn(g, 'sultan', 3); assert.equal(new Set(g.units.map(u => u.i)).size, g.units.length); assert.equal(new Set(g.units.map(u => u.id)).size, g.units.length); } assert.ok(g.over, sc.id); assert.ok(g.round <= sc.rules.limit); }
+  const g = new Game({ ...stage(SCENARIOS.find(s => s.id === 'kualakedah')), seed: 1 }); g.begin(1); g.endTurn(); assert.equal(g.side, 1); assert.equal(g.round, 2);
 });

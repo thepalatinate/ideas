@@ -1,6 +1,6 @@
 // The 3D board: land, water, trees, village, miniatures and their animations.
 import * as T from '../vendor/three.js';
-import { W, H, X, Y, FACTIONS, UNITS, rng, near4 } from './engine.js';
+import { W, H, BIG, setBoard, X, Y, FACTIONS, UNITS, rng, near4 } from './engine.js';
 
 const HT = { padang: 0, bukit: .56, hutan: .03, paya: -.10, sungai: -.24, jambatan: -.24, kampung: .05 };
 const COL = { padang: [.40, .47, .20], bukit: [.52, .46, .22], hutan: [.17, .27, .10], paya: [.25, .27, .13], sungai: [.24, .22, .15], jambatan: [.27, .24, .16], kampung: [.55, .44, .27] };
@@ -12,7 +12,7 @@ const px = i => X(i) - (W - 1) / 2, pz = i => Y(i) - (H - 1) / 2;
 export let held = false; export const hold = v => { held = v; };
 export const look = (p, t) => { cam.position.set(...p); ctl.target.set(...t); ctl.update(); renderer.render(scene, cam); };
 let renderer, scene, cam, ctl, box, ground, water, gridTex, gridCtx, land = null, geos = {}, men = new Map(), tweens = [], map = null, spin = false, flags = {}, treeData = [], treeMeshes = [], el, sun;
-const clock = { t: performance.now() }; const time = { value: 0 };
+const clock = { t: performance.now() }; const time = { value: 0 }, board = { value: new T.Vector2(W, H) };
 
 function noiseTex(n, scale, normal) {
   const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), r = rng(9), L = [];
@@ -25,14 +25,14 @@ function noiseTex(n, scale, normal) {
 // squares, highlights and the grid are painted by the ground and water shaders, so they follow the land
 function marked(m) {
   m.onBeforeCompile = s => {
-    s.uniforms.grid = { value: gridTex }; s.uniforms.tm = time;
+    s.uniforms.grid = { value: gridTex }; s.uniforms.tm = time; s.uniforms.bs = board;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform sampler2D grid;uniform float tm;').replace('#include <opaque_fragment>', `
-      vec2 c=vW.xz+vec2(${W / 2}.0+.0,${H / 2}.0+.0); `.replace(`${W / 2}.0`, (W / 2).toFixed(1)).replace(`${H / 2}.0`, (H / 2).toFixed(1)) + `
-      if(c.x>0.&&c.y>0.&&c.x<${W}.&&c.y<${H}.){ vec2 f=fract(c); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); float w=fwidth(c.x)+fwidth(c.y);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;uniform sampler2D grid;uniform float tm;uniform vec2 bs;').replace('#include <opaque_fragment>', `
+      vec2 c=vW.xz+bs*.5;
+      if(c.x>0.&&c.y>0.&&c.x<bs.x&&c.y<bs.y){ vec2 f=fract(c); float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); float w=fwidth(c.x)+fwidth(c.y);
         outgoingLight=mix(outgoingLight,vec3(.05,.035,.02),(1.-smoothstep(.006,.010+w,e))*.40);
-        float ed=min(min(c.x,${W}.-c.x),min(c.y,${H}.-c.y)); outgoingLight=mix(outgoingLight,vec3(.95,.86,.62),(1.-smoothstep(.02,.03+w,ed))*.75);
-        vec4 h=texture2D(grid,vec2((floor(c.x)+.5)/${W}.,1.-(floor(c.y)+.5)/${H}.)); float r=1.-smoothstep(.05,.075,abs(e-.075)); 
+        float ed=min(min(c.x,bs.x-c.x),min(c.y,bs.y-c.y)); outgoingLight=mix(outgoingLight,vec3(.95,.86,.62),(1.-smoothstep(.02,.03+w,ed))*.75);
+        vec4 h=texture2D(grid,vec2((floor(c.x)+.5)/bs.x,1.-(floor(c.y)+.5)/bs.y)); float r=1.-smoothstep(.05,.075,abs(e-.075)); 
         outgoingLight=mix(outgoingLight,h.rgb*1.1,h.a*(e>.03?.24+.05*sin(tm*3.):.0)); outgoingLight=mix(outgoingLight,h.rgb*1.35,h.a*r*.85*step(.03,e)); }
       #include <opaque_fragment>`);
   }; return m;
@@ -103,14 +103,14 @@ function size() { const w = box.clientWidth, h = box.clientHeight; if (!w || !h)
 // the part of the canvas that isn't covered by a panel, in pixels
 export function cover(p) { pad = { l: 0, r: 0, t: 0, b: 0, ...p }; }
 function fit(tilt, z, tg, round) { // the shortest distance that keeps the board inside the free area
-  const w = box.clientWidth, h = box.clientHeight, uw = (w - pad.l - pad.r) / w, uh = (h - pad.t - pad.b) / h, c = cam.clone(); c.clearViewOffset(); const a = W / 2 + .06, b = H / 2 + .15, R = Math.hypot(a, b) * .93, P = round ? [...Array(12)].map((_, k) => [Math.cos(k * .5236) * R, 0, Math.sin(k * .5236) * R]) : [[-a, 0, -b], [a, 0, -b], [-a, 0, b], [a, 0, b], [-a + .8, 1.4, z * -(b - .8)], [a - .8, 1.4, z * -(b - .8)]];
+  const w = box.clientWidth, h = box.clientHeight, uw = (w - pad.l - pad.r) / w, uh = (h - pad.t - pad.b) / h, c = cam.clone(); c.clearViewOffset(); const a = Math.min(W / 2, cam.aspect < 1.6 && W === BIG ? 6.4 : 99) + .06, b = H / 2 + .15, R = Math.hypot(a, b) * .93, P = round ? [...Array(12)].map((_, k) => [Math.cos(k * .5236) * R, 0, Math.sin(k * .5236) * R]) : [[-a, 0, -b], [a, 0, -b], [-a, 0, b], [a, 0, b], [-a + .8, 1.4, z * -(b - .8)], [a - .8, 1.4, z * -(b - .8)]];
   let lo = 4, hi = 60; for (let k = 0; k < 24; k++) { const d = (lo + hi) / 2; c.position.set(0, d * Math.cos(tilt), z * d * Math.sin(tilt)).add(tg); c.lookAt(tg); c.updateMatrixWorld(); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of P) { const q = new T.Vector3(...p).project(c); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } if (Math.max(-x0, x1) < uw && Math.max(-y0, y1) < uh) hi = d; else lo = d; } return hi;
 }
 // put the whole board in view, seen from a side
 export function frame(side = 0, move = true, round = false) {
   seen = side; const w = box.clientWidth, h = box.clientHeight; cam.setViewOffset(w, h, (pad.r - pad.l) / 2, (pad.b - pad.t) / 2, w, h); cam.updateProjectionMatrix();
   const z = side ? -1 : 1, tilt = round ? .95 : cam.aspect < .8 ? .52 : .80, tg = new T.Vector3(0, 0, round ? 0 : z * (cam.aspect < .8 ? .35 : .55)), need = fit(tilt, z, tg, round), to = new T.Vector3(0, need * Math.cos(tilt), z * need * Math.sin(tilt)).add(tg);
-  ctl.maxDistance = Math.max(24, need * 1.2); scene.fog.near = need * 1.5; scene.fog.far = need * 3.4; if (!move || calm) { cam.position.copy(to); ctl.target.copy(tg); ctl.update(); return Promise.resolve(); }
+  ctl.maxDistance = W === BIG ? Math.max(48, need * 1.3) : Math.max(24, need * 1.2); scene.fog.near = ctl.maxDistance * 1.05; scene.fog.far = ctl.maxDistance * 2.4; if (!move || calm) { cam.position.copy(to); ctl.target.copy(tg); ctl.update(); return Promise.resolve(); }
   const a0 = Math.atan2(cam.position.x, cam.position.z), a1 = side ? Math.PI : 0, da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)) || 0, r0 = Math.hypot(cam.position.x, cam.position.z), y0 = cam.position.y, t0 = ctl.target.clone(), r1 = Math.hypot(to.x, to.z);
   return tween(900, k => { const a = a0 + da * k, r = r0 + (r1 - r0) * k; cam.position.set(Math.sin(a) * r, y0 + (to.y - y0) * k, Math.cos(a) * r); ctl.target.lerpVectors(t0, tg, k); });
 }
@@ -118,6 +118,7 @@ export const turning = on => { spin = on && !calm; };
 function loop(now) {
   requestAnimationFrame(loop); if (document.hidden) return; const dt = Math.min(.05, (now - clock.t) / 1000); clock.t = now; time.value += dt; if (G) { G.waves.offset.x = time.value * .012; G.waves.offset.y = time.value * .019; }
   for (const w of [...tweens]) { w.t += dt * 1000; const k = Math.min(1, w.t / w.d); w.f(w.e ? k : k * k * (3 - 2 * k)); if (k >= 1) { tweens.splice(tweens.indexOf(w), 1); w.r(); } }
+  if (W === BIG && !spin) { const t = ctl.target, l = W / 2 - 2, x = Math.max(-l, Math.min(l, t.x)), z = Math.max(-4, Math.min(4, t.z)); cam.position.x += x - t.x; cam.position.z += z - t.z; t.x = x; t.z = z; }
   if (spin) { const a = dt * .10, c = Math.cos(a), s = Math.sin(a), p = cam.position; p.set(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
   for (const v in flags) flags[v].rotation.y = .3 * Math.sin(time.value * 1.3 + +v); ctl.update(); if (!held) renderer.render(scene, cam);
 }
@@ -134,9 +135,19 @@ function tracks(m) {
   const d = x.getImageData(0, 0, c.width, c.height).data; return (cx, cy) => { const i = Math.floor(cx * S), j = Math.floor(cy * S); return i < 0 || j < 0 || i >= W * S || j >= H * S ? 0 : d[(j * W * S + i) * 4] / 255; };
 }
 let relief = () => 0; // height of the drawn ground at a point, for standing plants and stones on it
+function resize() { // an ordinary board or a grand one
+  board.value.set(W, H); const big = W === BIG, c = gridCtx.canvas; if (c.width !== W) { c.width = W; gridTex.dispose(); gridTex.needsUpdate = true; }
+  const s = sun.shadow.camera, a = W / 2 + 4; if (s.right !== a) { s.left = -a; s.right = a; s.updateProjectionMatrix(); const q = big && innerWidth >= 800 ? 4096 : 2048; sun.shadow.mapSize.set(q, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+  ctl.touches.ONE = big ? 1 : 0; let m = document.getElementById('mini'); if (big && !m) { m = document.createElement('canvas'); m.id = 'mini'; m.setAttribute('aria-label', 'The whole battlefield. Tap to look there.'); m.addEventListener('pointerdown', e => { const b = m.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width; if (seen) x = 1 - x; glide((x - .5) * W); }); box.appendChild(m); } if (m) m.hidden = !big;
+}
+// slide the view sideways, for a board that is wider than the screen
+function glide(x, d = 350) { const lim = Math.max(0, W / 2 - 4), x1 = Math.max(-lim, Math.min(lim, x)), a = ctl.target.x, dx = x1 - a, c = cam.position.x; if (Math.abs(dx) < .2) return Promise.resolve(); if (calm) d = 1; return tween(d, k => { ctl.target.x = a + dx * k; cam.position.x = c + dx * k; }); }
+export const focus = i => W === BIG && cam.aspect < 1.6 && Math.abs(px(i) - ctl.target.x) > 3 ? glide(px(i)) : Promise.resolve();
+const TINT = { padang: '#7d8a45', bukit: '#a08a55', hutan: '#2f4a1f', paya: '#5a6040', sungai: '#3b6a78', jambatan: '#b08a55', kampung: '#d9b066' };
+function mini(g) { const m = document.getElementById('mini'); if (!m || m.hidden || !map) return; const S = 10, x = m.getContext('2d'); m.width = W * S; m.height = H * S; if (seen) { x.translate(W * S, H * S); x.rotate(Math.PI); } map.g.forEach((t, i) => { x.fillStyle = TINT[t]; x.fillRect(X(i) * S, Y(i) * S, S, S); }); for (const u of g?.units || []) { x.beginPath(); x.arc((X(u.i) + .5) * S, (Y(u.i) + .5) * S, u.t === 'raja' ? 5 : 3.6, 0, 7); x.fillStyle = FACTIONS[g.f[u.s]].color; x.fill(); x.lineWidth = u.t === 'raja' ? 2.4 : 1.4; x.strokeStyle = u.s ? '#e8edf0' : '#ffcf5a'; x.stroke(); } }
 export function setMap(m) {
-  map = m; if (land) { scene.remove(land); land.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); ground.geometry.dispose(); water.geometry.dispose(); } land = new T.Group(); scene.add(land); treeData = []; treeMeshes = [];
-  const phone = innerWidth < 800, Q = phone ? 11 : 14, FAR = 34, axis = n => { const out = []; for (let d = 0, st = .12; d < FAR;) { d += st; st *= 1.17; out.push(d); } const r = out.slice().reverse().map(d => -d); for (let i = 0; i <= n * Q; i++) r.push(i / Q); for (const d of out) r.push(n + d); return r; };
+  setBoard(m.w); map = m; resize(); if (land) { scene.remove(land); land.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); ground.geometry.dispose(); water.geometry.dispose(); } land = new T.Group(); scene.add(land); treeData = []; treeMeshes = [];
+  const phone = innerWidth < 800, big = W === BIG, Q = big ? (phone ? 7 : 10) : phone ? 11 : 14, FAR = 34, axis = n => { const out = []; for (let d = 0, st = .12; d < FAR;) { d += st; st *= 1.17; out.push(d); } const r = out.slice().reverse().map(d => -d); for (let i = 0; i <= n * Q; i++) r.push(i / Q); for (const d of out) r.push(n + d); return r; };
   const xs = axis(W), ys = axis(H), nx = xs.length, ny = ys.length, P = new Float32Array(nx * ny * 3), C = new Float32Array(nx * ny * 3), U = new Float32Array(nx * ny * 2), I = [], track = tracks(m), seed = m.seed % 1000;
   const high = (cx, cy) => { // height, colour weights
     const wx = (vnoise(cx * 1.7 + seed, cy * 1.7) - .5) * .42, wy = (vnoise(cx * 1.7, cy * 1.7 + seed + 50) - .5) * .42, s = sample(cx + wx, cy + wy), n = vnoise(cx * 2.3 + 7, cy * 2.3), f = vnoise(cx * 7, cy * 7 + 40), out = Math.max(0, -cx, cx - W, -cy, cy - H); let h = s.h + (n - .5) * .045 + s.m * (f - .5) * .15;
@@ -157,7 +168,7 @@ export function setMap(m) {
   m.g.forEach((t, i) => {
     if (t === 'hutan') { const n = 7, o = r() * 6.28; for (let k = 0; k < n; k++) { const a = o + k * 6.283 / n + (r() - .5) * .4, d = .30 + r() * .13; add(r() < .16 ? 'palm' : r() < .42 ? 'tall' : 'tree', i, Math.cos(a) * d, Math.sin(a) * d, .78 + r() * .5, r() * 6.28); } for (let k = 0; k < 5; k++) add('grass', i, (r() - .5) * .9, (r() - .5) * .9, 1.3, r() * 6); }
     if (t === 'bukit') for (let k = 0; k < 4; k++) { const a = r() * 6.28; add('rock', i, Math.cos(a) * .42, Math.sin(a) * .42, .5 + r() * .9, r() * 6); }
-    if (t === 'padang' || t === 'bukit') for (let k = 0; k < (phone ? 7 : 14); k++) { const x = (r() - .5) * .96, z = (r() - .5) * .96; if (track(X(i) + .5 + x, Y(i) + .5 + z) < .2) add('grass', i, x, z, .7 + r() * .8, r() * 6); }
+    if (t === 'padang' || t === 'bukit') for (let k = 0; k < (big ? (phone ? 3 : 7) : phone ? 7 : 14); k++) { const x = (r() - .5) * .96, z = (r() - .5) * .96; if (track(X(i) + .5 + x, Y(i) + .5 + z) < .2) add('grass', i, x, z, .7 + r() * .8, r() * 6); }
     if (t === 'paya') for (let k = 0; k < 8; k++) { const a = r() * 6.28, d = .24 + r() * .22; add('reed', i, Math.cos(a) * d, Math.sin(a) * d, .8 + r() * .7, r() * 6); }
     if (t === 'padang' && Y(i) > 1 && Y(i) < H - 2 && r() < .12) add('palm', i, (r() < .5 ? -1 : 1) * .40, -.38, .8 + r() * .3, r() * 6);
     if (t === 'sungai') { for (const n of near4(i)) if (m.g[n] !== 'sungai' && m.g[n] !== 'jambatan' && r() < .45) add('reed', i, (X(n) - X(i)) * .40 + (r() - .5) * .3 * (X(n) === X(i)), (Y(n) - Y(i)) * .40 + (r() - .5) * .3 * (Y(n) === Y(i)), .8 + r() * .5, r() * 6); if (r() < .5) add('rock', i, (r() - .5) * .8, (r() < .5 ? -1 : 1) * .42, .4 + r() * .5, r() * 6); }
@@ -186,7 +197,7 @@ function dress(k, f, alt) {
   const o = new T.BufferGeometry(); o.setAttribute('position', new T.BufferAttribute(g.pos, 3)); o.setAttribute('normal', new T.BufferAttribute(g.nor, 3)); o.setAttribute('color', new T.BufferAttribute(a, 3)); o.setIndex(new T.BufferAttribute(g.ix, 1)); o.addGroup(0, g.n, 0); o.addGroup(g.n, g.ix.length - g.n, 1); return o;
 }
 const twins = f => { const a = new T.Color(FACTIONS[f[0]].color), b = new T.Color(FACTIONS[f[1]].color); return Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b) < .3; };
-const cache = {}; const TOP = { raja: 1.40, hulubalang: 1.18, perajurit: 1.28, pemanah: 1.06, berkuda: 1.26, gajah: 1.26, meriam: .88 };
+const cache = {}; const TOP = { raja: 1.40, hulubalang: 1.18, perajurit: 1.28, pemanah: 1.06, kerahan: 1.02, berkuda: 1.26, gajah: 1.26, meriam: .88 };
 function pips(m) {
   const { hp, max } = m, c = m.cv || (m.cv = document.createElement('canvas')); c.width = 192; c.height = 56; const x = c.getContext('2d'), w = max * 30 + 18; x.clearRect(0, 0, 192, 56); x.fillStyle = 'rgba(28,14,10,.80)'; x.strokeStyle = m.side ? '#c7cdd2' : '#e4b64e'; x.lineWidth = 4; x.beginPath(); x.roundRect(96 - w / 2, 9, w, 38, 19); x.fill(); x.stroke();
   for (let i = 0; i < max; i++) { x.beginPath(); x.arc(96 - w / 2 + 24 + i * 30, 28, 10, 0, 7); x.fillStyle = i < hp ? (hp === 1 && max > 1 ? '#ff6a4a' : '#8fe07a') : 'rgba(255,255,255,.16)'; x.fill(); }
@@ -204,7 +215,7 @@ export function sync(g) { // make the board match the game
   shade(g); plants(new Set(g.units.map(u => u.i)));
 }
 export function clear() { for (const m of men.values()) scene.remove(m.g); men.clear(); }
-export function shade(g) { for (const u of g.units) { const m = men.get(u.id); if (!m) continue; const c = u.done && u.s === g.side ? .42 : 1; m.mats[0].color.setScalar(c); m.mats[1].color.setScalar(c); } for (const v in flags) { const k = g.unitAt(+v); flags[v].material.color.set(k ? FACTIONS[g.f[k.s]].color : '#d8cdb4'); } }
+export function shade(g) { mini(g); for (const u of g.units) { const m = men.get(u.id); if (!m) continue; const c = u.done && u.s === g.side ? .42 : 1; m.mats[0].color.setScalar(c); m.mats[1].color.setScalar(c); } for (const v in flags) { const k = g.unitAt(+v); flags[v].material.color.set(k ? FACTIONS[g.f[k.s]].color : '#d8cdb4'); } }
 export function lift(id) { for (const [k, m] of men) { m.up = k === id; m.g.scale.setScalar(k === id ? 1.10 : 1); } }
 
 export async function walk(g, u, path) {
@@ -218,7 +229,7 @@ let puffTex; function puff(p, n, col, size, up = .5) {
 export async function fight(g, res, impact) {
   const a = men.get(res.u), e = men.get(res.e); if (!a || !e) { impact(); return; } const p0 = a.g.position.clone(), p1 = e.g.position.clone(), dir = p1.clone().sub(p0).setY(0).normalize(), k = calm ? .3 : 1;
   if (res.kind === 'shoot') {
-    const s = p0.clone().add(new T.Vector3(0, .55, 0)).addScaledVector(dir, .35), t = p1.clone().add(new T.Vector3(0, .35, 0)), gun = a.t === 'meriam' || g.f[a.side] === 'Feringgi'; if (gun) { puff(s, 3, '#ffb347', .35, .1); puff(s, a.t === 'meriam' ? 10 : 5, '#d8d2c8', a.t === 'meriam' ? .75 : .4); tween(220, q => a.g.position.copy(p0).addScaledVector(dir, -Math.sin(Math.PI * q) * .12), true); }
+    const s = p0.clone().add(new T.Vector3(0, .55, 0)).addScaledVector(dir, .35), t = p1.clone().add(new T.Vector3(0, .35, 0)), gun = a.t === 'meriam' || (g.f[a.side] === 'Feringgi' && a.t !== 'kerahan'); if (gun) { puff(s, 3, '#ffb347', .35, .1); puff(s, a.t === 'meriam' ? 10 : 5, '#d8d2c8', a.t === 'meriam' ? .75 : .4); tween(220, q => a.g.position.copy(p0).addScaledVector(dir, -Math.sin(Math.PI * q) * .12), true); }
     const shot = new T.Mesh(a.t === 'meriam' ? new T.IcosahedronGeometry(.07, 1) : new T.CylinderGeometry(.012, .012, .34, 5).rotateX(Math.PI / 2), std({ color: a.t === 'meriam' ? '#15110f' : '#c9a066', roughness: .5 })); scene.add(shot); const L = s.distanceTo(t), arc = a.t === 'meriam' ? L * .16 : gun ? .02 : L * .20; let last = s.clone();
     await tween((160 + L * 85) * k, q => { const c = s.clone().lerp(t, q); c.y += Math.sin(Math.PI * q) * arc; shot.position.copy(c); if (a.t !== 'meriam') shot.lookAt(c.clone().add(c.clone().sub(last).lengthSq() ? c.clone().sub(last) : dir)); last = c; }, true); scene.remove(shot); if (a.t === 'meriam') puff(p1, 9, '#7a5a3a', .6, .9);
   } else await tween(190 * k, q => a.g.position.copy(p0).addScaledVector(dir, q * q * .46).setY(p0.y + Math.sin(Math.PI * q) * .1), true);

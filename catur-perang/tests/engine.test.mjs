@@ -40,7 +40,7 @@ test('either side can win the opening roll; a round is one turn each', () => { c
 test('online: real states pass the check and tampered ones do not', async () => {
   const N = await import('../js/net.js'), g = new Game({ land: 'rawak', seed: 9, factions: ['Siak', 'Ligor'] }), s = g.save(); assert.deepEqual(new Game({ state: N.readState(s) }).units.map(u => u.i), g.units.map(u => u.i));
   for (const bad of [{ f: ['<img src=x onerror=alert(1)>', 'Siak'] }, { f: ['constructor', 'Siak'] }, { round: '<b>' }, { units: [{ ...s.units[0], t: '__proto__' }] }, { units: [s.units[0], s.units[0]] }, { map: { ...s.map, g: ['x'] } }]) assert.equal(N.readState({ ...s, ...bad }), null);
-  assert.equal(N.okArmy('Siak', { gajah: 9 }), false); assert.equal(N.okArmy('Siak', { perajurit: 6 }), true); assert.equal(N.cleanCode('ab-c123'), 'ABC123');
+  assert.equal(legal('Siak', { gajah: 9 }), false); assert.equal(legal('Siak', { perajurit: 6 }), true); assert.equal(N.cleanCode('ab-c123'), 'ABC123');
 });
 test('a horseman who wins a charge may ride away, but never to beside an enemy', () => {
   const g = new Game({ map: { g: Array(W * H).fill('padang'), vs: [at(11, 9)] }, factions: ['Acheh', 'Siak'] }), h = g.army(0).find(k => k.t === 'berkuda'), e = g.army(1).find(k => k.t === 'pemanah'), x = g.army(1).find(k => k.t === 'perajurit'), kings = g.units.filter(k => k.t === 'raja'); g.units = [h, e, x, ...kings]; kings[0].i = at(0, 10); kings[1].i = at(11, 0); h.i = h.home = at(5, 8); e.i = at(5, 5); x.i = at(8, 6);

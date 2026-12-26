@@ -32,7 +32,7 @@ export const FACTIONS = {
 };
 export const nameOf = (f, t) => FACTIONS[f].names[t] || UNITS[t].ms;
 // one unit's figures for one faction, as printed on its card
-export const stats = (f, t) => ({ ...UNITS[t], hp: UNITS[t].hp + (f === 'Ligor' && t === 'gajah' ? 1 : 0), d: UNITS[t].d + (f === 'Ligor' && t === 'gajah' ? 1 : 0), m: UNITS[t].m + (f === 'Kedah' && t === 'berkuda' ? 1 : 0) });
+export const stats = (f, t) => ({ ...UNITS[t], ...(f === 'Acheh' && t === 'hulubalang' ? { perk: 'Amuk: +1 dadu semasa menyerang atau bertahan apabila tinggal 2 Semangat atau kurang. Mendaki bukit dengan 1 pergerakan.' } : {}), hp: UNITS[t].hp + (f === 'Ligor' && t === 'gajah' ? 1 : 0), d: UNITS[t].d + (f === 'Ligor' && t === 'gajah' ? 1 : 0), m: UNITS[t].m + (f === 'Kedah' && t === 'berkuda' ? 1 : 0) });
 export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export function near4(i) { const o = []; if (X(i) > 0) o.push(i - 1); if (X(i) < W - 1) o.push(i + 1); if (i >= W) o.push(i - W); if (i < W * (H - 1)) o.push(i + W); return o; }

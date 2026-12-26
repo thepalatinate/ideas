@@ -148,7 +148,7 @@ export async function fight(g, res, impact) {
 function fall(id, dir) { const m = men.get(id); if (!m) return; men.delete(id); m.tag.visible = false; const p = m.g.position.clone(), ax = new T.Vector3(dir.z, 0, -dir.x), q = new T.Quaternion(); return tween(460, k => { q.setFromAxisAngle(ax, Math.min(1, k * 1.3) * 1.45); m.g.quaternion.copy(q); m.g.position.y = p.y + .1 * k; }, true).then(() => tween(420, k => { m.g.position.y = p.y + .1 + k * 2.4; m.g.scale.setScalar(1 - k * .7); })).then(() => scene.remove(m.g)); }
 
 // ---------- cards on the table, with a counter for every unit ----------
-const cs = 2.34 / CW, cardGeo = [new T.BoxGeometry(2.34, .03, 2.34 * CH / CW), new T.PlaneGeometry(2.34, 2.34 * CH / CW).rotateX(-Math.PI / 2).translate(0, .0165, 0)], tokGeo = new T.CylinderGeometry(.115, .125, .075, 24); let deal = 0;
+const cs = 2.34 / CW, cardGeo = [new T.BoxGeometry(2.34, .03, 2.34 * CH / CW), new T.PlaneGeometry(2.34, 2.34 * CH / CW).rotateX(-Math.PI / 2).translate(0, .0165, 0)], tokGeo = new T.CylinderGeometry(.128, .136, .08, 24); let deal = 0;
 export async function layCards(g) {
   const id = ++deal; for (const c of cards) scene.remove(c.g); cards = []; const L = []; for (const s of [0, 1]) for (const t of typesOf(g.f[s])) { const n = g.units.filter(u => u.s === s && u.t === t).reduce((a, u) => Math.max(a, u.n), 0), lim = t === 'raja' ? 1 : Math.max(1, baseLimit(g.f[s], t)); for (let k = 0; k * lim < n; k++) L.push({ s, t, k, lim, f: g.f[s] }); }
   for (const s of [0, 1]) { const l = L.filter(c => c.s === s), gap = Math.min(2.52, (W + 4) / l.length); l.forEach((c, i) => { c.x = (i - (l.length - 1) / 2) * gap; c.y = gap < 2.36 ? i * .02 : 0; }); }

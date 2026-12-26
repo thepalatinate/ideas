@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Catur Perang Prototype</title>
+<meta name="description" content="Prototaip meja 3D permainan papan Catur Perang: petak tanah, askar, kad, penanda dan dadu, mengikut buku peraturan.">
+<meta name="theme-color" content="#140b07"><link rel="icon" href="img/palatine-crest.png">
+<link rel="stylesheet" href="css/style.css?v=5c462322">
+</head>
+<body>
+<div id="table" aria-label="Meja permainan 3D"></div>
+<header id="bar" hidden><button id="b-menu" class="ic" aria-label="Menu utama">‹</button><b id="turn"></b><span class="sp"></span><button id="b-cards">Kad</button><button id="b-ref">Rujukan</button><button id="b-view">Pusing</button></header>
+<main id="panel" aria-live="polite"></main>
+<div id="sheet" role="dialog" aria-modal="true" hidden><div class="top"><h2 id="sh-t"></h2><button id="b-close">Tutup</button></div><div id="sh-b"></div></div>
+<div id="load">Menyusun meja…</div>
+<script type="importmap">{"imports":{"./js/ajar.js":"./js/ajar.js?v=5be48ceb","./js/bot.js":"./js/bot.js?v=fa6edb92","./js/card.js":"./js/card.js?v=69c867ed","./js/engine.js":"./js/engine.js?v=893f044e","./js/music.js":"./js/music.js?v=3a012f33","./js/petak.js":"./js/petak.js?v=3e5abe95","./js/sound.js":"./js/sound.js?v=0d3c404c","./js/view.js":"./js/view.js?v=1d2fb69d"}}</script>
+<script type="module" src="js/ui.js?v=e592554b"></script>
+</body>
+</html>

@@ -18,7 +18,7 @@ export const UNITS = { // m gerak, a serang, d tahan, hp Semangat, r jarak; v is
   perajurit: { ms: 'Perajurit', m: 2, a: 2, d: 2, hp: 2, v: 3.5, foot: 1, perk: 'Membatalkan serbuan Berkuda.' },
   pemanah: { ms: 'Pemanah', m: 2, a: 2, d: 1, hp: 2, r: 3, v: 4, foot: 1, perk: 'Kurang 1 dadu jika menembak selepas bergerak.' },
   kerahan: { ms: 'Kerahan', m: 3, a: 1, d: 1, hp: 1, r: 2, v: 2.2, foot: 1, light: 1, perk: 'Dadu penuh walaupun selepas bergerak. Masuk hutan dengan 1 pergerakan. Tembakan mengenainya hanya pada 5 ke atas. Tidak boleh membentuk barisan.' },
-  berkuda: { ms: 'Berkuda', m: 4, a: 3, d: 1, hp: 2, v: 5, perk: 'Serbu: +2 dadu, kemudian boleh menunggang pergi.' },
+  berkuda: { ms: 'Berkuda', m: 4, a: 3, d: 1, hp: 3, v: 6.2, perk: 'Serbu: +2 dadu, kemudian boleh menunggang pergi.' },
   gajah: { ms: 'Gajah', m: 2, a: 4, d: 3, hp: 4, v: 8, perk: 'Rempuh: apabila memusnahkan atau mengundurkan musuh dalam pertempuran jarak dekat, Gajah masuk ke petak musuh itu jika boleh.' },
   meriam: { ms: 'Meriam', m: 1, a: 2, d: 1, hp: 2, r: 4, min: 2, v: 6, perk: 'Mengabaikan perlindungan: sentiasa mengena pada 4 ke atas. Tidak boleh bergerak dan menembak dalam giliran yang sama.' },
 };

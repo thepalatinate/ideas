@@ -140,8 +140,8 @@ export class Game {
     const kind = this.canHit(u, from, e, steps > 0) || 'melee', melee = kind === 'melee', D = UNITS[e.t], ta = this.terr(from), td = this.terr(e.i), why = [], whyD = [], open = t => t === 'padang' || t === 'jambatan';
     const foot = q => UNITS[q.t].foot || q.t === 'raja', bog = q => !(this.f[q.s] === 'Kedah' && foot(q)), wet = ta === 'paya' || td === 'paya', baseD = D.d + (e.t === 'gajah' && this.f[e.s] === 'Ligor' ? 1 : 0), ring = this.around(u.s, e.i, u, from), others = this.around(u.s, e.i, null) - (near(u.i, e.i) === 1 ? 1 : 0);
     if (this.units.some(k => k.s === u.s && k.t === 'raja' && k !== u && near(k.i, from) === 1)) why.push(['Daulat', 1]);
-    if (ta === 'hutan') why.push(['Gerila', 1]); if (this.amuk(u)) why.push(['Amuk', 1]); if (this.inLine(u, from)) why.push(['Barisan', 1]);
-    if (others) why.push(['Serangan tepi', 1]); if (ring >= 3) why.push(['Kepung', 2]);
+    if (ta === 'hutan') why.push(['Gerila', 1]); if (this.amuk(u)) why.push(['Amuk', 1]); if (melee && this.inLine(u, from)) why.push(['Barisan', 1]);
+    if (melee && others) why.push(['Serangan tepi', 1]); if (melee && ring >= 3) why.push(['Kepung', 2]);
     if (u.t === 'berkuda' && melee && steps && near(u.home, e.i) >= 2 && near(u.home, e.i) <= 4 && open(ta) && open(td) && e.t !== 'perajurit') why.push(['Serbu', 2]);
     if (!melee && steps && !UNITS[u.t].light) why.push(['Bergerak dan menembak', -1]); if (wet && bog(u)) why.push(['Paya', -1]);
     if (melee) { if (this.inLine(e)) whyD.push(['Barisan', 1]); if (this.amuk(e)) whyD.push(['Amuk', 1]); if (wet && bog(e)) whyD.push(['Paya', -1]); }

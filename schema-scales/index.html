@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schema scales · scoring and analysis</title>
+<meta name="description" content="Interactive scoring companion for four schema therapy questionnaires: YSQ-S3, YPSQ, YPI-R3 and PPSI. Scores every subscale, analyses each questionnaire and reads all four together.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140d0c);--ink:light-dark(#1a1210,#f3ebe4);--soft:light-dark(#5b4c47,#c9b8ae);--red:light-dark(#a3161b,#ef6a6d);--gold:light-dark(#b07d05,#e3ae2c);--line:light-dark(#e2d7d0,#3d2c26);--card:light-dark(#faf6f3,#1d1412);--on:light-dark(#fff,#1a0b0a)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Source Serif 4",Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:Cormorant,"Times New Roman",serif;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,42px)}h3{font-size:25px;margin:36px 0 10px}
+p{margin:10px 0;max-width:70ch}a{color:var(--red)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+header{background:#120b0a;color:#f3ebe4;border-bottom:3px solid #d9a21b}
+header .wrap{padding-top:20px;padding-bottom:22px}
+header a{color:#e8bd55;font:600 14px Inter,sans-serif;display:inline-block;padding:8px 0}
+header h1{font-size:clamp(36px,6vw,58px)}
+header p{color:#e0d2c8;margin-bottom:0}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;overflow-x:auto;gap:4px}
+button,.file{font:600 14px Inter,sans-serif;min-height:44px;cursor:pointer;color:inherit;border-radius:6px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:6px 12px;white-space:nowrap;text-align:left}
+.tabs button small{display:block;font-weight:400;font-size:12px;color:var(--soft)}
+.tabs button[aria-selected=true]{border-color:var(--red);color:var(--red)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main.wrap{padding-top:30px;padding-bottom:60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.bar button,.file{border:1px solid var(--line);background:var(--card);padding:0 16px;display:inline-flex;align-items:center}
+.file:focus-within{outline:3px solid var(--gold)}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+button.go{background:var(--red);color:var(--on);border-color:var(--red)}
+.note{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;font-size:16px}
+.note p{margin:4px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:20px 0}
+.cards button{text-align:left;background:var(--card);border:1px solid var(--line);padding:16px;font-weight:400;line-height:1.45;display:flex;flex-direction:column}
+.cards b{display:block;font:700 23px/1.1 Cormorant,serif;margin-bottom:6px}
+.cards i{display:block;font-style:normal;color:var(--red);font-weight:600;margin-top:8px}
+.items{columns:3 310px;column-gap:28px;margin-top:16px}
+.items.two{columns:2 460px}
+fieldset{border:0;border-bottom:1px solid var(--line);margin:0;padding:5px 0;break-inside:avoid;display:flex;align-items:center;gap:8px}
+fieldset legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.no{font:600 15px Inter,sans-serif;width:28px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
+.r{display:flex;flex:1;max-width:280px}
+.r label{flex:1;position:relative;display:grid;place-items:center;height:42px;border:1px solid var(--line);margin-left:-1px;font:500 15px Inter,sans-serif;cursor:pointer;background:var(--bg)}
+.r label:first-child{border-radius:6px 0 0 6px}.r label:last-child{border-radius:0 6px 6px 0}
+.r label:hover{background:var(--card)}
+.r input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.r label:has(:checked){background:var(--red);color:var(--on);border-color:var(--red);font-weight:600}
+.r label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:1px;z-index:1}
+.pair{flex:1;display:grid;gap:4px}.pair>div{display:flex;align-items:center;gap:8px}
+.pair span{font:500 13px Inter,sans-serif;width:52px;flex:none;color:var(--soft)}
+.who{display:flex;align-items:center;flex-wrap:wrap;gap:6px 22px;font:500 15px Inter,sans-serif}
+.who label{display:flex;align-items:center;gap:8px;min-height:44px}.who input{width:20px;height:20px;accent-color:var(--red)}
+.an{border-top:3px solid var(--red);margin-top:44px;padding-top:24px}
+.stats{display:flex;flex-wrap:wrap;gap:12px 40px;margin:16px 0}
+.stats div{font:400 14px Inter,sans-serif;color:var(--soft)}.stats b{display:block;font:700 34px/1.1 Cormorant,serif;color:var(--ink);font-variant-numeric:lining-nums}
+.s{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:4px 24px}
+.s h4{margin:0;font:600 16px/1.35 Inter,sans-serif}.s h4+p{margin:4px 0 0;font-size:15px;line-height:1.45;color:var(--soft)}
+.m{display:grid;grid-template-columns:52px minmax(40px,1fr) 44px 86px;gap:10px;align-items:center;font:500 14px Inter,sans-serif;margin:3px 0}
+.m.one{grid-template-columns:minmax(40px,1fr) 44px 86px}
+.m .t{height:14px;background:linear-gradient(to right,var(--line) 1px,transparent 1px) 0 0/20% 100%,var(--card);border-right:1px solid var(--line);position:relative}
+.m .t i{position:absolute;inset:0 auto 0 0;background:var(--red);min-width:2px}.m.g .t i{background:var(--gold)}
+.m b{font-variant-numeric:tabular-nums;text-align:right}.m em{font-style:normal;color:var(--soft)}
+.det{font:400 13px Inter,sans-serif;color:var(--soft);margin:3px 0 0}
+@media(max-width:700px){.s{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font:400 15px/1.4 Inter,sans-serif}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--soft);font-weight:600;font-size:13px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}.tag{font-weight:600}
+li{margin:7px 0;max-width:70ch}ul{padding-left:22px}
+.refs{font-size:15px;color:var(--soft)}
+footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:15px;color:var(--soft)}
+@media print{.tabs,.bar,.items,.who,header a,.howto{display:none!important}body{font-size:11pt}.s,tr{break-inside:avoid}.an{margin-top:10px}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="../">The Palatine</a><h1>Schema scales</h1>
+<p>Score four schema therapy questionnaires, read an analysis of each, then see what they say together.</p></div></header>
+<div class="tabs"><div class="wrap" role="tablist" aria-label="Questionnaires" id="tabs"></div></div>
+<main class="wrap" id="main"></main>
+<footer><div class="wrap">Scoring page © Sidi M. Yusoff Azli Shah. The questionnaires belong to their own authors and are not reproduced here.</div></footer>
+<script>
+"use strict";
+/* Item numbers and subscale names only. The questionnaires' wording is copyrighted and must not be added without written permission. */
+const Q={
+ysq:{name:"YSQ-S3",full:"Young Schema Questionnaire, short form",about:"Eighteen early maladaptive schemas: painful, long-held patterns about yourself and others.",n:90,scales:[
+["ED","Emotional Deprivation","Expecting that care, understanding or guidance won't be there."],
+["AB","Abandonment","Expecting that people you are close to will leave or can't be counted on to stay."],
+["MA","Mistrust","Expecting to be hurt, used or deceived."],
+["SI","Social Isolation","Feeling set apart from others and outside every group."],
+["DS","Defectiveness","Feeling flawed at the core, and unlovable if truly known."],
+["FA","Failure","Believing you fall short of your peers in achievement."],
+["DI","Dependence","Doubting that you can handle daily life without help."],
+["VH","Vulnerability","Living as though a catastrophe is close."],
+["EM","Enmeshment","Being so bound up with a parent or partner that your own self is unclear."],
+["SB","Subjugation","Giving way to others to avoid anger, reprisal or rejection."],
+["SS","Self-Sacrifice","Meeting other people's needs at the cost of your own."],
+["EI","Emotional Inhibition","Holding back feeling and spontaneity."],
+["US","Unrelenting Standards","Driving yourself towards very high standards, with little room to rest."],
+["ET","Entitlement","Feeling that ordinary limits shouldn't apply to you."],
+["IS","Insufficient Self-Control","Finding it hard to tolerate frustration or boredom for a longer goal."],
+["AS","Approval-Seeking","Resting your worth on recognition and other people's reactions."],
+["NP","Pessimism","Dwelling on what could go wrong, even when things go well."],
+["PU","Punitiveness","Believing that mistakes deserve harsh consequences."]
+].map((s,i)=>[...s,[0,1,2,3,4].map(k=>i+1+18*k)])},
+ypsq:{name:"YPSQ",full:"Young Positive Schema Questionnaire",about:"Fourteen positive schemas: the healthy patterns that sit alongside the painful ones.",n:56,pos:1,scales:[
+["EF","Emotional Fulfillment","Having had warmth, understanding and people to rely on.",[4,25,30,50,55]],
+["SU","Success","Seeing yourself as competent and as able as your peers.",[5,15,35,43,48]],
+["EC","Empathic Consideration","Accepting other people's wishes, and hearing no without a fight.",[13,20,32,51]],
+["BH","Basic Health and Safety / Optimism","Feeling broadly safe and expecting things to work out.",[7,16,27,29,34]],
+["EO","Emotional Openness and Spontaneity","Being at ease showing what you feel.",[9,23,40,46]],
+["SC","Self-Compassion","Forgiving yourself when you get things wrong.",[12,17,39]],
+["HB","Healthy Boundaries / Developed Self","Having a life and identity separate from your parents.",[8,24,36]],
+["BE","Social Belonging","Feeling included and as connected as you want to be.",[3,38,44,47,49]],
+["HC","Healthy Self-Control / Self-Discipline","Persisting, and putting off reward when it matters.",[11,18,22,31]],
+["RE","Realistic Expectations","Being content with good work that isn't perfect.",[1,10,19,53]],
+["SD","Self-Directedness","Judging your worth by your own values.",[14,21,26,54]],
+["HS","Healthy Self-Interest / Self-Care","Making room for your own needs as well as other people's.",[42,52,56]],
+["ST","Stable Attachment","Trusting that the people close to you will stay and be loyal.",[2,28,33,37]],
+["SR","Healthy Self-Reliance / Competence","Trusting yourself to manage everyday life.",[6,41,45]]]},
+ypi:{name:"YPI-R3",full:"Young Parenting Inventory, revised",about:"Ten difficult parenting patterns, rated separately for father and mother as you remember them.",n:41,par:1,scales:[
+["CSS","Competitiveness and Status Seeking","Achievement, winning and appearances came first.",[2,5,12,21]],
+["OC","Over-Control","Things had to go the parent's way, often through guilt or pressure.",[9,17,20,23,32,36]],
+["DR","Degradation and Rejection","The child was belittled or treated as lacking.",[1,6,10,38,41]],
+["NIG","Neglect and Insufficient Guidance","There was too little structure, discipline or direction.",[7,13,30]],
+["EID","Emotional Inhibition and Deprivation","Affection, play and feeling were hard for the parent to show.",[4,14,24,27,34]],
+["IE","Intrusiveness and Exploitation","The child's body, trust or interests were not respected.",[8,11,16,35]],
+["OO","Overprotection and Overindulgence","Too much was done for the child, or too few limits were set.",[28,33,37,40]],
+["PA","Punitiveness and Abuse","Punishment was harsh, or there was physical or verbal abuse.",[15,19,26]],
+["SE","Social Exclusion","The parent or family kept apart from other people.",[3,29,39]],
+["UI","Undependability and Irresponsibility","The parent couldn't be relied on with promises, money or self-discipline.",[18,22,25,31]]]},
+ppsi:{name:"PPSI",full:"Positive Parenting Schema Inventory",about:"Seven nourishing parenting patterns, rated separately for father and mother as you remember them.",n:50,pos:1,par:1,scales:[
+["AG","Autonomy Granting","You were given privacy, freedom and a life of your own.",[2,4,8,14,19,28]],
+["AU","Autonomy Support","The parent believed in your ability and judgement.",[3,5,10,15,38,41,44,46]],
+["CC","Confidence & Competence","The parent was steady, capable and self-assured.",[1,7,24,34,39,49]],
+["DE","Dependability","The parent was there, protected you and kept their word.",[12,18,21,22,25,26,29,50]],
+["EN","Emotional Nurturance & Unconditional Love","You were comforted, respected and understood.",[11,20,31,35,37,42,45,48]],
+["IW","Intrinsic Worth","People and values mattered more than money, status or winning.",[6,9,13,17,23,27,32,43]],
+["PE","Playfulness & Emotional Openness","The parent could play, joke and show feeling.",[16,30,33,36,40,47]]]}};
+const DOM=[["Disconnection and rejection",["AB","MA","ED","DS","SI"]],["Impaired autonomy and performance",["DI","VH","EM","FA"]],["Impaired limits",["ET","IS"]],["Other-directedness",["SB","SS","AS"]],["Overvigilance and inhibition",["NP","EI","US","PU"]]];
+const PAIRS=[["ED","EF"],["AB","ST"],["MA","ST"],["SI","BE"],["FA","SU"],["DI","SR"],["VH","BH"],["NP","BH"],["EM","HB"],["SS","HS"],["EI","EO"],["US","RE"],["ET","EC"],["IS","HC"],["AS","SD"],["PU","SC"]];
+const NLINK={CSS:["US","AS"],OC:["SB","SS"],DR:["DS","FA","PU"],NIG:["IS"],EID:["ED","EI"],IE:["MA"],OO:["DI","EM","ET"],PA:["MA","PU"],SE:["SI"],UI:["AB"]};
+const PLINK={AG:["HB","SR"],AU:["SU","SR"],CC:["BH"],DE:["ST","BH"],EN:["EF","SC"],IW:["RE","SD"],PE:["EO"]};
+const KEYS=["ysq","ypsq","ypi","ppsi"],WHO={self:"You",father:"Father",mother:"Mother"};
+const blank=()=>({a:{ysq:{self:{}},ypsq:{self:{}},ypi:{father:{},mother:{}},ppsi:{father:{},mother:{}}},parents:{father:true,mother:true}});
+let S=blank(),tab="start",example=false,dirty=false;
+const $=s=>document.querySelector(s);
+const f=x=>x.toFixed(1), band=m=>m<2?"Very low":m<3?"Low":m<4?"Moderate":m<5?"High":"Very high";
+const whos=k=>Q[k].par?["father","mother"].filter(w=>S.parents[w]):["self"];
+const list=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a.at(-1);
+const count=(k,w)=>Object.keys(S.a[k][w]).length;
+const need=k=>Q[k].n*whos(k).length, got=k=>whos(k).reduce((t,w)=>t+count(k,w),0);
+/* A mean is only given once every item in the subscale is rated. */
+function score(k,w){const o={};for(const [id,name,desc,it] of Q[k].scales){const v=it.map(i=>S.a[k][w][i]).filter(Boolean),t=v.reduce((a,b)=>a+b,0);
+ o[id]={id,name,desc,of:it.length,done:v.length,total:t,mean:v.length===it.length?t/it.length:null,strong:v.filter(x=>x>=5).length};}return o}
+const ready=o=>Object.values(o).filter(x=>x.mean!==null).sort((a,b)=>b.mean-a.mean);
+const nm=x=>`${x.name} (${f(x.mean)})`;
+const meter=(x,k,label)=>`<div class="m ${label?"":"one"} ${Q[k].pos?"g":""}">${label?`<span>${label}</span>`:""}${x.mean===null?`<span class="det" style="grid-column:${label?2:1}/-1">${x.done} of ${x.of} rated</span>`:`<span class="t"><i style="width:${(x.mean-1)*20}%"></i></span><b>${f(x.mean)}</b><em>${band(x.mean)}</em>`}</div>`;
+
+function readOne(k,w){const o=score(k,w),r=ready(o),q=Q[k],out=[];if(!r.length)return[];
+ const hi=r.filter(x=>x.mean>=4),lo=[...r].reverse().filter(x=>x.mean<3),who=w==="self"?"":`${WHO[w]}: `;
+ if(k==="ysq"){
+  out.push(hi.length?`${hi.length} of ${r.length} schemas average 4 or more: ${list(hi.map(nm))}. These are the patterns you endorse most, and the natural place to start.`:`No schema averages 4 or more. The highest is ${nm(r[0])}.`);
+  const one=r.filter(x=>x.mean<4&&x.strong>=2);if(one.length)out.push(`${list(one.map(nm))} ${one.length>1?"have":"has"} a lower average but at least two items rated 5 or 6. Look at those items individually, because the average hides them.`);
+  const d=DOM.map(([n,ids])=>[n,ids.map(i=>o[i].mean)]).filter(x=>x[1].every(v=>v!==null)).map(([n,v])=>[n,v.reduce((a,b)=>a+b,0)/v.length]).sort((a,b)=>b[1]-a[1]);
+  if(d.length===5)out.push(d[0][1]-d[4][1]<.5?`The five schema domains sit close together, from ${f(d[4][1])} to ${f(d[0][1])}, so no single theme stands out.`:`By domain, ${d[0][0].toLowerCase()} is highest (${f(d[0][1])}) and ${d[4][0].toLowerCase()} is lowest (${f(d[4][1])}).`);
+ }else if(k==="ypsq"){
+  out.push(hi.length?`${hi.length} of ${r.length} positive schemas average 4 or more. The strongest: ${list(hi.slice(0,4).map(nm))}. These are resources to draw on.`:`No positive schema averages 4 or more yet. The highest is ${nm(r[0])}.`);
+  if(lo.length)out.push(`The least developed: ${list(lo.slice(0,4).map(nm))}. These are areas to build, not faults.`);
+ }else if(k==="ypi"){
+  out.push(who+(hi.length?`${list(hi.map(nm))} ${hi.length>1?"are":"is"} rated 4 or more on average.`:`no difficult pattern averages 4 or more. The highest is ${nm(r[0])}.`));
+ }else{
+  out.push(who+(hi.length?`strongest in ${list(hi.slice(0,3).map(nm))}.`:`no positive pattern averages 4 or more. The highest is ${nm(r[0])}.`)+(lo.length?` Least present: ${list(lo.slice(0,3).map(nm))}.`:""));
+ }
+ return out}
+function gaps(k){if(whos(k).length<2)return[];const a=score(k,"father"),b=score(k,"mother");
+ const g=Object.keys(a).filter(i=>a[i].mean!==null&&b[i].mean!==null).map(i=>[a[i],b[i],Math.abs(a[i].mean-b[i].mean)]).filter(x=>x[2]>=1.5).sort((x,y)=>y[2]-x[2]).slice(0,3);
+ return g.length?[`Your parents differ most on ${list(g.map(([x,y])=>`${x.name} (father ${f(x.mean)}, mother ${f(y.mean)})`))}.`]:[]}
+const care=()=>whos("ypi").some(w=>[8,11,16,19,26,35].some(i=>S.a.ypi[w][i]>=4))?`<div class="note"><p><strong>Some of these answers describe being hurt as a child.</strong> You don't have to work through that alone or finish the questionnaire now. A therapist, doctor or someone you trust can go through it with you. If you are in danger, contact your local emergency service.</p></div>`:"";
+
+function analysis(k){const q=Q[k],w=whos(k);if(!w.length)return`<p>Choose at least one parent to rate.</p>`;
+ const g=got(k),n=need(k),sc=w.map(x=>[x,score(k,x)]);
+ if(!g)return`<p>Your analysis appears here as you rate the items.</p>`;
+ const pts=w.flatMap(x=>readOne(k,x)).concat(q.par?gaps(k):[]);
+ return `<div class="stats">${w.map(x=>{const c=count(k,x),t=Object.values(S.a[k][x]).reduce((a,b)=>a+b,0);return c===q.n?`<div><b>${t}</b>${x==="self"?"Total":WHO[x]+" total"}, from ${q.n} to ${q.n*6}</div><div><b>${f(t/q.n)}</b>${x==="self"?"Average":WHO[x]+" average"} rating</div>`:`<div><b>${c} of ${q.n}</b>${x==="self"?"items rated":WHO[x]+" items rated"}</div>`}).join("")}</div>
+ ${g<n?`<p>${n-g} ${n-g===1?"rating":"ratings"} left. A subscale is scored once all its items are rated.</p>`:""}
+ ${pts.length?`<ul>${pts.map(p=>`<li>${p}</li>`).join("")}</ul>`:""}${k==="ypi"?care():""}
+ <h3>Every subscale</h3>${q.scales.map(([id,name,desc])=>`<div class="s"><div><h4>${name}</h4><p>${desc}</p></div><div>${sc.map(([x,o])=>meter(o[id],k,x==="self"?"":WHO[x])).join("")}${sc.map(([x,o])=>o[id].mean===null?"":`<p class="det">${x==="self"?"":WHO[x]+": "}total ${o[id].total} of ${o[id].of*6}, ${o[id].strong} of ${o[id].of} items rated 5 or 6</p>`).join("")}</div></div>`).join("")}
+ <p class="det">Bars run from 1 to 6. ${KEYNOTE}</p>`}
+const KEYNOTE="Very low is under 2, low under 3, moderate under 4, high under 5 and very high 5 or more. These labels describe the rating scale; they are not clinical cut-offs or population norms.";
+
+function pairRead(n,p){
+ if(n>=4&&p>=4)return["Both strong","You recognise the painful pattern and its healthy counterpart. Which one appears may depend on the person or setting."];
+ if(n>=4)return["Focus","The schema is strong and its counterpart is not yet as developed."];
+ if(n<3&&p>=4)return["Strength","The healthy pattern is well established."];
+ if(p<3)return["Quiet gap","The schema isn't strong, but neither is its healthy counterpart."];
+ return["In between","Neither side dominates."]}
+function overall(){
+ const y=score("ysq","self"),p=score("ypsq","self"),done=KEYS.filter(k=>need(k)&&got(k)===need(k));
+ if(!KEYS.some(got))return`<h2>Overall analysis</h2><p>Rate at least one questionnaire and its results will be brought together here.</p><div class="bar"><button class="go" data-tab="ysq">Start with YSQ-S3</button><button data-act="example">See an example</button></div>`;
+ const pr=PAIRS.map(([a,b])=>[y[a],p[b]]).filter(([a,b])=>a.mean!==null&&b.mean!==null).map(([a,b])=>[a,b,...pairRead(a.mean,b.mean)]);
+ const rank={"Focus":0,"Both strong":1,"Quiet gap":2,"In between":3,"Strength":4};pr.sort((a,b)=>rank[a[2]]-rank[b[2]]||b[0].mean-a[0].mean);
+ const focus=pr.filter(x=>x[2]==="Focus"),both=pr.filter(x=>x[2]==="Both strong"),str=pr.filter(x=>x[2]==="Strength"),top=ready(y).filter(x=>x.mean>=4);
+ const alone=["DS","SB"].map(i=>y[i]).filter(x=>x.mean>=4);
+ const sum=[];
+ if(top.length)sum.push(`<strong>Main themes.</strong> ${list(top.slice(0,3).map(nm))} ${top.slice(0,3).length>1?"stand":"stands"} out among your schemas.`);
+ else if(ready(y).length)sum.push(`<strong>Main themes.</strong> No scored schema averages 4 or more.`);
+ if(focus.length)sum.push(`<strong>Where to build.</strong> ${list(focus.slice(0,3).map(x=>`${x[1].name} (the counterpart to ${x[0].name})`))}.`);
+ if(both.length)sum.push(`<strong>Mixed picture.</strong> ${list(both.slice(0,3).map(x=>x[0].name))} ${both.length>1?"are":"is"} strong, but so is the healthy side. Ask what is different at the times the healthy side leads.`);
+ const st=[...new Set(str.map(x=>x[1].name))];if(st.length)sum.push(`<strong>Strengths to lean on.</strong> ${list(st.slice(0,4))}.`);
+ if(alone.length)sum.push(`<strong>Also notice.</strong> ${list(alone.map(nm))} ${alone.length>1?"have":"has"} no direct counterpart in the positive questionnaire, so ${alone.length>1?"they do":"it does"} not appear in the comparison below.`);
+ const echo=[];
+ for(const [k,L,t] of [["ypi",NLINK,y],["ppsi",PLINK,p]])for(const w of whos(k)){const o=score(k,w);for(const i in L)if(o[i].mean>=4)for(const j of L[i])if(t[j].mean>=4)echo.push([WHO[w],o[i],t[j],k])}
+ echo.sort((a,b)=>(b[1].mean+b[2].mean)-(a[1].mean+a[2].mean));
+ const pain=echo.filter(e=>e[3]==="ypi"),good=echo.filter(e=>e[3]==="ppsi");
+ if(pain.length)sum.push(`<strong>Possible roots.</strong> ${pain[0][1].name} in your ${pain[0][0].toLowerCase()} sits alongside ${pain[0][2].name} in you.`);
+ const T=e=>`<div class="scroll"><table><thead><tr><th>Parent</th><th>Parenting pattern</th><th>Related schema in you</th></tr></thead><tbody>${e.map(x=>`<tr><td>${x[0]}</td><td>${nm(x[1])}</td><td>${nm(x[2])}</td></tr>`).join("")}</tbody></table></div>`;
+ const ask=[];if(top[0])ask.push(`When was ${top[0].name} last active, and what set it off?`);if(pain[0])ask.push(`What did you learn to do as a child in response to your ${pain[0][0].toLowerCase()}'s ${pain[0][1].name.toLowerCase()}, and do you still do it?`);if(st[0])ask.push(`How could ${st[0]} help at the times a painful schema is active?`);if(focus[0])ask.push(`What would a small, everyday sign of more ${focus[0][1].name} look like?`);
+ const mean=(k,w)=>{const v=Object.values(S.a[k][w]);return v.length===Q[k].n?f(v.reduce((a,b)=>a+b,0)/v.length):null};
+ const cards=KEYS.flatMap(k=>whos(k).map(w=>[k,w,mean(k,w)])).filter(x=>x[2]);
+ return `<h2>Overall analysis</h2><p>${done.length} of 4 questionnaires complete.${done.length<4?" This picture is partial and fills in as you finish the rest.":""}</p>
+ ${cards.length?`<div class="stats">${cards.map(([k,w,m])=>`<div><b>${m}</b>${Q[k].name}${w==="self"?"":", "+WHO[w].toLowerCase()} average</div>`).join("")}</div><p class="det">High averages point to difficulty on YSQ-S3 and YPI-R3, and to strength on YPSQ and PPSI. The four are not added together.</p>`:""}
+ ${sum.length?`<ul>${sum.map(s=>`<li>${s}</li>`).join("")}</ul>`:""}${care()}
+ <h3>Schemas and their healthy counterparts</h3>${pr.length?`<div class="scroll"><table><thead><tr><th>Schema (YSQ-S3)</th><th>Counterpart (YPSQ)</th><th>Reading</th></tr></thead><tbody>${pr.map(x=>`<tr><td>${nm(x[0])}</td><td>${nm(x[1])}</td><td><span class="tag">${x[2]}.</span> ${x[3]}</td></tr>`).join("")}</tbody></table></div>`:`<p>Complete YSQ-S3 and YPSQ to compare them.</p>`}
+ <h3>Echoes of childhood</h3>${pain.length||good.length?`${pain.length?`<p>Difficult parenting patterns and related schemas that you rated 4 or more on both sides:</p>${T(pain)}`:""}${good.length?`<p>Nourishing parenting patterns and related strengths that you rated 4 or more on both sides:</p>${T(good)}`:""}`:`<p>${whos("ypi").some(w=>ready(score("ypi",w)).length)||whos("ppsi").some(w=>ready(score("ppsi",w)).length)?"No linked parenting pattern and schema both average 4 or more so far.":"Complete the two parenting questionnaires, along with YSQ-S3 and YPSQ, to look for links."}</p>`}
+ <p class="det">These links are thematic, drawn up for this page from schema theory. They are not a published scoring rule, and they can't show that one thing caused another.</p>
+ ${ask.length?`<h3>Questions to take further</h3><ul>${ask.map(a=>`<li>${a}</li>`).join("")}</ul>`:""}
+ <h3>How to read this</h3><p>These are self-reports, and the parenting scales rely on memory. Mood on the day can colour both. The results are a starting point for reflection or a conversation with a clinician, not a diagnosis.</p>`}
+
+const ACTS=`<div class="bar"><button data-act="save">Save answers</button><label class="file">Open saved answers<input type="file" accept=".json,application/json" data-act="open"></label><button data-act="print">Print or save as PDF</button><button data-act="example">Load an example</button><button data-act="clear">Clear everything</button></div>`;
+const radios=(k,w,i)=>`<div class="r">${[1,2,3,4,5,6].map(v=>`<label><input type="radio" name="${k}-${w}-${i}" value="${v}" aria-label="${v}" ${S.a[k][w][i]===v?"checked":""}>${v}</label>`).join("")}</div>`;
+function form(k){const q=Q[k],w=whos(k),next=KEYS[KEYS.indexOf(k)+1]||"overall";
+ return `<h2>${q.full}</h2><p>${q.about}</p>
+ <div class="howto"><p>Read each statement on your own copy of ${q.name} in its numbered order (the version marked "Random"), then tap your rating beside the same number. ${q.par?"1 means completely untrue of that parent and 6 means a perfect description.":"1 means completely untrue of you and 6 means a perfect description."} On a keyboard, press 1 to 6 to rate and move on.</p></div>
+ ${q.par?`<div class="who">Rate: ${["father","mother"].map(x=>`<label><input type="checkbox" data-parent="${x}" ${S.parents[x]?"checked":""}>${WHO[x]}, or the person in that role</label>`).join("")}</div>`:""}
+ <div class="items ${q.par?"two":""}">${w.length?Array.from({length:q.n},(_,j)=>j+1).map(i=>q.par?`<fieldset><legend>Item ${i}</legend><span class="no">${i}</span><div class="pair">${w.map(x=>`<div role="group" aria-label="${WHO[x]}"><span>${WHO[x]}</span>${radios(k,x,i)}</div>`).join("")}</div></fieldset>`:`<fieldset><legend>Item ${i}</legend><span class="no">${i}</span>${radios(k,"self",i)}</fieldset>`).join(""):""}</div>
+ <section class="an"><h2>${q.name} analysis</h2><div id="an">${analysis(k)}</div></section>
+ <div class="bar"><button class="go" data-tab="${next}">${next==="overall"?"See the overall analysis":"Next: "+Q[next].name}</button></div>${ACTS}`}
+function start(){return `<h2>Four questionnaires, one picture</h2>
+ <p>Two look at you now and two look at how you were parented. In each pair, one covers what is painful and the other what is healthy. Do them in any order. Each has its own analysis, and the overall page reads them together.</p>
+ <div class="cards">${KEYS.map(k=>`<button data-tab="${k}"><b>${Q[k].name}</b>${Q[k].about}<i>${got(k)?`${got(k)} of ${need(k)} rated`:`${Q[k].n} items`}</i></button>`).join("")}</div>
+ <div class="note"><p><strong>You need your own copy of the questionnaires.</strong> Their authors don't allow the wording to be reproduced without written permission, so this page shows item numbers only. For copies, see <a href="https://www.schematherapy.com">schematherapy.com</a> (YSQ-S3) or write to the author, John Louis (the other three).</p></div>
+ <p>Your answers stay on this page. They are not sent anywhere or kept when you close it, so use Save answers if you want them later. The saved file is not locked, so store it somewhere private.</p>${ACTS}
+ <h3>Sources</h3><ul class="refs"><li>YSQ-S3: Jeffrey Young. The five domains used here follow Young, Klosko and Weishaar, <em>Schema Therapy: A Practitioner's Guide</em> (2003).</li><li>YPSQ: Louis, Wood, Lockwood, Ho and Ferguson (2018), <a href="https://doi.org/10.1037/pas0000567"><em>Psychological Assessment</em> 30(9)</a>. Tested in several countries, including a Kuala Lumpur sample.</li><li>YPI-R: Louis, Wood and Lockwood (2018), <a href="https://doi.org/10.1371/journal.pone.0205605"><em>PLoS ONE</em> 13(11)</a>. This paper covers the earlier YPI-R2; the R3 scoring used here follows its scoring key.</li><li>PPSI: Louis, Wood and Lockwood (2020), <a href="https://doi.org/10.1177/1073191118798464"><em>Assessment</em> 27(4)</a>.</li></ul>`}
+function tabs(){const T=[["start","Start",""],...KEYS.map(k=>[k,Q[k].name,`${got(k)}/${need(k)}`]),["overall","Overall","analysis"]];
+ const at=document.activeElement?.closest?.("#tabs")?1:0,left=$("#tabs").scrollLeft;
+ $("#tabs").innerHTML=T.map(([k,n,s])=>`<button role="tab" id="t-${k}" aria-controls="main" aria-selected="${tab===k}" tabindex="${tab===k?0:-1}" data-tab="${k}">${n}<small>${s||"&nbsp;"}</small></button>`).join("");$("#tabs").scrollLeft=left;if(at)$("#t-"+tab).focus()}
+function draw(){const m=$("#main");m.setAttribute("role","tabpanel");m.setAttribute("aria-labelledby","t-"+tab);
+ m.innerHTML=(example?`<div class="note"><p><strong>These are made-up example answers.</strong> <button data-act="clear" style="border:1px solid var(--line);background:var(--bg);padding:0 14px">Clear and start your own</button></p></div><br>`:"")+(tab==="start"?start():tab==="overall"?overall()+ACTS:form(tab));tabs()}
+function go(k){tab=k;draw();scrollTo(0,0);const t=$("#t-"+k),b=$("#tabs");b.scrollLeft=t.offsetLeft-b.offsetLeft-20;history.replaceState(null,"","#"+k)}
+function rate(el){const [k,w,i]=el.name.split("-");S.a[k][w][i]=+el.value;dirty=true;$("#an").innerHTML=analysis(k);tabs()}
+function load(d){const n=blank();if(!d||d.kind!=="schema-scales"||!d.a)throw 0;
+ for(const k of KEYS)for(const w in n.a[k])for(let i=1;i<=Q[k].n;i++){const v=d.a?.[k]?.[w]?.[i];if(Number.isInteger(v)&&v>=1&&v<=6)n.a[k][w][i]=v}
+ for(const w of ["father","mother"])n.parents[w]=d.parents?.[w]!==false;S=n}
+function demo(){const n=blank(),base={ysq:{self:{ED:4.4,SS:5,US:4.8,EI:4.2,PU:3.8,AB:2.8,ET:1.8}},ypsq:{self:{EF:2.6,SU:5,HC:4.8,EC:4.8,HS:2.4,RE:2.6,EO:4.2,SR:5}},ypi:{father:{EID:4.8,CSS:4.6,OC:4},mother:{OC:4.4,CSS:3.2}},ppsi:{father:{DE:4.8,CC:5,AU:4.4,PE:2,EN:2.4},mother:{EN:4,DE:5,AG:2.6}}};let r=7;
+ for(const k of KEYS)for(const w in n.a[k])for(const s of Q[k].scales)for(const i of s[3]){r=(r*73+19)%101;const m=base[k][w][s[0]]??(Q[k].pos?3.7:2.3);n.a[k][w][i]=Math.max(1,Math.min(6,Math.round(m+(r/101-.5)*1.6)))}S=n}
+addEventListener("click",e=>{const b=e.target.closest("[data-tab],button[data-act]");if(!b)return;if(b.dataset.tab)return go(b.dataset.tab);
+ const a=b.dataset.act;
+ if(a==="print")print();
+ if(a==="save"){const u=URL.createObjectURL(new Blob([JSON.stringify({kind:"schema-scales",...S})],{type:"application/json"}));const l=document.createElement("a");l.href=u;l.download="schema-scales-answers.json";l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);dirty=false}
+ if((a==="example"||a==="clear")&&dirty&&!confirm("This removes the answers on this page. Continue?"))return;
+ if(a==="example"){demo();example=true;dirty=false;go(tab==="start"?"overall":tab)}
+ if(a==="clear"){S=blank();example=false;dirty=false;go(tab)}});
+addEventListener("change",async e=>{const t=e.target;if(t.type==="radio")rate(t);
+ else if(t.dataset.parent){S.parents[t.dataset.parent]=t.checked;const y=scrollY,p=t.dataset.parent;draw();scrollTo(0,y);$(`[data-parent=${p}]`).focus()}
+ else if(t.type==="file"&&t.files[0]){if(dirty&&!confirm("Opening a file replaces the answers on this page. Continue?")){t.value="";return}try{load(JSON.parse(await t.files[0].text()));example=false;dirty=false;go(tab==="start"?"overall":tab)}catch{alert("That file isn't a saved answers file from this page.");t.value=""}}});
+addEventListener("keydown",e=>{const t=e.target;if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(t.type==="radio"&&/^[1-6]$/.test(e.key)){e.preventDefault();const all=[...document.querySelectorAll(".r")],g=t.closest(".r"),x=g.querySelector(`[value="${e.key}"]`);x.checked=true;rate(x);const n=all[all.indexOf(g)+1];(n?(n.querySelector(":checked")||n.querySelector("input")):x).focus()}
+ if(t.closest("#tabs")&&/^Arrow(Left|Right)$/.test(e.key)){const T=["start",...KEYS,"overall"];go(T[(T.indexOf(tab)+(e.key==="ArrowRight"?1:5))%6])}});
+addEventListener("beforeunload",e=>{if(dirty)e.preventDefault()});
+const h=location.hash.slice(1);if(["start",...KEYS,"overall"].includes(h))tab=h;draw();
+</script>
+</body>
+</html>

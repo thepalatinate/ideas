@@ -42,6 +42,9 @@ button.go{background:var(--red);color:var(--on);border-color:var(--red)}
 .cards i{display:block;font-style:normal;color:var(--red);font-weight:600;margin-top:8px}
 .items{columns:3 310px;column-gap:28px;margin-top:16px}
 .items.two{columns:2 460px}
+.items.words{columns:2 400px;column-gap:40px}
+.words fieldset{align-items:flex-start;padding:14px 0}.words .no{padding-top:3px}.words .body{flex:1}.words .st{margin:0 0 10px;line-height:1.45}.words .r{max-width:360px}
+.scalekey{font:500 14px/1.6 Inter,sans-serif;color:var(--soft);max-width:none}
 fieldset{border:0;border-bottom:1px solid var(--line);margin:0;padding:5px 0;break-inside:avoid;display:flex;align-items:center;gap:8px}
 fieldset legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .no{font:600 15px Inter,sans-serif;width:28px;flex:none;text-align:right;font-variant-numeric:tabular-nums}
@@ -52,7 +55,7 @@ fieldset legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path
 .r input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
 .r label:has(:checked){background:var(--red);color:var(--on);border-color:var(--red);font-weight:600}
 .r label:has(:focus-visible){outline:3px solid var(--gold);outline-offset:1px;z-index:1}
-.pair{flex:1;display:grid;gap:4px}.pair>div{display:flex;align-items:center;gap:8px}
+.body{flex:1}.pair{flex:1;display:grid;gap:4px}.pair>div{display:flex;align-items:center;gap:8px}
 .pair span{font:500 13px Inter,sans-serif;width:52px;flex:none;color:var(--soft)}
 .who{display:flex;align-items:center;flex-wrap:wrap;gap:6px 22px;font:500 15px Inter,sans-serif}
 .who label{display:flex;align-items:center;gap:8px;min-height:44px}.who input{width:20px;height:20px;accent-color:var(--red)}
@@ -74,7 +77,7 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}.tag{font-weight:600}
 li{margin:7px 0;max-width:70ch}ul{padding-left:22px}
 .refs{font-size:15px;color:var(--soft)}
 footer{border-top:1px solid var(--line);padding:18px 0 40px;font-size:15px;color:var(--soft)}
-@media print{.tabs,.bar,.items,.who,header a,.howto{display:none!important}body{font-size:11pt}.s,tr{break-inside:avoid}.an{margin-top:10px}*{print-color-adjust:exact}}
+@media print{.tabs,.bar,.items,.who,.words-bar,header a,.howto{display:none!important}body{font-size:11pt}.s,tr{break-inside:avoid}.an{margin-top:10px}*{print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -145,6 +148,28 @@ const DOM=[["Disconnection and rejection",["AB","MA","ED","DS","SI"]],["Impaired
 const PAIRS=[["ED","EF"],["AB","ST"],["MA","ST"],["SI","BE"],["FA","SU"],["DI","SR"],["VH","BH"],["NP","BH"],["EM","HB"],["SS","HS"],["EI","EO"],["US","RE"],["ET","EC"],["IS","HC"],["AS","SD"],["PU","SC"]];
 const NLINK={CSS:["US","AS"],OC:["SB","SS"],DR:["DS","FA","PU"],NIG:["IS"],EID:["ED","EI"],IE:["MA"],OO:["DI","EM","ET"],PA:["MA","PU"],SE:["SI"],UI:["AB"]};
 const PLINK={AG:["HB","SR"],AU:["SU","SR"],CC:["BH"],DE:["ST","BH"],EN:["EF","SC"],IW:["RE","SD"],PE:["EO"]};
+/* Statements come only from a PDF the visitor opens. They stay in that browser and are never sent or published. */
+const TKEY="schema-scales-statements";
+let W={};try{const t=JSON.parse(localStorage.getItem(TKEY)||"{}");for(const k in Q)if(Array.isArray(t[k])&&t[k].length===Q[k].n&&t[k].every(x=>typeof x==="string"))W[k]=t[k]}catch{}
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+async function readPdf(file){
+ const lib=await import("./vendor/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc=new URL("vendor/pdf.worker.min.mjs",location.href).href;
+ const task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false}),doc=await task.promise,got={},out={};let k=null;
+ for(let n=1;n<=doc.numPages;n++){
+  const it=(await (await doc.getPage(n)).getTextContent()).items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]}));
+  const all=it.map(i=>i.s).join(" ").replace(/\s+/g," ");
+  if(/scoring key|- subscales\)/i.test(all))k=null;
+  for(const q in Q)if(new RegExp("\\("+Q[q].name+" ?- ?Random\\)","i").test(all))k=q;
+  if(!k)continue;
+  /* Each item number sits level with the middle of its statement, which starts further right. */
+  const nums=it.filter(i=>/^\d+\.$/.test(i.s)&&i.x<160),rows=new Map(nums.map(i=>[i,[]]));
+  for(const t of it){if(t.x<180)continue;const c=nums.reduce((a,b)=>!a||Math.abs(b.y-t.y)<Math.abs(a.y-t.y)?b:a,null);if(c&&Math.abs(c.y-t.y)<9)rows.get(c).push(t)}
+  for(const [i,ts] of rows)(got[k]??={})[parseInt(i.s)]=ts.sort((a,b)=>Math.abs(a.y-b.y)>3?b.y-a.y:a.x-b.x).map(t=>t.s).join(" ").replace(/\s+/g," ").replace(/ ([.,;:?!])/g,"$1");
+ }
+ task.destroy();
+ for(const q in got){const a=Array.from({length:Q[q].n},(_,i)=>got[q][i+1]);if(a.every(Boolean))out[q]=a}
+ return out}
+const pdfBtn=label=>`<label class="file">${label}<input type="file" accept=".pdf,application/pdf" data-act="pdf"></label>`;
 const KEYS=["ysq","ypsq","ypi","ppsi"],WHO={self:"You",father:"Father",mother:"Mother"};
 const blank=()=>({a:{ysq:{self:{}},ypsq:{self:{}},ypi:{father:{},mother:{}},ppsi:{father:{},mother:{}}},parents:{father:true,mother:true}});
 let S=blank(),tab="start",example=false,dirty=false;
@@ -233,17 +258,18 @@ function overall(){
 
 const ACTS=`<div class="bar"><button data-act="save">Save answers</button><label class="file">Open saved answers<input type="file" accept=".json,application/json" data-act="open"></label><button data-act="print">Print or save as PDF</button><button data-act="example">Load an example</button><button data-act="clear">Clear everything</button></div>`;
 const radios=(k,w,i)=>`<div class="r">${[1,2,3,4,5,6].map(v=>`<label><input type="radio" name="${k}-${w}-${i}" value="${v}" aria-label="${v}" ${S.a[k][w][i]===v?"checked":""}>${v}</label>`).join("")}</div>`;
-function form(k){const q=Q[k],w=whos(k),next=KEYS[KEYS.indexOf(k)+1]||"overall";
+function form(k){const q=Q[k],w=whos(k),next=KEYS[KEYS.indexOf(k)+1]||"overall",t=W[k],st=i=>t?": "+esc(t[i-1]):"",line=i=>t?`<p class="st" aria-hidden="true">${esc(t[i-1])}</p>`:"";
  return `<h2>${q.full}</h2><p>${q.about}</p>
- <div class="howto"><p>Read each statement on your own copy of ${q.name} in its numbered order (the version marked "Random"), then tap your rating beside the same number. ${q.par?"1 means completely untrue of that parent and 6 means a perfect description.":"1 means completely untrue of you and 6 means a perfect description."} On a keyboard, press 1 to 6 to rate and move on.</p></div>
+ <div class="howto"><p>${t?"Read each statement and tap your rating below it.":`Read each statement on your own copy of ${q.name} in its numbered order (the version marked "Random"), then tap your rating beside the same number.`} ${q.par?"1 means completely untrue of that parent and 6 means a perfect description.":"1 means completely untrue of you and 6 means a perfect description."} On a keyboard, press 1 to 6 to rate and move on.</p>${t?`<p class="scalekey">1 completely untrue · 2 mostly untrue · 3 slightly more true than untrue · 4 moderately true · 5 mostly true · 6 describes ${q.par?"the parent":"you"} perfectly</p>`:""}</div>
+ <div class="bar words-bar">${t?`<button data-act="unpdf">Remove the statements from this device</button>`:pdfBtn("Show the statements from your PDF")}</div>
  ${q.par?`<div class="who">Rate: ${["father","mother"].map(x=>`<label><input type="checkbox" data-parent="${x}" ${S.parents[x]?"checked":""}>${WHO[x]}, or the person in that role</label>`).join("")}</div>`:""}
- <div class="items ${q.par?"two":""}">${w.length?Array.from({length:q.n},(_,j)=>j+1).map(i=>q.par?`<fieldset><legend>Item ${i}</legend><span class="no">${i}</span><div class="pair">${w.map(x=>`<div role="group" aria-label="${WHO[x]}"><span>${WHO[x]}</span>${radios(k,x,i)}</div>`).join("")}</div></fieldset>`:`<fieldset><legend>Item ${i}</legend><span class="no">${i}</span>${radios(k,"self",i)}</fieldset>`).join(""):""}</div>
+ <div class="items ${t?"words":q.par?"two":""}">${w.length?Array.from({length:q.n},(_,j)=>j+1).map(i=>q.par?`<fieldset><legend>Item ${i}${st(i)}</legend><span class="no">${i}</span><div class="body">${line(i)}<div class="pair">${w.map(x=>`<div role="group" aria-label="${WHO[x]}"><span>${WHO[x]}</span>${radios(k,x,i)}</div>`).join("")}</div></div></fieldset>`:`<fieldset><legend>Item ${i}${st(i)}</legend><span class="no">${i}</span><div class="body">${line(i)}${radios(k,"self",i)}</div></fieldset>`).join(""):""}</div>
  <section class="an"><h2>${q.name} analysis</h2><div id="an">${analysis(k)}</div></section>
  <div class="bar"><button class="go" data-tab="${next}">${next==="overall"?"See the overall analysis":"Next: "+Q[next].name}</button></div>${ACTS}`}
 function start(){return `<h2>Four questionnaires, one picture</h2>
  <p>Two look at you now and two look at how you were parented. In each pair, one covers what is painful and the other what is healthy. Do them in any order. Each has its own analysis, and the overall page reads them together.</p>
  <div class="cards">${KEYS.map(k=>`<button data-tab="${k}"><b>${Q[k].name}</b>${Q[k].about}<i>${got(k)?`${got(k)} of ${need(k)} rated`:`${Q[k].n} items`}</i></button>`).join("")}</div>
- <div class="note"><p><strong>You need your own copy of the questionnaires.</strong> Their authors don't allow the wording to be reproduced without written permission, so this page shows item numbers only. For copies, see <a href="https://www.schematherapy.com">schematherapy.com</a> (YSQ-S3) or write to the author, John Louis (the other three).</p></div>
+ <div class="note"><p><strong>You need your own copy of the questionnaires.</strong> Their authors don't allow the wording to be reproduced without written permission, so none are published here. Open your PDF and the page will show each statement beside its rating. The file is read on your device and never uploaded. The statements are remembered in this browser until you remove them. For copies, see <a href="https://www.schematherapy.com">schematherapy.com</a> (YSQ-S3) or write to the author, John Louis (the other three).</p><div class="bar">${Object.keys(W).length?`<button data-act="unpdf">Remove the statements from this device</button>`:""}${KEYS.every(k=>W[k])?"":pdfBtn("Open your questionnaire PDF")}</div></div>
  <p>Your answers stay on this page. They are not sent anywhere or kept when you close it, so use Save answers if you want them later. The saved file is not locked, so store it somewhere private.</p>${ACTS}
  <h3>Sources</h3><ul class="refs"><li>YSQ-S3: Jeffrey Young. The five domains used here follow Young, Klosko and Weishaar, <em>Schema Therapy: A Practitioner's Guide</em> (2003).</li><li>YPSQ: Louis, Wood, Lockwood, Ho and Ferguson (2018), <a href="https://doi.org/10.1037/pas0000567"><em>Psychological Assessment</em> 30(9)</a>. Tested in several countries, including a Kuala Lumpur sample.</li><li>YPI-R: Louis, Wood and Lockwood (2018), <a href="https://doi.org/10.1371/journal.pone.0205605"><em>PLoS ONE</em> 13(11)</a>. This paper covers the earlier YPI-R2; the R3 scoring used here follows its scoring key.</li><li>PPSI: Louis, Wood and Lockwood (2020), <a href="https://doi.org/10.1177/1073191118798464"><em>Assessment</em> 27(4)</a>.</li></ul>`}
 function tabs(){const T=[["start","Start",""],...KEYS.map(k=>[k,Q[k].name,`${got(k)}/${need(k)}`]),["overall","Overall","analysis"]];
@@ -261,12 +287,17 @@ function demo(){const n=blank(),base={ysq:{self:{ED:4.4,SS:5,US:4.8,EI:4.2,PU:3.
 addEventListener("click",e=>{const b=e.target.closest("[data-tab],button[data-act]");if(!b)return;if(b.dataset.tab)return go(b.dataset.tab);
  const a=b.dataset.act;
  if(a==="print")print();
+ if(a==="unpdf"){W={};try{localStorage.removeItem(TKEY)}catch{}const y=scrollY;draw();scrollTo(0,y)}
  if(a==="save"){const u=URL.createObjectURL(new Blob([JSON.stringify({kind:"schema-scales",...S})],{type:"application/json"}));const l=document.createElement("a");l.href=u;l.download="schema-scales-answers.json";l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);dirty=false}
  if((a==="example"||a==="clear")&&dirty&&!confirm("This removes the answers on this page. Continue?"))return;
  if(a==="example"){demo();example=true;dirty=false;go(tab==="start"?"overall":tab)}
  if(a==="clear"){S=blank();example=false;dirty=false;go(tab)}});
 addEventListener("change",async e=>{const t=e.target;if(t.type==="radio")rate(t);
  else if(t.dataset.parent){S.parents[t.dataset.parent]=t.checked;const y=scrollY,p=t.dataset.parent;draw();scrollTo(0,y);$(`[data-parent=${p}]`).focus()}
+ else if(t.dataset.act==="pdf"){const file=t.files[0];if(!file)return;const l=t.closest("label");l.firstChild.data="Reading your PDF…";
+  try{const o=await readPdf(file),n=Object.keys(o);if(!n.length)throw 0;W={...W,...o};try{localStorage.setItem(TKEY,JSON.stringify(W))}catch{}
+   const miss=KEYS.filter(k=>!W[k]);draw();if(miss.length)alert(`Statements found for ${list(n.map(k=>Q[k].name))}. Not found: ${list(miss.map(k=>Q[k].name))}.`)}
+  catch{draw();alert("No complete questionnaire was found in that PDF. It needs the numbered version marked \"Random\", with selectable text rather than a scan.")}}
  else if(t.type==="file"&&t.files[0]){if(dirty&&!confirm("Opening a file replaces the answers on this page. Continue?")){t.value="";return}try{load(JSON.parse(await t.files[0].text()));example=false;dirty=false;go(tab==="start"?"overall":tab)}catch{alert("That file isn't a saved answers file from this page.");t.value=""}}});
 addEventListener("keydown",e=>{const t=e.target;if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(t.type==="radio"&&/^[1-6]$/.test(e.key)){e.preventDefault();const all=[...document.querySelectorAll(".r")],g=t.closest(".r"),x=g.querySelector(`[value="${e.key}"]`);x.checked=true;rate(x);const n=all[all.indexOf(g)+1];(n?(n.querySelector(":checked")||n.querySelector("input")):x).focus()}

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fountain of Heroes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,500;0,600;0,700;1,500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+html,body{margin:0;background:#0b0606;min-height:100%}
+#fit{position:relative;margin:0 auto;overflow:hidden}
+#stage{width:1440px;height:900px;transform-origin:0 0;box-sizing:border-box;padding:40px 56px 26px;background:radial-gradient(ellipse at 36% 62%,#23150f 0%,#140d0c 45%,#0b0606 100%);color:#f3ebe4;font-family:'Source Serif 4',Georgia,serif;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+a{color:#d9a21b}a:hover{color:#f0c75a}
+.epb{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:44px;padding:5px 10px;border:0;border-radius:6px;cursor:pointer;color:inherit;font-family:inherit;background:transparent}
+.epb.on,.epb:hover,.epb:focus-visible{background:#2a1c15;outline:none}
+.stb{background:none;border:0;border-bottom:2px solid transparent;padding:6px 14px;min-height:44px;color:#b9a89e;font-family:Cormorant,serif;font-size:20px;font-weight:600;cursor:pointer}
+.stb.on{color:#f6eedf;border-bottom-color:#d9a21b}
+.stb:hover,.stb:focus-visible{color:#f3ebe4;outline:none}
+.stb small{display:block;font-family:Inter,sans-serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8f7f76;margin-top:3px}
+.key{display:flex;align-items:center;gap:10px}.key i{width:26px;height:3px;border-radius:2px;display:inline-block}
+</style>
+</head>
+<body>
+<div id="fit"><div id="stage">
+  <header style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;border-bottom:1px solid #3a2a1c;padding-bottom:16px">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <p style="margin:0;font-family:Inter,sans-serif;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:#c9a24a"><a href="../" style="color:inherit;text-decoration:none">The Palatinate</a> · Morphology of the Hero</p>
+      <h1 style="margin:0;font-family:Cormorant,serif;font-weight:600;font-size:62px;line-height:1;color:#f6eedf;letter-spacing:.01em">The Fountain of Heroes</h1>
+      <p style="margin:0;font-size:16px;color:#c9b8ae;max-width:760px">Every story is one strand, wound with the others into a single fountain flowing from the spring of the beginning, read from left to right. Each bead carries its notation; hover one to read the episode.</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;font-family:Inter,sans-serif;font-size:13px;color:#c9b8ae">
+      <div class="key"><i style="background:#e9b73a;box-shadow:0 0 8px #d9a21b"></i><span><b style="color:#f0c75a;font-weight:600">Hero</b> · winds onward</span></div>
+      <div class="key"><i style="background:#efe6cf;box-shadow:0 0 8px #efe6cf"></i><span><b style="color:#efe6cf;font-weight:600">Anti-hero</b> · circles in place</span></div>
+      <div class="key"><i style="background:#e0474b;box-shadow:0 0 8px #e0474b"></i><span><b style="color:#ef7a7d;font-weight:600">Regressive hero</b> · winds back</span></div>
+    </div>
+  </header>
+  <div style="display:flex;gap:28px;flex-grow:1;min-height:0">
+    <div style="width:940px;flex-shrink:0;display:flex;flex-direction:column;gap:6px">
+      <canvas id="cv" role="img" aria-label="Five stories wound into one helix: hero episodes wind onward, anti-hero episodes circle in place, regressive episodes wind back, with drifting gold particles" style="width:940px;height:576px;display:block;cursor:crosshair"></canvas>
+      <div id="stories" style="display:flex;justify-content:center;gap:4px"></div>
+    </div>
+    <aside style="flex-grow:1;min-width:0;border-left:1px solid #3a2a1c;padding-left:28px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+      <p id="src" style="margin:0;font-family:Inter,sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c9a24a"></p>
+      <h2 id="ttl" style="margin:0;font-family:Cormorant,serif;font-weight:600;font-size:36px;line-height:1.05;color:#f6eedf"></h2>
+      <p id="sum" style="margin:0;font-size:14px;line-height:1.55;color:#d8cbc2"></p>
+      <p style="margin:0;font-family:Inter,sans-serif;font-size:13px;color:#c9b8ae">Morphology: <b id="mor" style="color:#f0c75a;font-weight:600"></b></p>
+      <div id="eps" style="border-top:1px solid #3a2a1c;padding-top:10px;display:flex;flex-direction:column;gap:2px;overflow:auto"></div>
+    </aside>
+  </div>
+  <footer style="display:flex;justify-content:space-between;font-family:Inter,sans-serif;font-size:12px;color:#8f7f76">
+    <span>Strands marked draft are readings from the notes, not yet coded episode by episode. <a href="../morphology-of-the-hero/" style="color:#b9a89e">Code a story</a></span>
+    <span>© Sidi M. Yusoff Azli Shah. All reproductions must be with permission.</span>
+  </footer>
+</div></div>
+<script>
+let render = () => {};
+class DCLogic { constructor(p) { this.props = p || {}; this.state = {}; } setState(u) { Object.assign(this.state, u); render(); } }
+
+const COL = { h: '#e9b73a', o: '#a8946d', a: '#efe6cf', r: '#e0474b' };
+const RGB = { h: [233, 183, 58], o: [168, 148, 109], a: [239, 230, 207], r: [224, 71, 75] };
+const FACE = { h: 'Hero', o: 'Before the call', a: 'Anti-hero', r: 'Regressive hero' };
+const STORIES = [
+  { id: 'badang', short: 'Badang', title: 'Badang, the champion of Singapura', source: 'Sejarah Melayu · Leyden pp. 53–63', status: 'coded', morph: 'Hero',
+    summary: 'A slave who catches a hantu stealing his fish refuses its riches and asks for strength. He eats its vomit, is freed, serves the king, defeats the champions of Kling and Perlak, and is buried at the strait.',
+    eps: [['The slave of Sayang', 'α', 'o', 'Passive inflation'], ['The fish taken', 'A⁵ a⁶', 'o', 'Passive inflation'], ['The watch in the reeds', '↑ D⁹', 'h', 'Active inflation'], ['The seizure of the hantu', 'E⁹ D⁵ E⁵', 'h', 'Active inflation'], ['The choice of strength', 'E', 'h', 'Active inflation'], ['The vomit eaten', 'F⁷', 'h', 'Alienation, metanoia, regeneration'], ['Freedom', 'K⁴ ↓ Q T', 'h', 'Restitution'], ['The king’s tasks', 'B² M N', 'h', 'Active inflation, restitution'], ['The Kling champion', 'H² I²', 'h', 'Active inflation'], ['Bandrang', 'H²', 'h', 'Restitution'], ['Death at the strait', 'Q', 'h', 'Restitution']] },
+  { id: 'mahmud', short: 'Sultan Mahmud', title: 'Sultan Mahmud and Puteri Gunung Ledang', source: 'Sejarah Melayu · Leyden pp. 276–281', status: 'coded', morph: 'Anti-hero, one regressive episode',
+    summary: 'Widowed, the Sultan wants a bride no other prince could aspire to and sends envoys up Gunung Ledang. The princess names her price, ending with a phial of his son’s blood. He finds it unpleasant, and the suit lapses.',
+    eps: [['The queen dies', 'β²', 'o', 'Alienation'], ['The lack', 'a¹', 'a', 'Active inflation, hybris'], ['The envoys', 'B² ↑', 'a', 'Hybris'], ['The ascent', 'G³', 'o', 'Not coded'], ['Dang Raya Rani', 'D² E²', 'o', 'Not coded'], ['The terms', 'M W−', 'r', 'Rejection, uroboric incest'], ['The return', '↓', 'o', 'Not coded'], ['The answer', 'N−', 'a', 'Hybris']] },
+  { id: 'tuah', short: 'Hang Tuah', title: 'Hang Tuah', source: 'Hikayat Hang Tuah · draft', status: 'draft', morph: 'Hero',
+    summary: 'Born under his father’s dream of the moon on his head, Tuah boasts of the fame he will win. Slandered and sentenced to death, he is hidden by the Bendahara, and returns to service.',
+    eps: [['The moon dream', 'to code', 'o', 'Passive inflation'], ['The boast of fame', 'to code', 'h', 'Active inflation'], ['Slander and sentence', 'to code', 'h', 'Rejection'], ['Hidden by the Bendahara', 'to code', 'h', 'Alienation'], ['The return to service', 'to code', 'h', 'Restitution']] },
+  { id: 'jebat', short: 'Hang Jebat', title: 'Hang Jebat', source: 'Hikayat Hang Tuah · draft', status: 'draft', morph: 'Anti-hero: the struggler',
+    summary: 'Believing Tuah dead, Jebat avenges him and rises against the court. He resists the father’s order and is destroyed by it: the fire grasped, but not brought home.',
+    eps: [['Tuah’s death avenged', 'to code', 'h', 'Active inflation'], ['Rebellion in the palace', 'to code', 'a', 'Struggler'], ['Slain by Tuah', 'to code', 'a', 'Struggler']] },
+  { id: 'iskandar', short: 'Iskandar Shah', title: 'Iskandar Shah and the fall of Singapura', source: 'Sejarah Melayu · draft', status: 'draft', morph: 'Regressive hero',
+    summary: 'The king has the daughter of Sang Rajuna Tapa impaled on slander, breaking the covenant. Singapura falls, and the king flees.',
+    eps: [['The king of Singapura', 'to code', 'o', 'Passive inflation'], ['The impaled daughter', 'to code', 'r', 'Breach of the wa’ad'], ['Singapura falls', 'to code', 'r', 'Retribution'], ['Flight', 'to code', 'r', 'Regression']] }
+];
+const W = 940, H = 576, OX = 100, OY = 486, ANG = Math.atan2(420, 790), UX = Math.cos(ANG), UY = -Math.sin(ANG), NX = Math.sin(ANG), NY = Math.cos(ANG), CX = 470, CY = 288;
+
+function buildModel() {
+  const N = STORIES.length;
+  return STORIES.map((st, i) => {
+    const antis = st.eps.filter(e => e[2] === 'a').length;
+    const rises = (st.eps.length - antis) + 0.3 * antis || 1;
+    const dh = Math.min(140, 900 / rises);
+    const pts = [{ h: 0, a: 0, f: st.eps[0][2] }], beads = [];
+    let h = 0, a = 0;
+    st.eps.forEach((e, k) => {
+      const f = e[2], n = 48;
+      for (let j = 1; j <= n; j++) {
+        const u = j / n;
+        let hh, aa;
+        if (f === 'a') { hh = h + dh * 0.25 * u + 18 * Math.sin(Math.PI * 2 * u); aa = a + Math.PI * 2 * u; }
+        else if (f === 'r') { hh = h - dh * 0.85 * u; aa = a - Math.PI * 0.7 * u; }
+        else { hh = h + dh * u; aa = a + Math.PI * 0.7 * u; }
+        pts.push({ h: hh, a: aa, f });
+      }
+      h = pts[pts.length - 1].h; a = pts[pts.length - 1].a;
+      beads.push({ idx: pts.length - 1, k, f });
+    });
+    const minH = Math.min(0, ...pts.map(p => p.h));
+    pts.forEach(p => { p.h -= minH; });
+    const parts = Array.from({ length: 18 }, () => ({ s: Math.random() * (pts.length - 1), v: 14 + Math.random() * 10 }));
+    return { id: st.id, phase: i * Math.PI * 2 / N, r: 34 + (i % 3) * 16, pts, beads: beads.map(b => ({ ...b, n: st.eps[b.k][1] })), parts };
+  });
+}
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { sel: 'badang', he: null };
+    this.model = buildModel();
+    this.dust = Array.from({ length: 150 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 6 + Math.random() * 14, p: Math.random() * 6.28, s: 0.6 + Math.random() * 1.6 }));
+    this.rot = 0; this.t = 0; this.proj = []; this.hoverKey = null;
+    this.setCanvas = el => { this.cv = el; if (el) this.draw(0); };
+    this.onMove = ev => this.hitTest(ev, false);
+    this.onPick = ev => this.hitTest(ev, true);
+  }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.onMq = () => { this.still = this.mq.matches; if (this.still) { cancelAnimationFrame(this.raf); this.draw(0); } else this.loop(); };
+    this.mq.addEventListener('change', this.onMq);
+    this.still = this.mq.matches;
+    if (this.still) this.draw(0); else this.loop();
+  }
+  componentDidUpdate() { if (this.still) this.draw(0); }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); if (this.mq) this.mq.removeEventListener('change', this.onMq); }
+  loop() {
+    cancelAnimationFrame(this.raf);
+    this.last = performance.now();
+    const step = now => {
+      const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
+      this.draw(dt);
+      if (!this.still) this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+  hitTest(ev, pick) {
+    if (!this.cv) return;
+    const rect = this.cv.getBoundingClientRect();
+    const mx = (ev.clientX - rect.left) * W / rect.width, my = (ev.clientY - rect.top) * H / rect.height;
+    let best = null, bd = 14;
+    this.proj.forEach(b => { const d = Math.hypot(b.x - mx, b.y - my); if (d < bd) { bd = d; best = b; } });
+    if (best) {
+      const key = best.id + ':' + best.k;
+      if (key !== this.hoverKey || pick) { this.hoverKey = key; this.setState({ sel: best.id, he: best.k }); }
+      this.cv.style.cursor = 'pointer';
+    } else this.cv.style.cursor = 'crosshair';
+  }
+  pos(m, p) {
+    const ang = p.a + m.phase + this.rot, t = this.t;
+    const rr = m.r * (1 + 0.07 * Math.sin(t * 0.7 + p.h * 0.018 + m.phase));
+    const off = 10 * Math.sin(p.h * 0.006 + t * 0.35) + rr * Math.cos(ang);
+    return { x: OX + UX * p.h + NX * off, y: OY + UY * p.h + NY * off, z: Math.sin(ang) };
+  }
+  draw(dt) {
+    const cv = this.cv; if (!cv) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    this.t += dt; this.rot += dt * 0.14;
+    const t = this.t, sel = this.state.sel;
+
+    c.save(); c.translate(OX, OY);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, 86);
+    g.addColorStop(0, `rgba(240,199,90,${0.34 + 0.08 * Math.sin(t * 1.3)})`); g.addColorStop(1, 'rgba(240,199,90,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, 86, 0, Math.PI * 2); c.fill(); c.restore();
+    c.strokeStyle = 'rgba(217,162,27,.18)'; c.setLineDash([1, 7]);
+    c.beginPath(); c.moveTo(OX, OY); c.lineTo(OX + UX * 960, OY + UY * 960); c.stroke(); c.setLineDash([]);
+
+    this.dust.forEach(d => {
+      d.x += d.v * UX * dt; d.y += (d.v * UY + Math.sin(t * 0.5 + d.p) * 4) * dt;
+      if (d.x > W + 4 || d.y < -4) { if (Math.random() < 0.5) { d.x = -4; d.y = Math.random() * H; } else { d.x = Math.random() * W; d.y = H + 4; } }
+      const dist = Math.abs((d.x - OX) * NX + (d.y - OY) * NY);
+      const near = Math.max(0, 1 - dist / 240);
+      c.fillStyle = `rgba(240,205,120,${(0.12 + 0.5 * near) * (0.55 + 0.45 * Math.sin(t * 2 + d.p))})`;
+      c.beginPath(); c.arc(d.x, d.y, d.s, 0, Math.PI * 2); c.fill();
+    });
+
+    const segs = [];
+    this.model.forEach(m => {
+      const on = m.id === sel;
+      for (let i = 1; i < m.pts.length; i++) {
+        const a = this.pos(m, m.pts[i - 1]), b = this.pos(m, m.pts[i]);
+        segs.push({ a, b, z: (a.z + b.z) / 2, f: m.pts[i].f, on });
+      }
+    });
+    segs.sort((u, v) => u.z - v.z);
+    c.lineCap = 'round';
+    segs.forEach(s => {
+      const rgb = RGB[s.f], depth = (s.z + 1) / 2;
+      const al = s.on ? 0.35 + 0.65 * depth : 0.12 + 0.4 * depth;
+      c.strokeStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${al})`;
+      c.lineWidth = (s.on ? 3.4 : 2.2) + 4.2 * depth;
+      c.shadowColor = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${s.on ? 0.8 : 0.35})`; c.shadowBlur = 16 * depth;
+      c.beginPath(); c.moveTo(s.a.x, s.a.y); c.lineTo(s.b.x, s.b.y); c.stroke();
+    });
+    c.shadowBlur = 0;
+
+    this.model.forEach(m => {
+      const on = m.id === sel;
+      m.parts.forEach(q => {
+        q.s += q.v * dt; if (q.s >= m.pts.length - 1) q.s = 0;
+        for (let tr = 6; tr >= 1; tr--) {
+          const tp = m.pts[Math.max(0, Math.floor(q.s) - tr * 2)], tq = this.pos(m, tp), trgb = RGB[tp.f];
+          c.fillStyle = `rgba(${trgb[0]},${trgb[1]},${trgb[2]},${(on ? 0.22 : 0.09) * (1 - tr / 7) * ((tq.z + 1) / 2)})`;
+          c.beginPath(); c.arc(tq.x, tq.y, 3.6 - tr * 0.35, 0, Math.PI * 2); c.fill();
+        }
+        const p = m.pts[Math.min(m.pts.length - 1, Math.floor(q.s))], pp = this.pos(m, p);
+        const rgb = RGB[p.f], depth = (pp.z + 1) / 2;
+        const grd = c.createRadialGradient(pp.x, pp.y, 0, pp.x, pp.y, 10);
+        grd.addColorStop(0, `rgba(255,246,220,${(on ? 0.95 : 0.5) * (0.4 + 0.6 * depth)})`);
+        grd.addColorStop(0.4, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(on ? 0.6 : 0.25) * depth})`);
+        grd.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+        c.fillStyle = grd; c.beginPath(); c.arc(pp.x, pp.y, 10, 0, Math.PI * 2); c.fill();
+      });
+    });
+
+    this.proj = [];
+    this.model.forEach(m => {
+      const on = m.id === sel;
+      m.beads.forEach(b => {
+        const pp = this.pos(m, m.pts[b.idx]);
+        const depth = (pp.z + 1) / 2, active = on && this.state.he === b.k;
+        this.proj.push({ x: pp.x, y: pp.y, id: m.id, k: b.k });
+        const labelled = b.n !== 'to code';
+        if (!labelled || active) {
+          c.fillStyle = '#140d0c'; c.strokeStyle = COL[b.f]; c.lineWidth = active ? 2.4 : 1.4;
+          c.globalAlpha = on ? 0.6 + 0.4 * depth : 0.3 + 0.3 * depth;
+          c.beginPath(); c.arc(pp.x, pp.y, active ? 16 : (on ? 5 : 4), 0, Math.PI * 2); if (!labelled) c.fill(); c.stroke();
+          c.globalAlpha = 1;
+        }
+        if (labelled) {
+          const p0 = this.pos(m, m.pts[Math.max(0, b.idx - 4)]), p1 = this.pos(m, m.pts[Math.min(m.pts.length - 1, b.idx + 4)]);
+          let ta = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+          if (ta > Math.PI / 2) ta -= Math.PI; if (ta < -Math.PI / 2) ta += Math.PI;
+          b.ta = b.ta === undefined ? ta : b.ta + (ta - b.ta) * 0.12;
+          c.save(); c.translate(pp.x, pp.y); c.rotate(b.ta);
+          c.font = `700 ${active ? 22 : on ? 17 : 13}px Cormorant, Georgia, serif`;
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.lineWidth = 4; c.strokeStyle = 'rgba(20,13,12,.85)'; c.strokeText(b.n, 0, 1);
+          c.fillStyle = on ? '#fff3d0' : 'rgba(240,220,170,.45)';
+          c.fillText(b.n, 0, 1);
+          c.restore();
+        }
+      });
+    });
+  }
+  renderVals() {
+    const sel = STORIES.find(s => s.id === this.state.sel) || STORIES[0];
+    const stories = STORIES.map(s => {
+      const on = s.id === sel.id;
+      const dom = s.morph.startsWith('Hero') ? COL.h : s.morph.startsWith('Regressive') ? COL.r : COL.a;
+      return { short: s.short, status: s.status, dot: on ? dom : '#8f7f76',
+        pick: () => this.setState({ sel: s.id, he: null }),
+        btn: `background:none;border:0;border-bottom:2px solid ${on ? '#d9a21b' : 'transparent'};padding:6px 14px;min-height:44px;color:${on ? '#f6eedf' : '#b9a89e'};font-family:Cormorant,serif;font-size:20px;font-weight:600;cursor:pointer` };
+    });
+    const eps = sel.eps.map((e, k) => {
+      const on = this.state.he === k;
+      return { t: `E${k + 1} · ${e[0]}`, n: e[1], face: FACE[e[2]], d: e[3], col: COL[e[2]],
+        hover: () => this.setState({ he: k }),
+        style: `display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:44px;padding:5px 10px;border:0;border-radius:6px;cursor:pointer;color:inherit;font-family:inherit;background:${on ? '#2a1c15' : 'transparent'}` };
+    });
+    return { sel, stories, eps, setCanvas: this.setCanvas, onMove: this.onMove, onPick: this.onPick };
+  }
+}
+
+const comp = new Component({});
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+render = () => {
+  const v = comp.renderVals();
+  $('src').textContent = v.sel.source; $('ttl').textContent = v.sel.title; $('sum').textContent = v.sel.summary; $('mor').textContent = v.sel.morph;
+  $('stories').innerHTML = v.stories.map((s, i) => `<button type="button" class="stb${s.dot !== '#8f7f76' ? ' on' : ''}" data-i="${i}">${esc(s.short)}<small style="color:${s.dot}">${esc(s.status)}</small></button>`).join('');
+  $('stories').querySelectorAll('button').forEach(b => b.onclick = v.stories[b.dataset.i].pick);
+  $('eps').innerHTML = v.eps.map((e, i) => `<button type="button" class="epb${comp.state.he === i ? ' on' : ''}" data-i="${i}"><span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${e.col};box-shadow:0 0 6px ${e.col}"></span><span style="flex-grow:1;min-width:0"><span style="display:block;font-size:13px;color:#e9dfd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.t)}</span><span style="display:block;font-family:Inter,sans-serif;font-size:11px;color:#a8978d">${esc(e.face)} · ${esc(e.d)}</span></span><span style="font-family:Cormorant,serif;font-size:19px;font-weight:600;color:#f0c75a;white-space:nowrap">${esc(e.n)}</span></button>`).join('');
+  $('eps').querySelectorAll('button').forEach(b => { const h = v.eps[b.dataset.i].hover; b.onmouseenter = h; b.onfocus = h; b.onclick = h; });
+  comp.componentDidUpdate();
+};
+const cv = $('cv');
+comp.setCanvas(cv);
+cv.addEventListener('mousemove', comp.onMove);
+cv.addEventListener('click', comp.onPick);
+render();
+comp.componentDidMount();
+function fit() { const k = Math.min(1, window.innerWidth / 1440); $('stage').style.transform = `scale(${k})`; $('fit').style.width = 1440 * k + 'px'; $('fit').style.height = 900 * k + 'px'; }
+window.addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

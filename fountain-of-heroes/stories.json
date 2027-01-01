@@ -44,7 +44,7 @@
    "id": "secander",
    "short": "Raja Secander",
    "title": "Raja Secander: the Alexandrian preludes",
-   "source": "Sejarah Melayu · Leyden p. 4",
+   "source": "Sejarah Melayu · Leyden pp. 4–6",
    "status": "coded",
    "morph": "Hero",
    "summary": "Raja Secander battles Raja Kida Hindi and marries Shaher-ul Beriah.",
@@ -52,13 +52,13 @@
     "meta": {
      "cycle": "The Alexandrian Preludes",
      "protagonist": "Raja Secander",
-     "pages": "4 (Leyden, 1821)",
+     "pages": "4–6 (Leyden, 1821)",
      "coder": ""
     },
     "episodes": [
      {
       "title": "E1 Battle with Raja Kida Hindi and marriage to Shaher-ul Beriah",
-      "pages": "4",
+      "pages": "4–6",
       "codes": {
        "a": [
         "a⁵"

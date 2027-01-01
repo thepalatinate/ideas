@@ -13,7 +13,7 @@ html,body{margin:0;background:#0b0606;min-height:100%}
 a{color:#d9a21b}a:hover{color:#f0c75a}
 .epb{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:44px;padding:5px 10px;border:0;border-radius:6px;cursor:pointer;color:inherit;font-family:inherit;background:transparent}
 .epb.on,.epb:hover,.epb:focus-visible{background:#2a1c15;outline:none}
-.stb{background:none;border:0;border-bottom:2px solid transparent;padding:6px 9px;min-height:44px;color:#b9a89e;font-family:Cormorant,serif;font-size:18px;font-weight:600;cursor:pointer}
+.stb{flex-shrink:0;background:none;border:0;border-bottom:2px solid transparent;padding:6px 9px;min-height:44px;color:#b9a89e;font-family:Cormorant,serif;font-size:18px;font-weight:600;cursor:pointer}
 .stb.on{color:#f6eedf;border-bottom-color:#d9a21b}
 .stb:hover,.stb:focus-visible{color:#f3ebe4;outline:none}
 .stb small{display:block;font-family:Inter,sans-serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8f7f76;margin-top:3px}
@@ -37,7 +37,7 @@ a{color:#d9a21b}a:hover{color:#f0c75a}
   <div style="display:flex;gap:28px;flex-grow:1;min-height:0">
     <div style="width:940px;flex-shrink:0;display:flex;flex-direction:column;gap:6px">
       <canvas id="cv" role="img" aria-label="Stories wound into one helix: hero episodes wind onward, anti-hero episodes circle in place, regressive episodes wind back, with drifting gold particles" style="width:940px;height:576px;display:block;cursor:crosshair"></canvas>
-      <div style="display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap"><div id="stories" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center"></div><label class="stb" style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.08em;color:#c9a24a;display:inline-flex;align-items:center;cursor:pointer">+ Add a coding (.json)<input type="file" id="addfile" accept=".json,application/json" multiple hidden></label></div>
+      <div id="stories" style="display:flex;gap:2px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;scrollbar-color:#3a2a1c transparent"></div>
     </div>
     <aside style="flex-grow:1;min-width:0;border-left:1px solid #3a2a1c;padding-left:28px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
       <p id="src" style="margin:0;font-family:Inter,sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c9a24a"></p>
@@ -48,7 +48,7 @@ a{color:#d9a21b}a:hover{color:#f0c75a}
     </aside>
   </div>
   <footer style="display:flex;justify-content:space-between;font-family:Inter,sans-serif;font-size:12px;color:#8f7f76">
-    <span>Strands marked draft are readings from the notes, not yet coded episode by episode. <a href="../morphology-of-the-hero/" style="color:#b9a89e">Code a story</a></span>
+    <span>Strands marked draft are readings from the notes, not yet coded episode by episode. <a href="../morphology-of-the-hero/" style="color:#b9a89e">Code a story</a> · <label style="color:#c9a24a;cursor:pointer;text-decoration:underline">Add a coding (.json)<input type="file" id="addfile" accept=".json,application/json" multiple hidden></label></span>
     <span>© Sidi M. Yusoff Azli Shah. All reproductions must be with permission.</span>
   </footer>
 </div></div>

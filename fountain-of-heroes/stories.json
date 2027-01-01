@@ -81,8 +81,7 @@
        "Active inflation",
        "Restitution",
        "Regeneration",
-       "Union",
-       "Centroversion"
+       "Union"
       ],
       "face": "Hero (wira)"
      }
@@ -96,7 +95,7 @@
    "source": "Sejarah Melayu · Leyden pp. 7–20",
    "status": "coded",
    "morph": "Hero, one anti-hero episode",
-   "summary": "Master of an empire yet striving to subjugate the world, Raja Suran prepares to invade China. Turned back by the trick of the Temasek king, he goes down into the sea and subjugates it.",
+   "summary": "Master of an empire yet striving to subjugate the world, Raja Suran prepares to invade China. Turned back by the trick of the China king, he goes down into the sea and subjugates it.",
    "coding": {
     "meta": {
      "cycle": "Raja Suran",
@@ -126,7 +125,7 @@
       "face": "Hero (wira)"
      },
      {
-      "title": "E2 The trick of the Temasek king",
+      "title": "E2 The trick of the China king",
       "pages": "",
       "codes": {
        "C−": [
@@ -147,7 +146,7 @@
         "*A"
        ],
        "a": [
-        "a⁵"
+        "a⁶"
        ],
        "F": [
         "F³"
@@ -165,8 +164,7 @@
        "Alienation",
        "Metanoia",
        "Restitution",
-       "Union",
-       "Centroversion"
+       "Union"
       ],
       "face": "Hero (wira)"
      }

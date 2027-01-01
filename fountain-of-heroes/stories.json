@@ -90,6 +90,90 @@
    }
   },
   {
+   "id": "suran",
+   "short": "Raja Suran",
+   "title": "Raja Suran",
+   "source": "Sejarah Melayu · Leyden pp. 7–20",
+   "status": "coded",
+   "morph": "Hero, one anti-hero episode",
+   "summary": "Master of an empire yet striving to subjugate the world, Raja Suran prepares to invade China. Turned back by the trick of the Temasek king, he goes down into the sea and subjugates it.",
+   "coding": {
+    "meta": {
+     "cycle": "Raja Suran",
+     "protagonist": "Raja Suran",
+     "pages": "7–20 (Leyden, 1821)",
+     "coder": ""
+    },
+    "episodes": [
+     {
+      "title": "E1 Raja Suran is the master of the empire, but yet strives to subjugate the world, and prepares to invade China",
+      "pages": "",
+      "codes": {
+       "A": [
+        "A−"
+       ],
+       "I": [
+        "I¹"
+       ],
+       "W": [
+        "W¹"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Active inflation"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E2 The trick of the Temasek king",
+      "pages": "",
+      "codes": {
+       "C−": [
+        "C−"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Arrested"
+      ],
+      "face": "Anti-hero (anti-wira)"
+     },
+     {
+      "title": "E3 The subjugation of the sea",
+      "pages": "",
+      "codes": {
+       "*A": [
+        "*A"
+       ],
+       "a": [
+        "a⁵"
+       ],
+       "F": [
+        "F³"
+       ],
+       "↓": [
+        "↓"
+       ],
+       "W": [
+        "W²"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Active inflation",
+       "Alienation",
+       "Metanoia",
+       "Restitution",
+       "Union",
+       "Centroversion"
+      ],
+      "face": "Hero (wira)"
+     }
+    ]
+   }
+  },
+  {
    "id": "badang",
    "short": "Badang",
    "title": "Badang, the champion of Singapura",

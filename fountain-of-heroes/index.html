@@ -13,10 +13,12 @@ html,body{margin:0;background:#0b0606;min-height:100%}
 a{color:#d9a21b}a:hover{color:#f0c75a}
 .epb{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:44px;padding:5px 10px;border:0;border-radius:6px;cursor:pointer;color:inherit;font-family:inherit;background:transparent}
 .epb.on,.epb:hover,.epb:focus-visible{background:#2a1c15;outline:none}
-.stb{flex-shrink:0;background:none;border:0;border-bottom:2px solid transparent;padding:6px 9px;min-height:44px;color:#b9a89e;font-family:Cormorant,serif;font-size:18px;font-weight:600;cursor:pointer}
-.stb.on{color:#f6eedf;border-bottom-color:#d9a21b}
-.stb:hover,.stb:focus-visible{color:#f3ebe4;outline:none}
-.stb small{display:block;font-family:Inter,sans-serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8f7f76;margin-top:3px}
+.stb{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:3px 8px;background:none;border:0;border-radius:6px;color:#b9a89e;font-family:Cormorant,serif;font-size:18px;font-weight:600;cursor:pointer;text-align:left}
+.stb .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.stb .nm{flex-grow:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stb small{font-family:Inter,sans-serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8f7f76}
+.stb.on{color:#f6eedf;background:#2a1c15}
+.stb:hover,.stb:focus-visible{color:#f3ebe4;background:#22160f;outline:none}
 .key{display:flex;align-items:center;gap:10px}.key i{width:26px;height:3px;border-radius:2px;display:inline-block}
 </style>
 </head>
@@ -36,15 +38,17 @@ a{color:#d9a21b}a:hover{color:#f0c75a}
   </header>
   <div style="display:flex;gap:28px;flex-grow:1;min-height:0">
     <div style="width:940px;flex-shrink:0;display:flex;flex-direction:column;gap:6px">
-      <canvas id="cv" role="img" aria-label="Stories wound into one helix: hero episodes wind onward, anti-hero episodes circle in place, regressive episodes wind back, with drifting gold particles" style="width:940px;height:576px;display:block;cursor:crosshair"></canvas>
-      <div id="stories" style="display:flex;gap:2px;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;scrollbar-color:#3a2a1c transparent"></div>
+      <canvas id="cv" role="img" aria-label="Stories wound into one helix: hero episodes wind onward, anti-hero episodes circle in place, regressive episodes wind back, with drifting gold particles" style="width:940px;height:656px;display:block;cursor:crosshair"></canvas>
+      
     </div>
-    <aside style="flex-grow:1;min-width:0;border-left:1px solid #3a2a1c;padding-left:28px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+    <aside style="flex-grow:1;min-width:0;border-left:1px solid #3a2a1c;padding-left:28px;display:flex;flex-direction:column;gap:10px;overflow:hidden">
+      <p style="margin:0;font-family:Inter,sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#a8978d">Stories</p>
+      <div id="stories" style="display:flex;flex-direction:column;max-height:250px;overflow-y:auto;border-bottom:1px solid #3a2a1c;padding-bottom:10px;scrollbar-width:thin;scrollbar-color:#3a2a1c transparent"></div>
       <p id="src" style="margin:0;font-family:Inter,sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c9a24a"></p>
-      <h2 id="ttl" style="margin:0;font-family:Cormorant,serif;font-weight:600;font-size:36px;line-height:1.05;color:#f6eedf"></h2>
-      <p id="sum" style="margin:0;font-size:14px;line-height:1.55;color:#d8cbc2"></p>
+      <h2 id="ttl" style="margin:0;font-family:Cormorant,serif;font-weight:600;font-size:28px;line-height:1.08;color:#f6eedf"></h2>
+      <p id="sum" style="margin:0;font-size:13.5px;line-height:1.5;color:#d8cbc2"></p>
       <p style="margin:0;font-family:Inter,sans-serif;font-size:13px;color:#c9b8ae">Morphology: <b id="mor" style="color:#f0c75a;font-weight:600"></b></p>
-      <div id="eps" style="border-top:1px solid #3a2a1c;padding-top:10px;display:flex;flex-direction:column;gap:2px;overflow:auto"></div>
+      <div id="eps" style="border-top:1px solid #3a2a1c;padding-top:10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#3a2a1c transparent"></div>
     </aside>
   </div>
   <footer style="display:flex;justify-content:space-between;font-family:Inter,sans-serif;font-size:12px;color:#8f7f76">
@@ -74,7 +78,7 @@ function fromCoding(rec, extra) {
   return Object.assign({ id: 'c' + Math.random().toString(36).slice(2, 8), short: meta.protagonist || name, title: name,
     source: meta.pages ? 'Pages ' + meta.pages : 'Coding sheet', status: 'coded', summary: 'Coded on the Morphology of the Hero sheet.', morph: morphOf(eps) }, rec.coding ? rec : {}, extra || {}, { eps });
 }
-const W = 940, H = 576, OX = 100, OY = 486, ANG = Math.atan2(420, 790), UX = Math.cos(ANG), UY = -Math.sin(ANG), NX = Math.sin(ANG), NY = Math.cos(ANG), CX = 470, CY = 288;
+const W = 940, H = 656, OX = 100, OY = 560, ANG = Math.atan2(480, 790), UX = Math.cos(ANG), UY = -Math.sin(ANG), NX = Math.sin(ANG), NY = Math.cos(ANG), CX = 470, CY = 288;
 
 function buildModel() {
   const N = STORIES.length;
@@ -270,10 +274,11 @@ class Component extends DCLogic {
 const comp = new Component({});
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const faceCol = m => /^Hero/.test(m) ? COL.h : /^Regressive/.test(m) ? COL.r : /^Anti/.test(m) ? COL.a : COL.o;
 render = () => {
   const v = comp.renderVals();
   $('src').textContent = v.sel.source; $('ttl').textContent = v.sel.title; $('sum').textContent = v.sel.summary; $('mor').textContent = v.sel.morph;
-  $('stories').innerHTML = v.stories.map((s, i) => `<button type="button" class="stb${s.dot !== '#8f7f76' ? ' on' : ''}" data-i="${i}">${esc(s.short)}<small style="color:${s.dot}">${esc(s.status)}</small></button>`).join('');
+  $('stories').innerHTML = v.stories.map((s, i) => `<button type="button" class="stb${STORIES[i].id === comp.state.sel || (!comp.state.sel && i === 0) ? ' on' : ''}" data-i="${i}"><span class="dot" style="background:${faceCol(STORIES[i].morph)};box-shadow:0 0 6px ${faceCol(STORIES[i].morph)}"></span><span class="nm">${esc(s.short)}</span><small>${esc(s.status)}</small></button>`).join('');
   $('stories').querySelectorAll('button').forEach(b => b.onclick = v.stories[b.dataset.i].pick);
   $('eps').innerHTML = v.eps.map((e, i) => `<button type="button" class="epb${comp.state.he === i ? ' on' : ''}" data-i="${i}"><span style="width:9px;height:9px;border-radius:50%;flex-shrink:0;background:${e.col};box-shadow:0 0 6px ${e.col}"></span><span style="flex-grow:1;min-width:0"><span style="display:block;font-size:13px;color:#e9dfd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.t)}</span><span style="display:block;font-family:Inter,sans-serif;font-size:11px;color:#a8978d">${esc(e.face)} · ${esc(e.d)}</span></span><span style="font-family:Cormorant,serif;font-size:19px;font-weight:600;color:#f0c75a;white-space:nowrap">${esc(e.n)}</span></button>`).join('');
   $('eps').querySelectorAll('button').forEach(b => { const h = v.eps[b.dataset.i].hover; b.onmouseenter = h; b.onfocus = h; b.onclick = h; });

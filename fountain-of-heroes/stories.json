@@ -172,6 +172,122 @@
    }
   },
   {
+   "id": "sapurba",
+   "short": "Sang Sapurba",
+   "title": "Sang Sapurba: Siguntang Mahameru",
+   "source": "Sejarah Melayu · Leyden pp. 20–39",
+   "status": "coded",
+   "morph": "Hero",
+   "summary": "The royal brothers descend on Siguntang Mahameru. Sang Sapurba seeks a bride, travels, and meets the serpent Shaktimuni.",
+   "coding": {
+    "meta": {
+     "cycle": "Siguntang Mahameru",
+     "protagonist": "Sang Sapurba",
+     "pages": "20–39 (Leyden, 1821)",
+     "coder": ""
+    },
+    "episodes": [
+     {
+      "title": "E1 The descent of the royal brothers",
+      "pages": "",
+      "codes": {
+       "α": [
+        "α"
+       ],
+       "F": [
+        "F"
+       ],
+       "W": [
+        "W²"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Active inflation",
+       "Restitution",
+       "Regeneration"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E2 The search for a bride",
+      "pages": "",
+      "codes": {
+       "α": [
+        "α"
+       ],
+       "a": [
+        "a¹"
+       ],
+       "Q": [
+        "Q"
+       ],
+       "W": [
+        "W¹"
+       ],
+       "W³": [
+        "W³"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Active inflation",
+       "Restitution",
+       "Regeneration",
+       "Emancipation",
+       "Union"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E3 The travels",
+      "pages": "",
+      "codes": {
+       "α": [
+        "α"
+       ],
+       "↑": [
+        "↑"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Regeneration",
+       "Emancipation",
+       "Union"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E4 Shaktimuni",
+      "pages": "",
+      "codes": {
+       "A": [
+        "A³"
+       ],
+       "F": [
+        "F¹"
+       ],
+       "I": [
+        "I¹"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Active inflation",
+       "Alienation",
+       "Restitution",
+       "Regeneration",
+       "Emancipation",
+       "Union",
+       "Centroversion"
+      ],
+      "face": "Hero (wira)"
+     }
+    ]
+   }
+  },
+  {
    "id": "badang",
    "short": "Badang",
    "title": "Badang, the champion of Singapura",

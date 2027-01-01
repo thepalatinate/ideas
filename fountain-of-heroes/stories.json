@@ -1,0 +1,592 @@
+{
+ "proppOrder": [
+  "α",
+  "β",
+  "γ",
+  "δ",
+  "ε",
+  "ζ",
+  "η",
+  "θ",
+  "A",
+  "*A",
+  "a",
+  "B",
+  "C",
+  "C−",
+  "↑",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+  "J",
+  "I",
+  "K",
+  "↓",
+  "↓−",
+  "Pr",
+  "Pr⁵",
+  "Rs",
+  "o",
+  "L",
+  "M",
+  "N",
+  "Q",
+  "Ex",
+  "T",
+  "U",
+  "W",
+  "W³"
+ ],
+ "stories": [
+  {
+   "id": "badang",
+   "short": "Badang",
+   "title": "Badang, the champion of Singapura",
+   "source": "Sejarah Melayu · Leyden pp. 53–63",
+   "status": "coded",
+   "morph": "Hero",
+   "summary": "A slave who catches a hantu stealing his fish refuses its riches and asks for strength. He eats its vomit, is freed, serves the king, defeats the champions of Kling and Perlak, and is buried at the strait.",
+   "coding": {
+    "meta": {
+     "cycle": "Badang, the champion of Singapura",
+     "protagonist": "Badang",
+     "pages": "53–63 (Leyden, 1821)",
+     "coder": ""
+    },
+    "episodes": [
+     {
+      "title": "E1 The slave: a slave of Sayang, sent daily to clear jungle at Salwang",
+      "pages": "53–54",
+      "codes": {
+       "α": [
+        "α"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Passive inflation"
+      ],
+      "face": ""
+     },
+     {
+      "title": "E2 The fish taken: his fish-trap is emptied night after night",
+      "pages": "54",
+      "codes": {
+       "A": [
+        "A⁵"
+       ],
+       "a": [
+        "a⁶"
+       ]
+      },
+      "role": [
+       "V"
+      ],
+      "mech": [
+       "Passive inflation"
+      ],
+      "face": ""
+     },
+     {
+      "title": "E3 The watch: he hides in the reeds and sees the hantu",
+      "pages": "54",
+      "codes": {
+       "↑": [
+        "↑"
+       ],
+       "D": [
+        "D⁹"
+       ]
+      },
+      "role": [
+       "V"
+      ],
+      "mech": [
+       "Active inflation"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E4 The seizure: he seizes the hantu, which begs for its life",
+      "pages": "54–55",
+      "codes": {
+       "E": [
+        "E⁹",
+        "E⁵"
+       ],
+       "D": [
+        "D⁵"
+       ]
+      },
+      "role": [
+       "V",
+       "Do"
+      ],
+      "mech": [
+       "Active inflation"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E5 The choice: refuses riches and invisibility; asks for strength",
+      "pages": "55",
+      "codes": {
+       "E": [
+        "E"
+       ]
+      },
+      "role": [
+       "Do"
+      ],
+      "mech": [
+       "Active inflation"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E6 The vomit: eats the hantu's vomit, holding its beard",
+      "pages": "55",
+      "codes": {
+       "F": [
+        "F⁷"
+       ]
+      },
+      "role": [
+       "Do"
+      ],
+      "mech": [
+       "Alienation",
+       "Metanoia",
+       "Regeneration"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E7 Freedom: clears the forest; his master frees him",
+      "pages": "56",
+      "codes": {
+       "K": [
+        "K⁴"
+       ],
+       "↓": [
+        "↓"
+       ],
+       "Q": [
+        "Q"
+       ],
+       "T": [
+        "T"
+       ]
+      },
+      "role": [
+       "SP"
+      ],
+      "mech": [
+       "Restitution"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E8 The king's tasks: the kuras leaf; launches the great prow; made hulubalang",
+      "pages": "56–57",
+      "codes": {
+       "B": [
+        "B²"
+       ],
+       "M": [
+        "M"
+       ],
+       "N": [
+        "N"
+       ]
+      },
+      "role": [
+       "Di",
+       "SP"
+      ],
+      "mech": [
+       "Active inflation",
+       "Restitution"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E9 The Kling champion: hurls the stone; wins seven ships",
+      "pages": "57–59",
+      "codes": {
+       "H": [
+        "H²"
+       ],
+       "I": [
+        "I²"
+       ]
+      },
+      "role": [
+       "V"
+      ],
+      "mech": [
+       "Active inflation"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E10 Bandrang: wins the secret knee-press; contest called off",
+      "pages": "59–62",
+      "codes": {
+       "H": [
+        "H²"
+       ]
+      },
+      "role": [
+       "V"
+      ],
+      "mech": [
+       "Restitution"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E11 Death: buried at the strait; Kling sends two pillars",
+      "pages": "62–63",
+      "codes": {
+       "Q": [
+        "Q"
+       ]
+      },
+      "role": [
+       "SP"
+      ],
+      "mech": [
+       "Restitution"
+      ],
+      "face": "Hero (wira)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "mahmud",
+   "short": "Sultan Mahmud",
+   "title": "Sultan Mahmud and Puteri Gunung Ledang",
+   "source": "Sejarah Melayu · Leyden pp. 276–281",
+   "status": "coded",
+   "morph": "Anti-hero, one regressive episode",
+   "summary": "Widowed, the Sultan wants a bride no other prince could aspire to and sends envoys up Gunung Ledang. The princess names her price, ending with a phial of his son’s blood. He finds it unpleasant, and the suit lapses.",
+   "coding": {
+    "meta": {
+     "cycle": "Sultan Mahmud and Puteri Gunung Ledang",
+     "protagonist": "Sultan Mahmud Shah",
+     "pages": "276–281 (Leyden, 1821)",
+     "coder": ""
+    },
+    "episodes": [
+     {
+      "title": "E1 The queen dies: the mother of Raja Ahmad dies; in grief he silences the nobat",
+      "pages": "276",
+      "codes": {
+       "β": [
+        "β²"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Alienation"
+      ],
+      "face": ""
+     },
+     {
+      "title": "E2 The lack: Melaka has no queen; he wants a bride 'to whom no other prince can aspire'",
+      "pages": "276",
+      "codes": {
+       "a": [
+        "a¹"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Active inflation",
+       "Hybris"
+      ],
+      "face": "Anti-hero (anti-wira)"
+     },
+     {
+      "title": "E3 The envoys: he sends the laksamana, Sang Setia and Tun Mamed; he does not go himself",
+      "pages": "277",
+      "codes": {
+       "B": [
+        "B²"
+       ],
+       "↑": [
+        "↑"
+       ]
+      },
+      "role": [
+       "H"
+      ],
+      "mech": [
+       "Hybris"
+      ],
+      "face": "Anti-hero (anti-wira)"
+     },
+     {
+      "title": "E4 The ascent: hill men show the way; wind, cold, singing bamboos; the garden mocks the suitor",
+      "pages": "277–279",
+      "codes": {
+       "G": [
+        "G³"
+       ]
+      },
+      "role": [
+       "He"
+      ],
+      "mech": [],
+      "face": ""
+     },
+     {
+      "title": "E5 Dang Raya Rani: an old woman in a hall of bone asks whence he comes",
+      "pages": "279–280",
+      "codes": {
+       "D": [
+        "D²"
+       ],
+       "E": [
+        "E²"
+       ]
+      },
+      "role": [
+       "Do"
+      ],
+      "mech": [],
+      "face": ""
+     },
+     {
+      "title": "E6 The terms: a hunchbacked crone names the price, ending with a phial of Raja Ahmad's blood",
+      "pages": "280–281",
+      "codes": {
+       "M": [
+        "M"
+       ],
+       "W": [
+        "W−"
+       ]
+      },
+      "role": [
+       "SP",
+       "Do"
+      ],
+      "mech": [
+       "Rejection",
+       "Uroboric incest"
+      ],
+      "face": "Regressive hero (wira regresif)"
+     },
+     {
+      "title": "E7 The return: the envoys descend and report",
+      "pages": "281",
+      "codes": {
+       "↓": [
+        "↓"
+       ]
+      },
+      "role": [],
+      "mech": [],
+      "face": ""
+     },
+     {
+      "title": "E8 The answer: all can be done, but taking blood is 'unpleasant'; the suit lapses",
+      "pages": "281",
+      "codes": {
+       "N": [
+        "N−"
+       ]
+      },
+      "role": [],
+      "mech": [
+       "Hybris"
+      ],
+      "face": "Anti-hero (anti-wira)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tuah",
+   "short": "Hang Tuah",
+   "title": "Hang Tuah",
+   "source": "Hikayat Hang Tuah · draft",
+   "status": "draft",
+   "morph": "Hero",
+   "summary": "Born under his father’s dream of the moon on his head, Tuah boasts of the fame he will win. Slandered and sentenced to death, he is hidden by the Bendahara, and returns to service.",
+   "coding": {
+    "meta": {
+     "cycle": "Hang Tuah",
+     "protagonist": "Hang Tuah",
+     "pages": "",
+     "coder": ""
+    },
+    "episodes": [
+     {
+      "title": "E1 The moon dream",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Passive inflation"
+      ],
+      "face": ""
+     },
+     {
+      "title": "E2 The boast of fame",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Active inflation"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E3 Slander and sentence",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Rejection"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E4 Hidden by the Bendahara",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Alienation"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E5 The return to service",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Restitution"
+      ],
+      "face": "Hero (wira)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "jebat",
+   "short": "Hang Jebat",
+   "title": "Hang Jebat",
+   "source": "Hikayat Hang Tuah · draft",
+   "status": "draft",
+   "morph": "Anti-hero: the struggler",
+   "summary": "Believing Tuah dead, Jebat avenges him and rises against the court. He resists the father’s order and is destroyed by it: the fire grasped, but not brought home.",
+   "coding": {
+    "meta": {
+     "cycle": "Hang Jebat",
+     "protagonist": "Hang Jebat",
+     "pages": "",
+     "coder": ""
+    },
+    "episodes": [
+     {
+      "title": "E1 Tuah’s death avenged",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Active inflation"
+      ],
+      "face": "Hero (wira)"
+     },
+     {
+      "title": "E2 Rebellion in the palace",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Struggler"
+      ],
+      "face": "Anti-hero (anti-wira)"
+     },
+     {
+      "title": "E3 Slain by Tuah",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Struggler"
+      ],
+      "face": "Anti-hero (anti-wira)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "iskandar",
+   "short": "Iskandar Shah",
+   "title": "Iskandar Shah and the fall of Singapura",
+   "source": "Sejarah Melayu · draft",
+   "status": "draft",
+   "morph": "Regressive hero",
+   "summary": "The king has the daughter of Sang Rajuna Tapa impaled on slander, breaking the covenant. Singapura falls, and the king flees.",
+   "coding": {
+    "meta": {
+     "cycle": "Iskandar Shah",
+     "protagonist": "Iskandar Shah",
+     "pages": "",
+     "coder": ""
+    },
+    "episodes": [
+     {
+      "title": "E1 The king of Singapura",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Passive inflation"
+      ],
+      "face": ""
+     },
+     {
+      "title": "E2 The impaled daughter",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Breach of the wa’ad"
+      ],
+      "face": "Regressive hero (wira regresif)"
+     },
+     {
+      "title": "E3 Singapura falls",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Retribution"
+      ],
+      "face": "Regressive hero (wira regresif)"
+     },
+     {
+      "title": "E4 Flight",
+      "pages": "",
+      "codes": {},
+      "role": [],
+      "mech": [
+       "Regression"
+      ],
+      "face": "Regressive hero (wira regresif)"
+     }
+    ]
+   }
+  }
+ ]
+}

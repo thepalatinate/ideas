@@ -37,7 +37,7 @@ a{color:#d9a21b}a:hover{color:#f0c75a}
   <div style="display:flex;gap:28px;flex-grow:1;min-height:0">
     <div style="width:940px;flex-shrink:0;display:flex;flex-direction:column;gap:6px">
       <canvas id="cv" role="img" aria-label="Five stories wound into one helix: hero episodes wind onward, anti-hero episodes circle in place, regressive episodes wind back, with drifting gold particles" style="width:940px;height:576px;display:block;cursor:crosshair"></canvas>
-      <div id="stories" style="display:flex;justify-content:center;gap:4px"></div>
+      <div style="display:flex;justify-content:center;align-items:center;gap:4px;flex-wrap:wrap"><div id="stories" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center"></div><label class="stb" style="font-family:Inter,sans-serif;font-size:12px;letter-spacing:.08em;color:#c9a24a;display:inline-flex;align-items:center;cursor:pointer">+ Add a coding (.json)<input type="file" id="addfile" accept=".json,application/json" multiple hidden></label></div>
     </div>
     <aside style="flex-grow:1;min-width:0;border-left:1px solid #3a2a1c;padding-left:28px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
       <p id="src" style="margin:0;font-family:Inter,sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#c9a24a"></p>
@@ -59,23 +59,21 @@ class DCLogic { constructor(p) { this.props = p || {}; this.state = {}; } setSta
 const COL = { h: '#e9b73a', o: '#a8946d', a: '#efe6cf', r: '#e0474b' };
 const RGB = { h: [233, 183, 58], o: [168, 148, 109], a: [239, 230, 207], r: [224, 71, 75] };
 const FACE = { h: 'Hero', o: 'Before the call', a: 'Anti-hero', r: 'Regressive hero' };
-const STORIES = [
-  { id: 'badang', short: 'Badang', title: 'Badang, the champion of Singapura', source: 'Sejarah Melayu · Leyden pp. 53–63', status: 'coded', morph: 'Hero',
-    summary: 'A slave who catches a hantu stealing his fish refuses its riches and asks for strength. He eats its vomit, is freed, serves the king, defeats the champions of Kling and Perlak, and is buried at the strait.',
-    eps: [['The slave of Sayang', 'α', 'o', 'Passive inflation'], ['The fish taken', 'A⁵ a⁶', 'o', 'Passive inflation'], ['The watch in the reeds', '↑ D⁹', 'h', 'Active inflation'], ['The seizure of the hantu', 'E⁹ D⁵ E⁵', 'h', 'Active inflation'], ['The choice of strength', 'E', 'h', 'Active inflation'], ['The vomit eaten', 'F⁷', 'h', 'Alienation, metanoia, regeneration'], ['Freedom', 'K⁴ ↓ Q T', 'h', 'Restitution'], ['The king’s tasks', 'B² M N', 'h', 'Active inflation, restitution'], ['The Kling champion', 'H² I²', 'h', 'Active inflation'], ['Bandrang', 'H²', 'h', 'Restitution'], ['Death at the strait', 'Q', 'h', 'Restitution']] },
-  { id: 'mahmud', short: 'Sultan Mahmud', title: 'Sultan Mahmud and Puteri Gunung Ledang', source: 'Sejarah Melayu · Leyden pp. 276–281', status: 'coded', morph: 'Anti-hero, one regressive episode',
-    summary: 'Widowed, the Sultan wants a bride no other prince could aspire to and sends envoys up Gunung Ledang. The princess names her price, ending with a phial of his son’s blood. He finds it unpleasant, and the suit lapses.',
-    eps: [['The queen dies', 'β²', 'o', 'Alienation'], ['The lack', 'a¹', 'a', 'Active inflation, hybris'], ['The envoys', 'B² ↑', 'a', 'Hybris'], ['The ascent', 'G³', 'o', 'Not coded'], ['Dang Raya Rani', 'D² E²', 'o', 'Not coded'], ['The terms', 'M W−', 'r', 'Rejection, uroboric incest'], ['The return', '↓', 'o', 'Not coded'], ['The answer', 'N−', 'a', 'Hybris']] },
-  { id: 'tuah', short: 'Hang Tuah', title: 'Hang Tuah', source: 'Hikayat Hang Tuah · draft', status: 'draft', morph: 'Hero',
-    summary: 'Born under his father’s dream of the moon on his head, Tuah boasts of the fame he will win. Slandered and sentenced to death, he is hidden by the Bendahara, and returns to service.',
-    eps: [['The moon dream', 'to code', 'o', 'Passive inflation'], ['The boast of fame', 'to code', 'h', 'Active inflation'], ['Slander and sentence', 'to code', 'h', 'Rejection'], ['Hidden by the Bendahara', 'to code', 'h', 'Alienation'], ['The return to service', 'to code', 'h', 'Restitution']] },
-  { id: 'jebat', short: 'Hang Jebat', title: 'Hang Jebat', source: 'Hikayat Hang Tuah · draft', status: 'draft', morph: 'Anti-hero: the struggler',
-    summary: 'Believing Tuah dead, Jebat avenges him and rises against the court. He resists the father’s order and is destroyed by it: the fire grasped, but not brought home.',
-    eps: [['Tuah’s death avenged', 'to code', 'h', 'Active inflation'], ['Rebellion in the palace', 'to code', 'a', 'Struggler'], ['Slain by Tuah', 'to code', 'a', 'Struggler']] },
-  { id: 'iskandar', short: 'Iskandar Shah', title: 'Iskandar Shah and the fall of Singapura', source: 'Sejarah Melayu · draft', status: 'draft', morph: 'Regressive hero',
-    summary: 'The king has the daughter of Sang Rajuna Tapa impaled on slander, breaking the covenant. Singapura falls, and the king flees.',
-    eps: [['The king of Singapura', 'to code', 'o', 'Passive inflation'], ['The impaled daughter', 'to code', 'r', 'Breach of the wa’ad'], ['Singapura falls', 'to code', 'r', 'Retribution'], ['Flight', 'to code', 'r', 'Regression']] }
-];
+let STORIES = [], PROPP = [];
+const KEY = 'morphology-of-the-hero-v1';
+const FACECODE = f => /^Hero/.test(f || '') ? 'h' : /^Anti/.test(f || '') ? 'a' : /^Regressive/.test(f || '') ? 'r' : 'o';
+function notationOf(ep) { const out = []; PROPP.forEach(k => (ep.codes && ep.codes[k] || []).forEach(v => out.push(v))); Object.keys(ep.codes || {}).forEach(k => { if (!PROPP.includes(k)) (ep.codes[k] || []).forEach(v => out.push(v)); }); return out.join(' '); }
+function morphOf(eps) { const n = { h: 0, a: 0, r: 0 }; eps.forEach(e => { if (n[e[2]] !== undefined) n[e[2]]++; }); const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0]; return n[top] ? FACE[top] : 'Not yet coded'; }
+function fromCoding(rec, extra) {
+  const c = rec.coding || rec, meta = c.meta || {};
+  const eps = (c.episodes || []).filter(e => e.title || Object.keys(e.codes || {}).length || (e.mech || []).length || e.face).map(e => {
+    const t = String(e.title || '').replace(/^E\d+\s*/, '').split(':')[0].trim() || 'Untitled episode';
+    return [t, notationOf(e) || 'to code', FACECODE(e.face), (e.mech || []).join(', ') || 'Not coded'];
+  });
+  const name = meta.cycle || meta.protagonist || 'Untitled cycle';
+  return Object.assign({ id: 'c' + Math.random().toString(36).slice(2, 8), short: meta.protagonist || name, title: name,
+    source: meta.pages ? 'Pages ' + meta.pages : 'Coding sheet', status: 'coded', summary: 'Coded on the Morphology of the Hero sheet.', morph: morphOf(eps) }, rec.coding ? rec : {}, extra || {}, { eps });
+}
 const W = 940, H = 576, OX = 100, OY = 486, ANG = Math.atan2(420, 790), UX = Math.cos(ANG), UY = -Math.sin(ANG), NX = Math.sin(ANG), NY = Math.cos(ANG), CX = 470, CY = 288;
 
 function buildModel() {
@@ -109,7 +107,7 @@ function buildModel() {
 class Component extends DCLogic {
   constructor(p) {
     super(p);
-    this.state = { sel: 'badang', he: null };
+    this.state = { sel: null, he: null };
     this.model = buildModel();
     this.dust = Array.from({ length: 150 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 6 + Math.random() * 14, p: Math.random() * 6.28, s: 0.6 + Math.random() * 1.6 }));
     this.rot = 0; this.t = 0; this.proj = []; this.hoverKey = null;
@@ -117,6 +115,7 @@ class Component extends DCLogic {
     this.onMove = ev => this.hitTest(ev, false);
     this.onPick = ev => this.hitTest(ev, true);
   }
+  reload(sel) { this.model = buildModel(); this.hoverKey = null; this.setState({ sel: sel || (STORIES[0] && STORIES[0].id), he: null }); }
   componentDidMount() {
     this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     this.onMq = () => { this.still = this.mq.matches; if (this.still) { cancelAnimationFrame(this.raf); this.draw(0); } else this.loop(); };
@@ -250,7 +249,7 @@ class Component extends DCLogic {
     });
   }
   renderVals() {
-    const sel = STORIES.find(s => s.id === this.state.sel) || STORIES[0];
+    const sel = STORIES.find(s => s.id === this.state.sel) || STORIES[0] || { id: '', short: '', title: 'Loading the stories…', source: '', summary: '', morph: '', eps: [] };
     const stories = STORIES.map(s => {
       const on = s.id === sel.id;
       const dom = s.morph.startsWith('Hero') ? COL.h : s.morph.startsWith('Regressive') ? COL.r : COL.a;
@@ -286,6 +285,22 @@ cv.addEventListener('mousemove', comp.onMove);
 cv.addEventListener('click', comp.onPick);
 render();
 comp.componentDidMount();
+function mine() {
+  try { const st = JSON.parse(localStorage.getItem(KEY)); if (st && (st.episodes || []).some(e => e.title || Object.keys(e.codes || {}).length)) return fromCoding(st, { id: 'mine', status: 'your sheet', source: 'Your coding sheet, in this browser', summary: 'The cycle open on your Morphology of the Hero sheet. Change it there and reload this page.' }); } catch (e) {}
+  return null;
+}
+fetch('stories.json').then(r => r.json()).then(d => {
+  PROPP = d.proppOrder || [];
+  STORIES = d.stories.map(s => fromCoding(s));
+  const m = mine(); if (m && m.eps.length) STORIES.push(m);
+  comp.reload();
+}).catch(() => { $('ttl').textContent = 'The stories could not be loaded.'; });
+$('addfile').onchange = ev => {
+  [...ev.target.files].forEach(f => f.text().then(t => {
+    try { const s = fromCoding(JSON.parse(t), { status: 'added' }); if (!s.eps.length) throw 0; STORIES.push(s); comp.reload(s.id); } catch (e) { $('ttl').textContent = f.name + ' is not a coded Morphology of the Hero cycle.'; }
+  }));
+  ev.target.value = '';
+};
 function fit() { const k = Math.min(1, window.innerWidth / 1440); $('stage').style.transform = `scale(${k})`; $('fit').style.width = 1440 * k + 'px'; $('fit').style.height = 900 * k + 'px'; }
 window.addEventListener('resize', fit); fit();
 </script>
